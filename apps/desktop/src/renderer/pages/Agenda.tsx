@@ -5,6 +5,8 @@ import { api,ErroApi } from '../api.ts';
 import { enfileirar,habilitado,lerFila,type Escopo,type ComandoFila } from '../fila.ts';
 import { Campo, Dialogo, Erro, useEnvio, Vazio } from '../ui.tsx';
 import { Anexos } from './Anexos.tsx';
+import {CalendarioAgenda} from './CalendarioAgenda.tsx';
+import {intervaloAgenda,navegar,somarDias,dataChave} from '../calendario.ts';
 
 interface Agendamento {
   id: number;
@@ -30,12 +32,7 @@ interface Agendamento {
   proximos: StatusAgendamento[];
 }
 
-const hoje = () => new Date().toLocaleDateString('sv-SE');
-const somarDias = (dia: string, n: number) => {
-  const d = new Date(`${dia}T12:00:00`);
-  d.setDate(d.getDate() + n);
-  return d.toLocaleDateString('sv-SE');
-};
+const hoje=()=>dataChave(new Date());
 const hora = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
 const ROTULO_ACAO: Partial<Record<StatusAgendamento, string>> = {
@@ -54,7 +51,10 @@ export function Agenda({ podeAgendar,escopo,podeReembolsar=false }: { podeAgenda
   const [periodo,setPeriodo]=useState(1);
   const [filtro,setFiltro]=useState('');
   const [painel,setPainel]=useState(false);
-  const [calendario,setCalendario]=useState(false);
+  const [selecionado,setSelecionado]=useState<number|null>(null);
+  const [novoDia,setNovoDia]=useState(dia),[novoHorario,setNovoHorario]=useState('09:00');
+  const intervalo=intervaloAgenda(dia,periodo);
+  const abrirNovo=(d=dia,h='09:00')=>{setNovoDia(d);setNovoHorario(h);setNovo(true);};
   const [modelos,setModelos]=useState<Record<string,string>>({});
   useEffect(()=>{void api<{tipo:string;texto:string}[]>('GET','/api/mensagens/modelos').then(rows=>setModelos(Object.fromEntries(rows.map(r=>[r.tipo,r.texto])))).catch(()=>{});},[]);
   const [itens, setItens] = useState<Agendamento[] | null>(null);
@@ -65,8 +65,9 @@ export function Agenda({ podeAgendar,escopo,podeReembolsar=false }: { podeAgenda
   const carregar = useCallback(async () => {
     setErro(null);
     try {
-      const de = new Date(`${dia}T00:00:00`).toISOString();
-      const ate = new Date(`${somarDias(dia, periodo)}T00:00:00`).toISOString();
+      const intervalo=intervaloAgenda(dia,periodo);
+      const de = new Date(`${intervalo.inicio}T00:00:00`).toISOString();
+      const ate = new Date(`${intervalo.fim}T00:00:00`).toISOString();
       setItens(await api('GET', `/api/agenda?de=${encodeURIComponent(de)}&ate=${encodeURIComponent(ate)}`));
     } catch (e) {
       setErro(e);
@@ -80,7 +81,10 @@ export function Agenda({ podeAgendar,escopo,podeReembolsar=false }: { podeAgenda
     return ()=>clearInterval(timer);
   }, [carregar]);
 
-  const titulo = new Date(`${dia}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
+  const titulo = periodo===30?new Date(dia+'T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}):periodo===7?new Date(intervalo.inicio+'T12:00:00').toLocaleDateString('pt-BR')+' – '+new Date(somarDias(intervalo.fim,-1)+'T12:00:00').toLocaleDateString('pt-BR'):new Date(dia+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'});
+  const filtrados=itens?.filter(a=>!filtro||(filtro==='sem'?a.profissionalId==null:String(a.profissionalId)===filtro))??[];
+  const detalhe=filtrados.find(a=>a.id===selecionado);
+  const abrirDia=(d:string)=>{setDia(d);setPeriodo(1);setPainel(false);setSelecionado(null);};
 
   return (
     <section className="pagina">
@@ -88,11 +92,11 @@ export function Agenda({ podeAgendar,escopo,podeReembolsar=false }: { podeAgenda
         <div>
           <h1>Agenda</h1>
           <div className="nav-dia">
-            <button className="icone" onClick={() => setDia(somarDias(dia, -periodo))} aria-label="Dia anterior">
+            <button className="icone" onClick={() => {setSelecionado(null);setDia(navegar(dia,periodo,-1));}} aria-label={periodo===30?'Mês anterior':periodo===7?'Semana anterior':'Dia anterior'}>
               <ChevronLeft size={18} />
             </button>
             <span className="dia-titulo">{titulo}</span>
-            <button className="icone" onClick={() => setDia(somarDias(dia, periodo))} aria-label="Próximo dia">
+            <button className="icone" onClick={() => {setSelecionado(null);setDia(navegar(dia,periodo,1));}} aria-label={periodo===30?'Próximo mês':periodo===7?'Próxima semana':'Próximo dia'}>
               <ChevronRight size={18} />
             </button>
             {dia !== hoje() && (
@@ -103,29 +107,29 @@ export function Agenda({ podeAgendar,escopo,podeReembolsar=false }: { podeAgenda
           </div>
         </div>
         {podeAgendar && (
-          <button className="primario" onClick={() => setNovo(true)}>
+          <button className="primario" onClick={()=>abrirNovo()}>
             <CalendarPlus size={18} /> Novo agendamento
           </button>
         )}
       </header>
 
-      <div className="acoes"><Campo rotulo="Período"><select value={periodo} onChange={e=>setPeriodo(Number(e.target.value))}><option value={1}>Dia</option><option value={7}>7 dias</option><option value={30}>30 dias</option></select></Campo><Campo rotulo="Profissional"><select value={filtro} onChange={e=>setFiltro(e.target.value)}><option value="">Todos</option>{[...new Set(itens?.map(a=>a.profissional).filter(Boolean))].map(n=><option key={n} value={n??''}>{n}</option>)}</select></Campo></div>
-      <button type="button" className="secundario" aria-pressed={painel} onClick={()=>setPainel(!painel)}>{painel?'Ver lista':'Painel operacional'}</button>
-      <button className="secundario" aria-pressed={calendario} onClick={()=>{setCalendario(!calendario);if(!calendario)setPainel(false);}}>{calendario?'Ocultar calendário':'Calendário por dia'}</button>
-      {calendario&&<div className="calendario-dias">{Array.from({length:periodo===1?7:periodo},(_,i)=>somarDias(dia,i)).map(d=><button key={d} className="secundario" onClick={()=>{setDia(d);setPeriodo(1);setCalendario(false);}}>{new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})}<small>{itens?.filter(a=>new Date(a.inicio).toLocaleDateString('sv-SE')===d).length??0} atendimento(s)</small></button>)}</div>}
+      <div className="acoes"><Campo rotulo="Período"><select aria-label="Período" value={periodo} onChange={e=>{setPeriodo(Number(e.target.value));setPainel(false);setSelecionado(null);}}><option value={1}>Dia</option><option value={7}>Semana</option><option value={30}>Mês</option></select></Campo><Campo rotulo="Profissional"><select aria-label="Filtrar profissional" value={filtro} onChange={e=>{setFiltro(e.target.value);setSelecionado(null);}}><option value="">Todos</option><option value="sem">Sem atribuição</option>{[...new Map((itens??[]).filter(a=>a.profissionalId!=null).map(a=>[String(a.profissionalId),a.profissional??'Profissional'])).entries()].map(([id,n])=><option key={id} value={id}>{n}</option>)}{filtro&&filtro!=='sem'&&!itens?.some(a=>String(a.profissionalId)===filtro)&&<option value={filtro}>Profissional selecionado</option>}</select></Campo></div>
+      <div className="acoes"><button type="button" className="secundario" aria-pressed={painel} onClick={()=>{setPainel(!painel);setSelecionado(null);}}>{painel?'Voltar à agenda':'Painel operacional'}</button><a className="botao secundario" href={'/api/relatorios/agenda.pdf?de='+encodeURIComponent(new Date(intervalo.inicio+'T00:00:00').toISOString())+'&ate='+encodeURIComponent(new Date(intervalo.fim+'T00:00:00').toISOString())+(filtro&&filtro!=='sem'?'&profissionalId='+filtro:'')} download>Baixar agenda em PDF</a></div>
+      {periodo!==1&&!painel&&itens!==null&&<CalendarioAgenda dias={intervalo.dias} eventos={filtrados} mensal={periodo===30} mes={dia.slice(0,7)} aoAbrir={setSelecionado} aoDia={abrirDia} aoNovo={podeAgendar?abrirNovo:undefined}/>}
+      <Dialogo titulo="Detalhes do atendimento" aberto={!!detalhe} aoFechar={()=>setSelecionado(null)}>{detalhe&&<ul className="lista-agenda"><CartaoAgendamento a={detalhe} podeAgendar={podeAgendar} modelos={modelos} escopo={escopo} podeReembolsar={podeReembolsar} aoAtualizar={n=>setItens(l=>l?.map(x=>x.id===n.id?n:x)??null)} aoConflito={carregar} aoCancelar={()=>{setSelecionado(null);setCancelando(detalhe);}}/></ul>}</Dialogo>
       <Erro erro={erro} />
       {itens === null && !erro && <p className="carregando">Carregando agenda…</p>}
-      {itens?.length === 0 && (
+      {(periodo===1||painel)&&itens?.length === 0 && (
         <Vazio
           icone={<PawPrint size={32} />}
           titulo="Nenhum atendimento neste dia"
           texto={podeAgendar ? 'Agende um banho ou tosa para ele aparecer aqui.' : 'Quando a recepção agendar, aparece aqui.'}
-          acao={podeAgendar ? <button className="primario" onClick={() => setNovo(true)}>Agendar</button> : undefined}
+          acao={podeAgendar ? <button className="primario" onClick={()=>abrirNovo()}>Agendar</button> : undefined}
         />
       )}
-      <div className={painel?'painel-operacional':''}>
-      {(painel?(['agendado','confirmado','check_in','em_banho','em_tosa','pronto','entregue','faltou','cancelado'] as StatusAgendamento[]):[null]).map(status=><section key={status??'lista'}>{status&&<h3>{ROTULO_STATUS[status]} · {itens?.filter(a=>a.status===status&&(!filtro||a.profissional===filtro)).length??0}</h3>}<ul className="lista-agenda">
-        {itens?.filter(a=>(!filtro||a.profissional===filtro)&&(!status||a.status===status)).map((a) => (
+      {(periodo===1||painel)&&<div className={painel?'painel-operacional':''}>
+      {(painel?(['agendado','confirmado','check_in','em_banho','em_tosa','pronto','entregue','faltou','cancelado'] as StatusAgendamento[]):[null]).map(status=><section key={status??'lista'}>{status&&<h3>{ROTULO_STATUS[status]} · {filtrados.filter(a=>a.status===status).length}</h3>}<ul className="lista-agenda">
+        {filtrados.filter(a=>!status||a.status===status).map((a) => (
           <CartaoAgendamento
             key={a.id}
             a={a}
@@ -139,11 +143,11 @@ export function Agenda({ podeAgendar,escopo,podeReembolsar=false }: { podeAgenda
           />
         ))}
       </ul></section>)}
-      </div>
+      </div>}
 
       <Dialogo titulo="Novo agendamento" aberto={novo} aoFechar={() => setNovo(false)}>
         <NovoAgendamento
-          dia={dia}
+          dia={novoDia} horarioInicial={novoHorario}
           aoSalvar={() => {
             setNovo(false);
             void carregar();
@@ -295,7 +299,7 @@ interface Servico {
   tabela: Record<string, { precoCentavos: number; duracaoMin: number }>;
 }
 
-function NovoAgendamento({ dia, aoSalvar }: { dia: string; aoSalvar: () => void }) {
+function NovoAgendamento({ dia, horarioInicial='09:00', aoSalvar }: { dia: string; horarioInicial?:string; aoSalvar: () => void }) {
   const [busca, setBusca] = useState('');
   const [pets, setPets] = useState<PetBusca[]>([]);
   const [pet, setPet] = useState<PetBusca | null>(null);
@@ -307,7 +311,7 @@ function NovoAgendamento({ dia, aoSalvar }: { dia: string; aoSalvar: () => void 
   const [equipe,setEquipe]=useState<{id:number;nome:string}[]>([]);
   useEffect(()=>{void api<{id:number;nome:string}[]>('GET','/api/profissionais').then(setEquipe).catch(()=>setEquipe([]));},[]);
   const [data, setData] = useState(dia);
-  const [horario, setHorario] = useState('09:00');
+  const [horario, setHorario] = useState(horarioInicial);
   const [observacoes, setObservacoes] = useState('');
 
   useEffect(() => {

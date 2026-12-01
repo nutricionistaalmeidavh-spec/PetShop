@@ -87,7 +87,7 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
     const u=exigir(db, req, 'agenda.ler');
     const { de, ate } = validar(periodoSchema, req.query);
     const rows = db
-      .prepare(`${SELECT_AGENDAMENTO} WHERE a.inicio >= ? AND a.inicio < ? AND (?!='banhista' OR a.profissional_id=?) ORDER BY a.inicio, a.id`)
+      .prepare(`${SELECT_AGENDAMENTO} WHERE a.fim > ? AND a.inicio < ? AND (?!='banhista' OR a.profissional_id=?) ORDER BY a.inicio, a.id`)
       .all(new Date(de).toISOString(),new Date(ate).toISOString(),u.perfil,u.id) as Linha[];
     return rows.map(comProximos);
   });
