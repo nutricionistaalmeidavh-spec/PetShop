@@ -401,3 +401,24 @@ it('parser de balança aceita unidades e rejeita sobrecarga e leitura instável'
  expect(pesoKg('ST,GS,+ 0,500 kg')).toBe(.5);expect(pesoKg('500 g')).toBe(.5);
  for(const s of ['US,GS,1 kg','OL','ABC 500','-1 kg','500 kg','0 kg'])expect(pesoKg(s)).toBeNull();
 });
+
+it('escala opcional bloqueia horários incompatíveis e calcula ocupação',async()=>{
+ await configurar();
+ const t=await req('POST','/api/tutores',{commandId:cmd(),nome:'Ana',telefone:'11988887777'});
+ const p=await req('POST','/api/pets',{commandId:cmd(),tutorId:t.json.id,nome:'Thor',especie:'cao',porte:'G'});
+ const s=await req('POST','/api/servicos',{commandId:cmd(),nome:'Banho',categoria:'banho',tabela});
+ expect((await req('POST','/api/gestao/escalas',{commandId:cmd(),profissionalId:1,configurada:true,horarios:[{dia:4,inicio:480,fim:1020}]})).status).toBe(200);
+ const base={petId:p.json.id,servicoId:s.json.id,profissionalId:1};
+ expect((await req('POST','/api/agenda',{commandId:cmd(),...base,inicio:'2026-12-03T22:00:00Z'})).status).toBe(409);
+ expect((await req('POST','/api/agenda',{commandId:cmd(),...base,inicio:'2026-12-03T13:00:00Z'})).status).toBe(200);
+ const d=await req('GET','/api/gestao/dashboard?de=2026-12-03T03%3A00%3A00Z&ate=2026-12-04T03%3A00%3A00Z');
+ expect(d.status).toBe(200);expect(d.json.ocupacao[0].minutosDisponiveis).toBe(540);expect(d.json.ocupacao[0].minutosOcupados).toBe(90);
+});
+it('estatísticas locais são opt-in e podem ser apagadas',async()=>{
+ await configurar();expect((await req('GET','/api/telemetria')).json.habilitada).toBe(false);
+ const criar=(habilitada:boolean)=>req('POST','/api/telemetria',{commandId:cmd(),habilitada});
+ expect((await criar(true)).status).toBe(200);
+ expect((await req('GET','/api/telemetria')).json.habilitada).toBe(true);
+ expect((await criar(false)).status).toBe(200);
+ expect((await req('GET','/api/telemetria')).json).toEqual({habilitada:false,contagens:[]});
+});

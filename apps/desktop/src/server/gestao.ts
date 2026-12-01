@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {xlsx,MIME_XLSX} from './xlsx.ts';
+import {ocupacao} from './escala.ts';
 import type {FastifyInstance,FastifyRequest} from 'fastify';
 import {z} from 'zod';
 import {agora,type Db} from './db.ts';
@@ -63,7 +64,7 @@ export function rotasGestao(app:FastifyInstance,db:Db){
  const produtos=db.prepare(`SELECT p.nome,p.unidade,SUM(i.quantidade-COALESCE((SELECT SUM(di.quantidade) FROM devolucao_item di WHERE di.venda_item_id=i.id),0)) AS quantidade,SUM(i.total-COALESCE((SELECT SUM(di.valor_centavos) FROM devolucao_item di WHERE di.venda_item_id=i.id),0)) AS receita,COALESCE((SELECT SUM(m.custo_centavos) FROM estoque_mov m JOIN lote l ON l.id=m.lote_id JOIN venda v ON v.id=m.origem WHERE l.produto_id=p.id AND m.tipo='venda' AND v.estornado_em IS NULL AND v.em>=? AND v.em<?),0)-COALESCE(SUM((SELECT SUM(di.custo_centavos) FROM devolucao_item di WHERE di.venda_item_id=i.id)),0) AS custo FROM venda_item i JOIN venda v ON v.id=i.venda_id JOIN produto p ON p.id=i.produto_id WHERE v.estornado_em IS NULL AND v.em>=? AND v.em<? GROUP BY p.id ORDER BY receita DESC LIMIT 100`).all(de,ate,de,ate);
  const equipe=db.prepare(`SELECT u.nome,COUNT(*) AS atendimentos,SUM(a.preco_centavos) AS valorNominal,COALESCE(SUM(c.valor_centavos),0) AS comissao,COALESCE(SUM(ac.insumos_centavos),0) AS insumos FROM atendimento at JOIN agendamento a ON a.id=at.agendamento_id JOIN usuario u ON u.id=a.profissional_id LEFT JOIN comissao c ON c.atendimento_id=at.id LEFT JOIN atendimento_custo ac ON ac.atendimento_id=at.id WHERE at.check_out>=? AND at.check_out<? GROUP BY u.id ORDER BY atendimentos DESC`).all(de,ate);
  const estoque=db.prepare(`SELECT p.id,p.nome,p.minimo,COALESCE((SELECT SUM(m.quantidade) FROM lote l JOIN estoque_mov m ON m.lote_id=l.id WHERE l.produto_id=p.id AND (l.validade IS NULL OR l.validade>=date('now','-3 hours'))),0) AS saldo FROM produto p WHERE p.ativo=1 AND saldo<=p.minimo ORDER BY p.nome LIMIT 100`).all();
- return {financeiro,agenda,produtos,equipe,estoque};});
+ return {financeiro,agenda,produtos,equipe,estoque,ocupacao:ocupacao(db,de,ate)};});
  app.get('/api/gestao/exportar/:tipo',async(req,rep)=>{exigir(db,req,'gestao.ler');const {tipo}=validar(z.object({tipo:z.enum(['produtos','tutores','pets','financeiro','vendas','comissoes'])}),req.params);
  const sql={produtos:"SELECT nome,codigo,unidade,preco_centavos,minimo,categoria,marca,ativo FROM produto",tutores:"SELECT nome,telefone,email,observacoes FROM tutor WHERE arquivado_em IS NULL",pets:"SELECT p.nome,p.especie,p.raca,p.porte,p.nascimento,p.peso_gramas,t.telefone AS tutor_telefone,p.temperamento,p.alergias,p.observacoes FROM pet p JOIN tutor t ON t.id=p.tutor_id WHERE p.arquivado_em IS NULL",financeiro:"SELECT em,tipo,forma,valor,descricao FROM financeiro_mov",vendas:"SELECT id,em,total,estornado_em FROM venda",comissoes:"SELECT u.nome,c.base_centavos,c.bps,c.valor_centavos,c.em,c.pago_em FROM comissao c JOIN usuario u ON u.id=c.profissional_id"}[tipo];
  const rows=db.prepare(sql).all() as Record<string,unknown>[];

@@ -17,3 +17,5 @@ Em Visão geral → Exportações, baixe o modelo CSV. Preencha os dados e selec
 
 ## Complementos
 XLSX: primeira folha, sem fórmulas, até mil registros. As exportações mantêm códigos como texto; use datas ISO e não converta telefone/código em número no Excel. Etiquetas de preço e ordem de serviço podem ser impressas ou salvas em PDF. No PDV, a balança opcional requer porta serial e saída textual estável kg/g; confira o peso antes de usar. O botão de devolução por item registra a devolução efetiva, não aciona banco/adquirente. Serviço avulso pago admite reembolso, sem reabrir atendimento nem apagar trabalho executado. Na PWA, alterações não financeiras podem ficar em fila em caso de interrupção; aguarde confirmação antes de avançar. Uma licença assinada ArtiSys pode ser validada offline se houver chave pública configurada; o núcleo não exige licença.
+
+Escalas: configure os turnos em Visão geral → Escalas. Deixe desativada se a agenda não deve restringir os horários. Ocupação usa escala atual, não escalas históricas. Estatísticas de uso são locais e opcionais, desativadas inicialmente.

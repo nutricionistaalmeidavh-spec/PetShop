@@ -103,3 +103,5 @@ Importação CSV de produtos/tutores/pets com modelos, prévia, erros por linha,
 - Leitura serial Web Serial de saída textual kg/g, confirmação manual e seleção de porta. Homologação física e protocolos específicos permanecem pendentes.
 - Verificador opcional ArtiSys Ed25519 offline, vinculado à instalação. Núcleo livre sem trial obrigatório; emissor central/planos ainda não provisionados. Sem telemetria ativa.
 - ESLint de corretude no CI, catálogo ArtiSys verificado. Isolamento atual por banco de instalação; multiempresa compartilhada segue P4. Landing/anúncios dependem de publicação/integração comercial; nenhum deploy de sites externos nesta rodada.
+
+Escala semanal opcional, turnos por profissional e ocupação calculada com a escala atual no fuso São Paulo. Estatísticas locais opt-in com quatro eventos permitidos e expurgo em 90 dias, sem transmissão externa; desativação apaga contagens.
