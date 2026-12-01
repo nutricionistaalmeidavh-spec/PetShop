@@ -127,13 +127,11 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await page.getByRole('button', { name: 'Exportações', exact: true }).click();
   const livro = await page.request.get('/api/gestao/exportar/produtos?formato=xlsx');
   expect(livro.ok()).toBeTruthy();
-  await page
-    .getByLabel('Arquivo CSV ou XLSX')
-    .setInputFiles({
-      name: 'produtos.xlsx',
-      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      buffer: await livro.body()
-    });
+  await page.getByLabel('Arquivo CSV ou XLSX').setInputFiles({
+    name: 'produtos.xlsx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    buffer: await livro.body()
+  });
   await page.getByRole('button', { name: 'Validar prévia' }).click();
   await expect(page.getByText(/Produto já cadastrado/)).toBeVisible();
 });
