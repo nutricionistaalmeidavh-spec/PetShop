@@ -251,3 +251,36 @@ describe('complementos da operação',()=>{
   expect(lista.json[0].saldo).toBe(1);
  });
 });
+
+describe('ERP comercial',()=>{
+ it('recebe ração em gramas, vende com pagamentos mistos, não permite saldo negativo e estorna uma vez',async()=>{
+  await configurar();
+  const produto=await req('POST','/api/erp/produtos',{commandId:cmd(),nome:'Ração',codigo:'123',unidade:'kg',precoCentavos:2400,minimo:500});
+  expect(produto.status).toBe(200);const produtoId=produto.json.id;
+  const caixa=await req('POST','/api/erp/caixa/abrir',{commandId:cmd(),valorCentavos:10000});expect(caixa.status).toBe(200);
+  expect((await req('POST','/api/erp/estoque/entrada',{commandId:cmd(),produtoId,quantidade:2000,custoCentavos:3000,lote:'A',validade:'2099-01-01'})).status).toBe(200);
+  const payload={commandId:cmd(),itens:[{produtoId,quantidade:500}],pagamentos:[{forma:'pix',valorCentavos:700},{forma:'dinheiro',valorCentavos:500}]};
+  const v=await req('POST','/api/erp/vendas',payload);expect(v.status).toBe(200);expect(v.json.totalCentavos).toBe(1200);
+  expect((await req('POST','/api/erp/vendas',payload)).json.id).toBe(v.json.id);
+  expect((await req('GET','/api/erp/produtos')).json[0].saldo).toBe(1500);
+  expect((await req('POST','/api/erp/vendas',{...payload,commandId:cmd(),itens:[{produtoId,quantidade:3000}]})).status).toBe(409);
+  expect((await req('POST','/api/erp/vendas/'+v.json.id+'/estornar',{commandId:cmd(),motivo:'Devolução integral'})).status).toBe(200);
+  expect((await req('GET','/api/erp/produtos')).json[0].saldo).toBe(2000);
+  expect((await req('POST','/api/erp/vendas/'+v.json.id+'/estornar',{commandId:cmd(),motivo:'Duplicado'})).status).toBe(409);
+  expect((await req('GET','/api/erp/caixa')).json.esperadoCentavos).toBe(10000);
+ });
+ it('registra fiado e baixa parcial sem duplicação',async()=>{
+  await configurar();
+  const t=await req('POST','/api/tutores',{commandId:cmd(),nome:'Ana',telefone:'11988887777'});
+  const p=await req('POST','/api/erp/produtos',{commandId:cmd(),nome:'Brinquedo',unidade:'un',precoCentavos:1000,minimo:1});
+  await req('POST','/api/erp/caixa/abrir',{commandId:cmd(),valorCentavos:0});
+  await req('POST','/api/erp/estoque/entrada',{commandId:cmd(),produtoId:p.json.id,quantidade:2,custoCentavos:600,lote:'A'});
+  const v=await req('POST','/api/erp/vendas',{commandId:cmd(),tutorId:t.json.id,itens:[{produtoId:p.json.id,quantidade:1}],pagamentos:[{forma:'fiado',valorCentavos:1000}]});
+  expect(v.status).toBe(200);
+  const conta=(await req('GET','/api/erp/contas')).json.find((x:{origem:string})=>x.origem===v.json.id);
+  const baixa={commandId:cmd(),valorCentavos:400,forma:'pix'};
+  expect((await req('POST','/api/erp/contas/'+conta.id+'/baixar',baixa)).status).toBe(200);
+  expect((await req('POST','/api/erp/contas/'+conta.id+'/baixar',baixa)).status).toBe(200);
+  expect((await req('GET','/api/erp/contas')).json.find((x:{id:string})=>x.id===conta.id).saldo).toBe(600);
+ });
+});
