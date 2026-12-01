@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
+import { registrarAcerto } from './erp.ts';
 import { consumirPacote } from './rotas-operacao.ts';
 import { agendamentoSchema, statusSchema } from '@petshop/contracts';
 import {
@@ -171,6 +172,7 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
         if(!at) throw new ErroHttp(409,'Atendimento não iniciado.');
         if(d.acerto==='pacote')consumirPacote(db,d.pacoteId,id,at.id,u.id);
         db.prepare('INSERT INTO atendimento_acerto VALUES (?,?,?,?,?)').run(at.id,d.acerto,d.acerto==='pacote'?0:atual.preco_centavos,u.id,agora());
+        registrarAcerto(db,u.id,at.id,id,d.acerto,atual.preco_centavos);
         db.prepare('UPDATE atendimento SET check_out=?,revision=revision+1 WHERE id=?').run(agora(),at.id);
       }
       db.prepare('UPDATE agendamento SET status = ?, revision = revision + 1 WHERE id = ?').run(d.para, id);

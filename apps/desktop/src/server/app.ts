@@ -12,6 +12,7 @@ import { rotasCadastros } from './rotas-cadastros.ts';
 import { rotasAgenda } from './rotas-agenda.ts';
 import { rotasOperacao } from './rotas-operacao.ts';
 import { rotasMensagens } from './rotas-mensagens.ts';
+import { rotasErp } from './erp.ts';
 import { dispositivoDaRequisicao, rotasPareamento } from './pareamento.ts';
 
 export interface OpcoesApp {
@@ -59,6 +60,7 @@ export async function criarApp({ db, dataDir, rendererDir, logger = false, modoL
   rotasAgenda(app, db);
   rotasOperacao(app,db);
   rotasMensagens(app,db);
+  rotasErp(app,db);
 
   app.get('/api/backup/lista',async req=>{exigir(db,req,'backup.executar');return {itens:listarBackups(dataDir),pendente:restauracaoPendente(dataDir)};});
   app.post('/api/backup/restaurar',async req=>{

@@ -16,13 +16,14 @@ export const PERMISSOES = [
   'agenda.escrever',
   'agenda.status',
   'backup.executar',
-  'auditoria.ler'
+  'auditoria.ler',
+  'erp.vender', 'erp.gerenciar', 'gestao.ler'
 ] as const;
 export type Permissao = (typeof PERMISSOES)[number];
 
 const MATRIZ: Record<Perfil, readonly Permissao[]> = {
   admin: PERMISSOES,
-  recepcao: ['tutores.ler', 'tutores.escrever', 'agenda.ler', 'agenda.escrever', 'agenda.status'],
+  recepcao: ['tutores.ler', 'tutores.escrever', 'agenda.ler', 'agenda.escrever', 'agenda.status', 'erp.vender'],
   banhista: ['agenda.ler', 'agenda.status']
 };
 

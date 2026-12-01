@@ -228,5 +228,33 @@ INSERT INTO mensagem_modelo VALUES
  ('pronto','Olá, {tutor}! O {pet} já está pronto e cheiroso esperando por você.'),
  ('lembrete','Olá, {tutor}! Lembramos do atendimento de {pet} em {horario}.'),
  ('retorno','Olá, {tutor}! Que tal agendar o próximo atendimento de {pet}?');
+`},
+  {id:8,nome:'erp_comercial',sql:`
+CREATE TABLE fornecedor(id TEXT PRIMARY KEY,nome TEXT NOT NULL,telefone TEXT,documento TEXT,ativo INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE produto(id TEXT PRIMARY KEY,nome TEXT NOT NULL,codigo TEXT UNIQUE,unidade TEXT NOT NULL CHECK(unidade IN ('un','kg')),preco_centavos INTEGER NOT NULL CHECK(preco_centavos>=0),minimo INTEGER NOT NULL CHECK(minimo>=0),categoria TEXT NOT NULL DEFAULT '',marca TEXT NOT NULL DEFAULT '',ativo INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE caixa(id TEXT PRIMARY KEY,usuario_id INTEGER NOT NULL REFERENCES usuario(id),aberto_em TEXT NOT NULL,fechado_em TEXT,abertura INTEGER NOT NULL,contado INTEGER,esperado INTEGER);
+CREATE UNIQUE INDEX caixa_unico_aberto ON caixa((1)) WHERE fechado_em IS NULL;
+CREATE TABLE compra(id TEXT PRIMARY KEY,fornecedor_id TEXT REFERENCES fornecedor(id),em TEXT NOT NULL,usuario_id INTEGER NOT NULL REFERENCES usuario(id),total INTEGER NOT NULL);
+CREATE TABLE lote(id TEXT PRIMARY KEY,produto_id TEXT NOT NULL REFERENCES produto(id),compra_id TEXT REFERENCES compra(id),codigo TEXT NOT NULL,validade TEXT,quantidade INTEGER NOT NULL CHECK(quantidade>0),custo_centavos INTEGER NOT NULL CHECK(custo_centavos>=0),em TEXT NOT NULL);
+CREATE INDEX lote_produto ON lote(produto_id,validade,em);
+CREATE TABLE venda(id TEXT PRIMARY KEY,tutor_id INTEGER REFERENCES tutor(id),caixa_id TEXT NOT NULL REFERENCES caixa(id),atendimento_id TEXT UNIQUE REFERENCES atendimento(id),total INTEGER NOT NULL,em TEXT NOT NULL,usuario_id INTEGER NOT NULL REFERENCES usuario(id),estornado_em TEXT,motivo_estorno TEXT);
+CREATE TABLE venda_item(id TEXT PRIMARY KEY,venda_id TEXT NOT NULL REFERENCES venda(id),produto_id TEXT REFERENCES produto(id),descricao TEXT NOT NULL,quantidade INTEGER NOT NULL,preco INTEGER NOT NULL,total INTEGER NOT NULL);
+CREATE TABLE estoque_mov(id TEXT PRIMARY KEY,lote_id TEXT NOT NULL REFERENCES lote(id),quantidade INTEGER NOT NULL CHECK(quantidade<>0),tipo TEXT NOT NULL,origem TEXT NOT NULL,motivo TEXT,usuario_id INTEGER NOT NULL REFERENCES usuario(id),em TEXT NOT NULL);
+CREATE INDEX estoque_lote ON estoque_mov(lote_id);
+CREATE INDEX estoque_origem ON estoque_mov(origem);
+CREATE TABLE conta(id TEXT PRIMARY KEY,tipo TEXT NOT NULL CHECK(tipo IN ('receber','pagar')),origem TEXT NOT NULL,descricao TEXT NOT NULL,tutor_id INTEGER REFERENCES tutor(id),fornecedor_id TEXT REFERENCES fornecedor(id),valor INTEGER NOT NULL CHECK(valor>0),vencimento TEXT,em TEXT NOT NULL,cancelado_em TEXT);
+CREATE INDEX conta_origem ON conta(origem);
+CREATE TABLE financeiro_mov(id TEXT PRIMARY KEY,caixa_id TEXT REFERENCES caixa(id),conta_id TEXT REFERENCES conta(id),origem TEXT NOT NULL,tipo TEXT NOT NULL,forma TEXT NOT NULL CHECK(forma IN ('dinheiro','pix','cartao')),valor INTEGER NOT NULL CHECK(valor<>0),usuario_id INTEGER NOT NULL REFERENCES usuario(id),em TEXT NOT NULL);
+CREATE INDEX financeiro_caixa ON financeiro_mov(caixa_id);
+CREATE INDEX financeiro_conta ON financeiro_mov(conta_id);
+CREATE INDEX financeiro_origem ON financeiro_mov(origem);
+-- Importa recebimentos anteriores sem atribuir a um caixa novo.
+INSERT INTO financeiro_mov SELECT lower(hex(randomblob(16))),NULL,NULL,'atendimento:'||atendimento_id,'servico',tipo,valor_centavos,usuario_id,em FROM atendimento_acerto WHERE tipo IN ('dinheiro','pix','cartao') AND valor_centavos>0;
+INSERT INTO financeiro_mov SELECT lower(hex(randomblob(16))),NULL,NULL,'pacote:'||id,'pacote',forma,preco_centavos,usuario_id,criado_em FROM pacote WHERE preco_centavos>0;
+INSERT INTO conta SELECT lower(hex(randomblob(16))),'receber','atendimento:'||ac.atendimento_id,'Serviço a receber',p.tutor_id,NULL,ac.valor_centavos,NULL,ac.em,NULL FROM atendimento_acerto ac JOIN atendimento at ON at.id=ac.atendimento_id JOIN agendamento a ON a.id=at.agendamento_id JOIN pet p ON p.id=a.pet_id WHERE ac.tipo='conta_tutor' AND ac.valor_centavos>0;
+ALTER TABLE atendimento_acerto RENAME TO atendimento_acerto_v2;
+CREATE TABLE atendimento_acerto(atendimento_id TEXT PRIMARY KEY REFERENCES atendimento(id),tipo TEXT NOT NULL CHECK(tipo IN ('dinheiro','pix','cartao','conta_tutor','isento','pacote','pdv')),valor_centavos INTEGER NOT NULL CHECK(valor_centavos>=0),usuario_id INTEGER NOT NULL REFERENCES usuario(id),em TEXT NOT NULL);
+INSERT INTO atendimento_acerto SELECT * FROM atendimento_acerto_v2;
+DROP TABLE atendimento_acerto_v2;
 `}
 ];

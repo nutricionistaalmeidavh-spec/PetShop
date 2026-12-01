@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto';
+import { movimentoFinanceiro } from './erp.ts';
 import type {FastifyInstance} from 'fastify';
 import {z} from 'zod';
 import {agora,type Db} from './db.ts';
@@ -59,6 +60,7 @@ export function rotasOperacao(app:FastifyInstance,db:Db){
    const id=randomUUID(),em=agora(),expiraEm=new Date(Date.now()+d.validadeDias*86400000).toISOString();
    db.prepare('INSERT INTO pacote VALUES(?,?,?,?,?,?,?,?)').run(id,d.petId,d.servicoId,d.precoCentavos,d.forma,expiraEm,em,u.id);
    db.prepare("INSERT INTO pacote_movimento VALUES(?,?,'credito',?,NULL,?,?)").run(randomUUID(),id,d.quantidade,u.id,em);
+   movimentoFinanceiro(db,u.id,'pacote:'+id,'pacote',d.forma,d.precoCentavos);
    auditar(db,u.id,'pacote_vendido','pet',d.petId,{pacoteId:id});
    return {id,expiraEm,saldo:d.quantidade};
   },{autor:u.id,dados:d});
