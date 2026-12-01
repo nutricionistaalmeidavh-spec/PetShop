@@ -6,15 +6,28 @@ import { auditar, exigir, validar } from './contexto.ts';
 import { ErroHttp } from './erros.ts';
 import { hashToken } from './seguranca.ts';
 import { qrDataUrl } from './qr.ts';
+import {interfacesLan,lerConfigLan,salvarConfigLan} from './lan-config.ts';
 export const COOKIE_DISPOSITIVO='petshop_dispositivo';
 export function dispositivoDaRequisicao(db:Db,req:FastifyRequest):number|null{
  const token=req.cookies[COOKIE_DISPOSITIVO];if(!token)return null;
  const row=db.prepare('SELECT id FROM dispositivo WHERE token_hash=? AND revogado_em IS NULL').get(hashToken(token)) as {id:number}|undefined;
  return row?.id??null;
 }
-export function rotasPareamento(app:FastifyInstance,db:Db,modoLan:boolean,lanUrl?:string,lanErro?:string){
+export function rotasPareamento(app:FastifyInstance,db:Db,modoLan:boolean,lanUrl:string|undefined,lanErro:string|undefined,dataDir:string,portaLocal:number){
  const admin=(req:FastifyRequest)=>{if(modoLan)throw new ErroHttp(403,'Gerencie os aparelhos no computador principal.');return exigir(db,req,'usuarios.gerenciar');};
- app.get('/api/dispositivos/config',async req=>{admin(req);return {habilitado:!!lanUrl,url:lanUrl??null,erro:lanErro??null};});
+ app.get('/api/dispositivos/config',async req=>{
+  admin(req);let salva:null|{habilitado:boolean;ip:string;porta:number}=null;
+  try{const c=lerConfigLan(dataDir);if(c)salva={habilitado:c.habilitado,ip:c.ip,porta:c.porta};}catch{}
+  return {habilitado:!!lanUrl,url:lanUrl??null,erro:lanErro??null,interfaces:interfacesLan(),salva,ambiente:!!(process.env.PETSHOP_LAN_IP||process.env.PETSHOP_LAN_CERT||process.env.PETSHOP_LAN_KEY)};
+ });
+ app.post('/api/dispositivos/config',async req=>{
+  const u=admin(req);
+  if(process.env.PETSHOP_LAN_IP||process.env.PETSHOP_LAN_CERT||process.env.PETSHOP_LAN_KEY)throw new ErroHttp(409,'A configuração por ambiente tem precedência. Remova-a antes de configurar pela interface.');
+  const d=validar(z.object({habilitado:z.boolean(),ip:z.string().max(45),porta:z.number().int(),cert:z.string().max(64000),key:z.string().max(64000)}),req.body);
+  try{salvarConfigLan(dataDir,d,portaLocal);}catch{throw new ErroHttp(400,'Confira IP, porta, certificado e chave privada correspondentes.');}
+  auditar(db,u.id,'configurar_lan','sistema',null,{habilitado:d.habilitado,ip:d.ip,porta:d.porta});
+  return {ok:true,reiniciar:true};
+ });
  app.get('/api/dispositivos',async req=>{admin(req);return db.prepare('SELECT id,nome,criado_em AS criadoEm,revogado_em AS revogadoEm FROM dispositivo ORDER BY id DESC').all();});
  app.post('/api/dispositivos/convite',async req=>{
   const u=admin(req);if(!lanUrl)throw new ErroHttp(409,'Ative HTTPS na rede local antes de parear.');

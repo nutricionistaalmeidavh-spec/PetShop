@@ -24,10 +24,11 @@ export interface OpcoesApp {
   modoLan?: boolean;
   lanUrl?: string;
   lanErro?:string;
+  portaLocal?:number;
   tls?: {key:Buffer;cert:Buffer};
 }
 
-export async function criarApp({ db, dataDir, rendererDir, logger = false, modoLan=false,lanUrl,lanErro,tls }: OpcoesApp): Promise<FastifyInstance> {
+export async function criarApp({ db, dataDir, rendererDir, logger = false, modoLan=false,lanUrl,lanErro,portaLocal=4780,tls }: OpcoesApp): Promise<FastifyInstance> {
   const app = Fastify({ logger, bodyLimit: 1024 * 1024, ...(tls?{https:{...tls,minVersion:'TLSv1.2' as const}}:{}) }) as unknown as FastifyInstance;
   await app.register(cookie);
 
@@ -52,7 +53,7 @@ export async function criarApp({ db, dataDir, rendererDir, logger = false, modoL
       }
     }
   });
-  rotasPareamento(app,db,modoLan,lanUrl,lanErro);
+  rotasPareamento(app,db,modoLan,lanUrl,lanErro,dataDir,portaLocal);
   rotasAcesso(app, db,modoLan);
   rotasCadastros(app, db);
   rotasAgenda(app, db);

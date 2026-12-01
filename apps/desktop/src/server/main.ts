@@ -1,6 +1,6 @@
-import { homedir,networkInterfaces } from 'node:os';
+import { homedir } from 'node:os';
 import { readFileSync } from 'node:fs';
-import { X509Certificate } from 'node:crypto';
+import { lerConfigLan,validarLan,type ConfigLan } from './lan-config.ts';
 import type { FastifyInstance } from 'fastify';
 import { join } from 'node:path';
 import { abrirBanco } from './db.ts';
@@ -12,26 +12,26 @@ export async function iniciarServidor(opts: { dataDir?: string; host?: string; p
   const host = opts.host || process.env.PETSHOP_HOST || '127.0.0.1';
   if (!['127.0.0.1','localhost','::1'].includes(host)) throw new Error('A exposição na LAN exige pareamento e HTTPS; ainda não está habilitada.');
   const port = opts.port ?? Number(process.env.PETSHOP_PORT || 4780);
-  const ip=process.env.PETSHOP_LAN_IP,certPath=process.env.PETSHOP_LAN_CERT,keyPath=process.env.PETSHOP_LAN_KEY;
-  let lanUrl:string|undefined,tls:{cert:Buffer;key:Buffer}|undefined;
+  let ip:string|undefined,lanUrl:string|undefined,tls:{cert:Buffer;key:Buffer}|undefined;
   let lanPort=4781,lanErro:string|undefined;
-  try{if(ip||certPath||keyPath){
-    if(!ip||!certPath||!keyPath)throw new Error('Configure IP, certificado e chave HTTPS para LAN.');
-    const privateIp=/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip);
-    const local=Object.values(networkInterfaces()).flat().some(n=>n?.family==='IPv4'&&!n.internal&&n.address===ip);
-    if(!privateIp||!local)throw new Error('Use o IPv4 privado de uma interface deste computador.');
-    lanPort=Number(process.env.PETSHOP_LAN_PORT||4781);
-    if(!Number.isInteger(lanPort)||lanPort<1024||lanPort>65535||lanPort===port)throw new Error('Porta LAN inválida.');
-    tls={cert:readFileSync(certPath),key:readFileSync(keyPath)};
-    const cert=new X509Certificate(tls.cert);
-    if(!cert.checkIP(ip)||Date.parse(cert.validFrom)>Date.now()||Date.parse(cert.validTo)<=Date.now())throw new Error('Certificado HTTPS inválido para o IP informado.');
-    lanUrl='https://'+ip+':'+lanPort;
-  }}catch(e){lanErro=e instanceof Error?e.message:'Configuração LAN inválida.';tls=undefined;lanUrl=undefined;}
+  try{
+    const ambiente=process.env.PETSHOP_LAN_IP||process.env.PETSHOP_LAN_CERT||process.env.PETSHOP_LAN_KEY;
+    let c:ConfigLan|null;
+    if(ambiente){
+      if(!process.env.PETSHOP_LAN_IP||!process.env.PETSHOP_LAN_CERT||!process.env.PETSHOP_LAN_KEY)throw new Error('Configure IP, certificado e chave HTTPS para LAN.');
+      c={habilitado:true,ip:process.env.PETSHOP_LAN_IP,porta:Number(process.env.PETSHOP_LAN_PORT||4781),cert:readFileSync(process.env.PETSHOP_LAN_CERT,'utf8'),key:readFileSync(process.env.PETSHOP_LAN_KEY,'utf8')};
+    }else c=lerConfigLan(dataDir);
+    if(c?.habilitado){
+      validarLan(c,port);ip=c.ip;lanPort=c.porta;
+      tls={cert:Buffer.from(c.cert),key:Buffer.from(c.key)};
+      lanUrl='https://'+ip+':'+lanPort;
+    }
+  }catch(e){lanErro=e instanceof Error?e.message:'Configuração LAN inválida.';tls=undefined;lanUrl=undefined;}
   await aplicarRestauracaoPendente(dataDir);
   const db = abrirBanco(join(dataDir, 'petshop.sqlite'));
   let lan:FastifyInstance|undefined;
   if(tls&&ip){try{lan=await criarApp({db,dataDir,rendererDir:opts.rendererDir,modoLan:true,tls,logger:false});await lan.listen({host:ip,port:lanPort});}catch(e){await lan?.close();lan=undefined;lanUrl=undefined;lanErro=e instanceof Error?e.message:'Não foi possível iniciar a LAN.';}}
-  const app=await criarApp({db,dataDir,rendererDir:opts.rendererDir,logger:true,lanUrl,lanErro});
+  const app=await criarApp({db,dataDir,rendererDir:opts.rendererDir,logger:true,lanUrl,lanErro,portaLocal:port});
   const tentarBackup=()=>{try{backupDiario(db,dataDir);}catch(e){app.log.error(e,'Falha no backup automático');}};
   let timer:ReturnType<typeof setInterval>|undefined;
   app.addHook('onClose',async()=>{if(timer)clearInterval(timer);await lan?.close();db.close();});

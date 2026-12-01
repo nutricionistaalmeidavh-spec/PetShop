@@ -121,14 +121,15 @@ function NovoUsuario({ aoSalvar }: { aoSalvar: () => void }) {
 }
 
 type Convite={url:string;pin:string;qr:string;expiraEm:string};
+type ConfigRede={habilitado:boolean;url:string|null;erro?:string|null;interfaces:string[];salva:{habilitado:boolean;ip:string;porta:number}|null;ambiente:boolean};
 type Dispositivo={id:number;nome:string;criadoEm:string;revogadoEm:string|null};
 function Dispositivos(){
- const [config,setConfig]=useState<{habilitado:boolean;url:string|null;erro?:string|null}|null>(null),[lista,setLista]=useState<Dispositivo[]>([]),[convite,setConvite]=useState<Convite|null>(null),[erro,setErro]=useState<unknown>(null);
+ const [config,setConfig]=useState<ConfigRede|null>(null),[lista,setLista]=useState<Dispositivo[]>([]),[convite,setConvite]=useState<Convite|null>(null),[erro,setErro]=useState<unknown>(null);
  const carregar=useCallback(()=>api<Dispositivo[]>('GET','/api/dispositivos').then(setLista,setErro),[]);
- useEffect(()=>{void api<{habilitado:boolean;url:string|null;erro?:string|null}>('GET','/api/dispositivos/config').then(setConfig,setErro);void carregar();const timer=setInterval(()=>void carregar(),10000);return ()=>clearInterval(timer);},[carregar]);
+ useEffect(()=>{void api<ConfigRede>('GET','/api/dispositivos/config').then(setConfig,setErro);void carregar();const timer=setInterval(()=>void carregar(),10000);return ()=>clearInterval(timer);},[carregar]);
  const gerar=useEnvio(()=>api<Convite>('POST','/api/dispositivos/convite'));
  const revogar=useEnvio((_cmd,id:number)=>api('POST','/api/dispositivos/'+id+'/revogar'));
- return <div className="cartao"><h2>Dispositivos da rede local</h2>{config?.habilitado?<><p>Rede HTTPS: {config.url}</p><button className="primario" disabled={gerar.enviando} onClick={async()=>{const r=await gerar.enviar();if(r)setConvite(r);}}>Gerar QR Code</button></>:<p>Rede local desativada. {config?.erro??'Configure o certificado HTTPS no computador principal conforme o manual.'}</p>}{convite&&<div className="cartao"><img alt="QR Code de pareamento" src={convite.qr} width={225} height={225}/><p>PIN: <strong>{convite.pin}</strong></p><p>Válido até {new Date(convite.expiraEm).toLocaleTimeString('pt-BR')}. Uso único.</p><p className="meta">Escaneie no celular conectado ao mesmo Wi-Fi.</p><button type="button" className="link" onClick={()=>setConvite(null)}>Ocultar convite</button></div>}<Erro erro={erro}/><Erro erro={gerar.erro}/><Erro erro={revogar.erro}/><ul className="lista-simples">{lista.map(d=><li key={d.id}>{d.nome} · {d.revogadoEm?'Revogado':'Autorizado'} {!d.revogadoEm&&<button className="link" disabled={revogar.enviando} onClick={async()=>{if(window.confirm('Revogar acesso de '+d.nome+'?')&&await revogar.enviar(d.id))void carregar();}}>Revogar</button>}</li>)}</ul></div>;
+ return <div className="cartao"><h2>Dispositivos da rede local</h2>{config?.habilitado?<><p>Rede HTTPS: {config.url}</p><button className="primario" disabled={gerar.enviando} onClick={async()=>{const r=await gerar.enviar();if(r)setConvite(r);}}>Gerar QR Code</button></>:<p>Rede local desativada. {config?.erro??'Configure o certificado HTTPS no computador principal conforme o manual.'}</p>}{config&&!config.ambiente&&<ConfigurarRede config={config}/>} {convite&&<div className="cartao"><img alt="QR Code de pareamento" src={convite.qr} width={225} height={225}/><p>PIN: <strong>{convite.pin}</strong></p><p>Válido até {new Date(convite.expiraEm).toLocaleTimeString('pt-BR')}. Uso único.</p><p className="meta">Escaneie no celular conectado ao mesmo Wi-Fi.</p><button type="button" className="link" onClick={()=>setConvite(null)}>Ocultar convite</button></div>}<Erro erro={erro}/><Erro erro={gerar.erro}/><Erro erro={revogar.erro}/><ul className="lista-simples">{lista.map(d=><li key={d.id}>{d.nome} · {d.revogadoEm?'Revogado':'Autorizado'} {!d.revogadoEm&&<button className="link" disabled={revogar.enviando} onClick={async()=>{if(window.confirm('Revogar acesso de '+d.nome+'?')&&await revogar.enviar(d.id))void carregar();}}>Revogar</button>}</li>)}</ul></div>;
 }
 
 function RestaurarBackup({chave}:{chave:string|null}){
@@ -149,4 +150,19 @@ function ModeloMensagem({item}:{item:{tipo:string;texto:string}}){
  const [texto,setTexto]=useState(item.texto),[salvo,setSalvo]=useState(false);
  const envio=useEnvio(commandId=>api('POST','/api/mensagens/modelos',{commandId,tipo:item.tipo,texto}));
  return <form onSubmit={async e=>{e.preventDefault();if(await envio.enviar())setSalvo(true);}}><Campo rotulo={item.tipo==='pronto'?'Pet pronto':item.tipo==='lembrete'?'Lembrete de agendamento':'Convite de retorno'}><textarea required maxLength={1000} value={texto} onChange={e=>{setTexto(e.target.value);setSalvo(false);}}/></Campo><button className="secundario" disabled={envio.enviando}>Salvar modelo</button>{salvo&&<span role="status"> Salvo.</span>}<Erro erro={envio.erro}/></form>;
+}
+
+function ConfigurarRede({config}:{config:ConfigRede}){
+ const [aberto,setAberto]=useState(false),[ip,setIp]=useState(config.salva?.ip??config.interfaces[0]??''),[porta,setPorta]=useState(config.salva?.porta??4781),[cert,setCert]=useState(''),[key,setKey]=useState(''),[salvo,setSalvo]=useState(false);
+ const envio=useEnvio((_cmd,habilitado:boolean)=>api('POST','/api/dispositivos/config',{habilitado,ip,porta,cert:habilitado?cert:'',key:habilitado?key:''}));
+ async function arquivo(file:File|undefined,set:(s:string)=>void){if(file&&file.size<=64000)set(await file.text());else set('');}
+ return <div><button type="button" className="secundario" onClick={()=>setAberto(!aberto)}>{aberto?'Fechar configuração':'Configurar HTTPS da rede local'}</button>
+ {aberto&&<form onSubmit={async e=>{e.preventDefault();if(await envio.enviar(true)){setSalvo(true);setKey('');setCert('');}}}><p className="meta">Use certificado PEM com SAN para o IP escolhido e sua chave privada. Gere-os com sua CA local (por exemplo, mkcert). Instale somente o certificado público da CA nos celulares; nunca a chave privada.</p>
+ <Campo rotulo="IP privado do computador"><select required value={ip} onChange={e=>setIp(e.target.value)}><option value="">Selecione</option>{config.interfaces.map(i=><option key={i} value={i}>{i}</option>)}</select></Campo>
+ <Campo rotulo="Porta HTTPS"><input type="number" min={1024} max={65535} required value={porta} onChange={e=>setPorta(Number(e.target.value))}/></Campo>
+ <Campo rotulo="Certificado PEM"><input type="file" accept=".pem,.crt,.cer" onChange={e=>void arquivo(e.target.files?.[0],setCert)}/></Campo>
+ <Campo rotulo="Chave privada PEM"><input type="file" accept=".pem,.key" onChange={e=>void arquivo(e.target.files?.[0],setKey)}/></Campo>
+ <button className="primario" disabled={!ip||!cert||!key||envio.enviando}>Salvar e ativar após reinício</button>
+ {(config.habilitado||config.salva?.habilitado)&&<button type="button" className="secundario" disabled={envio.enviando} onClick={async()=>{if(await envio.enviar(false))setSalvo(true);}}>Desativar após reinício</button>}
+ <Erro erro={envio.erro}/>{salvo&&<p role="status">Configuração salva. Feche e reabra o PetShop para aplicar.</p>}</form>}</div>;
 }
