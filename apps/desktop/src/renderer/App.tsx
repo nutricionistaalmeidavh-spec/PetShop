@@ -105,7 +105,7 @@ export function App() {
         {atual==='transporte'&&pode('erp.vender')&&<Transporte/>}
         {(['pdv','estoque','financeiro'] as string[]).includes(atual)&&pode('erp.vender')&&<Comercial key={atual} pagina={atual as 'pdv'|'estoque'|'financeiro'} admin={pode('erp.gerenciar')}/>}
         {atual === 'agenda' && <Agenda podeAgendar={pode('agenda.escrever')} escopo={escopo} podeReembolsar={pode('erp.gerenciar')} />}
-        {atual === 'tutores' && <Tutores podeEscrever={pode('tutores.escrever')} />}
+        {atual === 'tutores' && <Tutores podeEscrever={pode('tutores.escrever')} podeReembolsar={pode('erp.gerenciar')} />}
         {atual === 'servicos' && <Servicos podeGerenciar={pode('servicos.gerenciar')} />}
         {atual === 'sistema' && pode('usuarios.gerenciar') && <Sistema modoLan={estado.modoLan}/>}
       </main>

@@ -35,7 +35,7 @@ export const formatarTelefone = (t: string) =>
   t.length === 11 ? `(${t.slice(0, 2)}) ${t.slice(2, 7)}-${t.slice(7)}` : t.length === 10 ? `(${t.slice(0, 2)}) ${t.slice(2, 6)}-${t.slice(6)}` : t;
 const ESPECIE: Record<string, string> = { cao: 'Cão', gato: 'Gato', outro: 'Outro' };
 
-export function Tutores({ podeEscrever }: { podeEscrever: boolean }) {
+export function Tutores({ podeEscrever,podeReembolsar=false }: { podeEscrever: boolean;podeReembolsar?:boolean }) {
   const [busca, setBusca] = useState('');
   const [pagina, setPagina] = useState(1);
   const [dados, setDados] = useState<{ itens: TutorLinha[]; total: number } | null>(null);
@@ -141,7 +141,7 @@ export function Tutores({ podeEscrever }: { podeEscrever: boolean }) {
         />
       </Dialogo>
       <Dialogo titulo="Ficha do tutor" aberto={aberto !== null} aoFechar={() => setAberto(null)}>
-        {aberto !== null && <FichaTutor id={aberto} podeEscrever={podeEscrever} aoMudar={carregar} aoArquivar={()=>{setAberto(null);void carregar();}} />}
+        {aberto !== null && <FichaTutor id={aberto} podeEscrever={podeEscrever} podeReembolsar={podeReembolsar} aoMudar={carregar} aoArquivar={()=>{setAberto(null);void carregar();}} />}
       </Dialogo>
     </section>
   );
@@ -188,7 +188,7 @@ function NovoTutor({ aoSalvar, inicial }: { aoSalvar: (id: number) => void; inic
   );
 }
 
-function FichaTutor({ id, podeEscrever, aoMudar, aoArquivar }: { id: number; podeEscrever: boolean; aoMudar: () => void; aoArquivar:()=>void }) {
+function FichaTutor({ id, podeEscrever,podeReembolsar, aoMudar, aoArquivar }: { id: number; podeEscrever: boolean;podeReembolsar:boolean; aoMudar: () => void; aoArquivar:()=>void }) {
   const [t, setT] = useState<(Omit<TutorDetalhe, 'pets'> & { pets: Pet[] }) | null>(null);
   const [erro, setErro] = useState<unknown>(null);
   const [novoPet, setNovoPet] = useState(false);
@@ -236,7 +236,7 @@ function FichaTutor({ id, podeEscrever, aoMudar, aoArquivar }: { id: number; pod
         {t.pets.map((p) => (
           <li key={p.id}>
             <strong>{p.nome}</strong>
-            {podeEscrever&&<><Historico petId={p.id}/><Pacotes petId={p.id}/><div className="acoes"><button className="link" onClick={()=>setEditarPet(editarPet===p.id?null:p.id)}>Editar pet</button><Arquivar caminho={'/api/pets/'+p.id+'/arquivar'} nome={p.nome} aoSalvar={()=>{void carregar();aoMudar();}}/></div>{editarPet===p.id&&<NovoPet inicial={p} tutorId={id} aoCancelar={()=>setEditarPet(null)} aoSalvar={()=>{setEditarPet(null);void carregar();aoMudar();}}/>}</>}
+            {podeEscrever&&<><Historico petId={p.id}/><Pacotes petId={p.id} podeReembolsar={podeReembolsar}/><div className="acoes"><button className="link" onClick={()=>setEditarPet(editarPet===p.id?null:p.id)}>Editar pet</button><Arquivar caminho={'/api/pets/'+p.id+'/arquivar'} nome={p.nome} aoSalvar={()=>{void carregar();aoMudar();}}/></div>{editarPet===p.id&&<NovoPet inicial={p} tutorId={id} aoCancelar={()=>setEditarPet(null)} aoSalvar={()=>{setEditarPet(null);void carregar();aoMudar();}}/>}</>}
             <span className="meta">
               {ESPECIE[p.especie]} · {p.raca ?? 'SRD'} · {ROTULO_PORTE[p.porte]}
               {p.pesoGramas ? ` · ${(p.pesoGramas / 1000).toLocaleString('pt-BR')} kg` : ''}

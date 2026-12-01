@@ -75,6 +75,13 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await expect(cartao.getByText('Entregue', { exact: true })).toBeVisible();
 
   await page.screenshot({ path: 'test-results/agenda-entregue.png', fullPage: true });
+  await page.getByLabel('Período',{exact:true}).selectOption('7');
+  await expect(page.getByRole('region',{name:'Grade semanal por horário'})).toBeVisible();
+  await page.screenshot({path:'test-results/agenda-semanal.png',fullPage:true});
+  await page.getByLabel('Período',{exact:true}).selectOption('30');
+  await expect(page.getByRole('region',{name:'Grade mensal da agenda'})).toBeVisible();
+  await page.screenshot({path:'test-results/agenda-mensal.png',fullPage:true});
+  await page.getByLabel('Período',{exact:true}).selectOption('1');
   // Comercial: cadastra produto por kg, recebe lote, vende 500 g com pagamentos mistos.
   await page.getByRole('navigation').getByRole('button',{name:'Estoque',exact:true}).click();
   await page.getByLabel('Nome do produto').fill('Ração QA');

@@ -422,3 +422,73 @@ it('estatísticas locais são opt-in e podem ser apagadas',async()=>{
  expect((await criar(false)).status).toBe(200);
  expect((await req('GET','/api/telemetria')).json).toEqual({habilitada:false,contagens:[]});
 });
+
+describe('regularização de fiado e pacotes',()=>{
+ it('abate saldo de fiado antes de devolver dinheiro efetivamente recebido, inclusive após baixa',async()=>{
+  await configurar();
+  const t=await req('POST','/api/tutores',{commandId:cmd(),nome:'Ana Fiado',telefone:'11988887777'});
+  const p=await req('POST','/api/erp/produtos',{commandId:cmd(),nome:'Ração',unidade:'kg',precoCentavos:10000,minimo:0});
+  await req('POST','/api/erp/caixa/abrir',{commandId:cmd(),valorCentavos:0});
+  await req('POST','/api/erp/estoque/entrada',{commandId:cmd(),produtoId:p.json.id,quantidade:2000,custoCentavos:4000,lote:'F'});
+  const v=await req('POST','/api/erp/vendas',{commandId:cmd(),tutorId:t.json.id,itens:[{produtoId:p.json.id,quantidade:1000}],pagamentos:[{forma:'pix',valorCentavos:3000},{forma:'fiado',valorCentavos:7000}]});
+  expect(v.status).toBe(200);
+  const conta=(await req('GET','/api/erp/contas')).json[0];
+  expect((await req('POST','/api/erp/contas/'+conta.id+'/baixar',{commandId:cmd(),valorCentavos:2000,forma:'pix'})).status).toBe(200);
+  const item=(await req('GET','/api/erp/vendas/'+v.json.id)).json.itens[0].id;
+  const d={commandId:cmd(),motivo:'Devolução parcial',itens:[{itemId:item,quantidade:600}],pagamentos:[{forma:'pix',valorCentavos:1000}]};
+  const a=await req('POST','/api/erp/vendas/'+v.json.id+'/devolver',d);
+  expect(a.status).toBe(200);expect(a.json.abatimentoCentavos).toBe(5000);expect(a.json.reembolsoCentavos).toBe(1000);
+  expect((await req('POST','/api/erp/vendas/'+v.json.id+'/devolver',d)).json.id).toBe(a.json.id);
+  expect((await req('GET','/api/erp/contas')).json[0].saldo).toBe(0);
+  expect((await req('POST','/api/erp/contas/'+conta.id+'/baixar',{commandId:cmd(),valorCentavos:1,forma:'pix'})).status).toBe(409);
+  const b=await req('POST','/api/erp/vendas/'+v.json.id+'/devolver',{...d,commandId:cmd(),itens:[{itemId:item,quantidade:400}],pagamentos:[{forma:'pix',valorCentavos:4000}]});
+  expect(b.status).toBe(200);
+  expect((await req('GET','/api/erp/produtos')).json[0].saldo).toBe(2000);
+  expect((await req('GET','/api/gestao/crm')).json[0].pontos).toBe(0);
+ });
+ it('reembolsa sessões não utilizadas de pacote sem reabrir atendimento',async()=>{
+  await configurar();
+  const t=await req('POST','/api/tutores',{commandId:cmd(),nome:'Ana',telefone:'11988887777'});
+  const p=await req('POST','/api/pets',{commandId:cmd(),tutorId:t.json.id,nome:'Thor',especie:'cao',porte:'G'});
+  const s=await req('POST','/api/servicos',{commandId:cmd(),nome:'Banho',categoria:'banho',tabela});
+  const pacote=await req('POST','/api/pacotes',{commandId:cmd(),petId:p.json.id,servicoId:s.json.id,quantidade:3,precoCentavos:10001,validadeDias:30,forma:'pix'});
+  const a=await req('POST','/api/agenda',{commandId:cmd(),petId:p.json.id,servicoId:s.json.id,inicio:'2026-12-03T13:00:00Z'});
+  for(const [para,revision] of [['check_in',1],['em_banho',2],['pronto',3],['entregue',4]] as const)expect((await req('POST','/api/agenda/'+a.json.id+'/status',{commandId:cmd(),para,revision,...(para==='entregue'?{acerto:'pacote',pacoteId:pacote.json.id}:{})})).status).toBe(200);
+  const d={commandId:cmd(),quantidade:2,motivo:'Cancelar sessões restantes'};
+  const x=await req('POST','/api/pacotes/'+pacote.json.id+'/reembolso',d);
+  expect(x.status).toBe(200);expect(x.json.valorCentavos).toBe(6667);
+  expect((await req('POST','/api/pacotes/'+pacote.json.id+'/reembolso',d)).json.id).toBe(x.json.id);
+  expect((await req('GET','/api/pacotes?petId='+p.json.id)).json[0].saldo).toBe(0);
+  expect((await req('POST','/api/pacotes/'+pacote.json.id+'/reembolso',{...d,commandId:cmd(),quantidade:1})).status).toBe(409);
+  expect((await req('GET','/api/gestao/crm')).json[0].pontos).toBe(33);
+ });
+});
+it('gera PDFs locais autenticados, com cabeçalho e paginação',async()=>{
+ await configurar();
+ const url='/api/relatorios/financeiro.pdf?de=2026-12-01T00%3A00%3A00Z&ate=2027-01-01T00%3A00%3A00Z';
+ expect((await app.inject({url})).statusCode).toBe(401);
+ const x=await app.inject({url,headers:{cookie}});
+ expect(x.statusCode).toBe(200);expect(x.headers['content-type']).toContain('application/pdf');expect(x.rawPayload.toString('latin1')).toMatch(/^%PDF-1\.4/);expect(x.rawPayload.toString('latin1')).toContain('%%EOF');
+});
+
+it('permite estorno de atendimento fiado sem criar saída de caixa indevida',async()=>{
+ await configurar();
+ const t=await req('POST','/api/tutores',{commandId:cmd(),nome:'Ana',telefone:'11988887777'});
+ const p=await req('POST','/api/pets',{commandId:cmd(),tutorId:t.json.id,nome:'Thor',especie:'cao',porte:'G'});
+ const s=await req('POST','/api/servicos',{commandId:cmd(),nome:'Banho',categoria:'banho',tabela});
+ const a=await req('POST','/api/agenda',{commandId:cmd(),petId:p.json.id,servicoId:s.json.id,inicio:'2026-12-03T13:00:00Z'});
+ for(const [para,revision] of [['check_in',1],['em_banho',2],['pronto',3],['entregue',4]] as const)expect((await req('POST','/api/agenda/'+a.json.id+'/status',{commandId:cmd(),para,revision,...(para==='entregue'?{acerto:'conta_tutor'}:{})})).status).toBe(200);
+ const payload={commandId:cmd(),valorCentavos:4000,motivo:'Abatimento por cortesia',pagamentos:[]};
+ const r=await req('POST','/api/agenda/'+a.json.id+'/reembolso',payload);expect(r.status).toBe(200);expect(r.json.abatimentoCentavos).toBe(4000);expect(r.json.reembolsoCentavos).toBe(0);
+ expect((await req('GET','/api/erp/contas')).json[0].saldo).toBe(3000);
+ expect((db.prepare('SELECT COUNT(*) AS n FROM financeiro_mov').get() as {n:number}).n).toBe(0);
+ const pdf=await app.inject({url:'/api/relatorios/ordem/'+a.json.id+'.pdf',headers:{cookie}});expect(pdf.statusCode).toBe(200);
+});
+it('gera PDF com múltiplas páginas e offsets xref válidos, incluindo acentos',async()=>{
+ const {gerarPdf}=await import('../src/server/pdf.ts');
+ const b=gerarPdf({loja:'Pet São José',titulo:'Relatório de teste',subtitulo:'Dezembro',colunas:[{titulo:'Produto',largura:511}],registros:Array.from({length:100},(_,i)=>['Ração (tipo '+i+')'])});
+ const t=b.toString('latin1');const n=Number(t.match(/\/Type \/Pages \/Count (\d+)/)?.[1]);expect(n).toBeGreaterThan(1);
+ const offset=Number(t.match(/startxref\n(\d+)/)?.[1]);expect(t.slice(offset,offset+4)).toBe('xref');
+ const offsets=t.slice(offset).split('\n').slice(3,3+5+2*n);for(let i=0;i<offsets.length;i++){const off=Number(offsets[i]!.slice(0,10));expect(t.slice(off,off+String(i+1).length+6)).toContain((i+1)+' 0 obj');}
+ expect(t).toContain('Ração \\(tipo 0\\)');
+});
