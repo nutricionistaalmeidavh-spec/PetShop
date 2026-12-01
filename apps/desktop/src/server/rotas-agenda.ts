@@ -24,7 +24,8 @@ const SELECT_AGENDAMENTO = `
          p.id AS petId, p.nome AS pet, p.porte, p.especie, p.alergias, p.temperamento,
          t.id AS tutorId, t.nome AS tutor, t.telefone, (t.consentimento_whatsapp_em IS NOT NULL) AS aceitaWhatsapp,
          COALESCE((SELECT GROUP_CONCAT(s2.nome,' + ') FROM agendamento_servico asi JOIN servico s2 ON s2.id=asi.servico_id WHERE asi.agendamento_id=a.id),s.nome) AS servico,
-         a.profissional_id AS profissionalId,u.nome AS profissional,a.global_id AS globalId
+         a.profissional_id AS profissionalId,u.nome AS profissional,a.global_id AS globalId,
+         (SELECT ac.tipo FROM atendimento_acerto ac JOIN atendimento at ON at.id=ac.atendimento_id WHERE at.agendamento_id=a.id) AS acerto
   FROM agendamento a
   JOIN pet p ON p.id = a.pet_id
   JOIN tutor t ON t.id = p.tutor_id
@@ -114,8 +115,8 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
     const { id } = validar(z.object({ id: z.coerce.number().int().positive() }), req.params);
     const d = validar(statusSchema, req.body);
     return idempotente(db, d.commandId, `agenda.status.${id}`, () => {
-      const atual = db.prepare('SELECT status,revision,profissional_id FROM agendamento WHERE id = ?').get(id) as
-        | { status: StatusAgendamento; revision: number; profissional_id:number|null }
+      const atual = db.prepare('SELECT status,revision,profissional_id,preco_centavos FROM agendamento WHERE id = ?').get(id) as
+        | { status: StatusAgendamento; revision: number; profissional_id:number|null;preco_centavos:number }
         | undefined;
       if (!atual) throw naoEncontrado('Agendamento');
       if(u.perfil==='banhista' && atual.profissional_id!==u.id) throw new ErroHttp(403,'Atendimento não atribuído a você.');
@@ -128,7 +129,14 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
         throw new ErroHttp(e instanceof TransicaoInvalidaError ? 409 : 400, (e as Error).message);
       }
       if(d.para==='check_in') db.prepare('INSERT INTO atendimento(agendamento_id,check_in) VALUES (?,?)').run(id,agora());
-      if(d.para==='entregue') db.prepare('UPDATE atendimento SET check_out=?,revision=revision+1 WHERE agendamento_id=?').run(agora(),id);
+      if(d.para==='entregue'){
+        if(u.perfil==='banhista') throw new ErroHttp(403,'A recepção deve registrar a entrega.');
+        if(!d.acerto || (d.acerto==='isento' && atual.preco_centavos!==0)) throw new ErroHttp(409,'Informe o acerto financeiro antes da entrega.');
+        const at=db.prepare('SELECT id FROM atendimento WHERE agendamento_id=?').get(id) as {id:string}|undefined;
+        if(!at) throw new ErroHttp(409,'Atendimento não iniciado.');
+        db.prepare('INSERT INTO atendimento_acerto VALUES (?,?,?,?,?)').run(at.id,d.acerto,atual.preco_centavos,u.id,agora());
+        db.prepare('UPDATE atendimento SET check_out=?,revision=revision+1 WHERE id=?').run(agora(),at.id);
+      }
       db.prepare('UPDATE agendamento SET status = ?, revision = revision + 1 WHERE id = ?').run(d.para, id);
       db.prepare(
         'INSERT INTO agendamento_status (agendamento_id, de, para, motivo, usuario_id, em) VALUES (?, ?, ?, ?, ?, ?)'

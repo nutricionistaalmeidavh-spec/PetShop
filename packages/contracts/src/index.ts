@@ -83,7 +83,8 @@ export type AgendamentoInput = z.infer<typeof agendamentoSchema>;
 export const statusSchema = comandoBase.extend({
   para: z.enum(STATUS_AGENDAMENTO),
   revision: z.number().int().min(1),
-  motivo: opcional(300)
+  motivo: opcional(300),
+  acerto: z.enum(['dinheiro','pix','cartao','conta_tutor','isento']).optional()
 });
 
 export const paginacaoSchema = z.object({

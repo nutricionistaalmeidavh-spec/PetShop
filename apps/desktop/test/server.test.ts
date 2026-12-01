@@ -99,7 +99,7 @@ describe('fluxo de banho e tosa', () => {
 
     let revision = 1;
     for (const para of ['check_in', 'em_banho', 'pronto', 'entregue']) {
-      const r = await req('POST', `/api/agenda/${ag.json.id}/status`, { commandId: cmd(), para, revision });
+      const r = await req('POST', `/api/agenda/${ag.json.id}/status`, { commandId: cmd(), para, revision, ...(para==='entregue'?{acerto:'pix'}:{}) });
       expect(r.status, para).toBe(200);
       revision = r.json.revision;
     }
@@ -174,5 +174,12 @@ describe('regressões P0/P1', () => {
     const historico = await req('GET', '/api/pets/' + p.json.id + '/historico');
     expect(historico.status).toBe(200);
     expect(historico.json).toHaveLength(1);
+    expect((await req('POST','/api/agenda/'+a.json.id+'/checklist',{commandId:cmd(),revision:1,entrada:'Sem feridas',saida:null,observacoes:null})).status).toBe(200);
+    expect((await req('GET','/api/agenda/'+a.json.id+'/atendimento')).json.checklistEntrada).toBe('Sem feridas');
+    await req('POST','/api/agenda/'+a.json.id+'/status',{commandId:cmd(),para:'em_banho',revision:2});
+    await req('POST','/api/agenda/'+a.json.id+'/status',{commandId:cmd(),para:'pronto',revision:3});
+    expect((await req('POST','/api/agenda/'+a.json.id+'/status',{commandId:cmd(),para:'entregue',revision:4})).status).toBe(409);
+    expect((await req('POST','/api/agenda/'+a.json.id+'/status',{commandId:cmd(),para:'entregue',revision:4,acerto:'conta_tutor'})).status).toBe(200);
+    expect(db.prepare('SELECT tipo,valor_centavos FROM atendimento_acerto').get()).toEqual({tipo:'conta_tutor',valor_centavos:7000});
   });
 });

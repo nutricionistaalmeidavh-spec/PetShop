@@ -20,6 +20,7 @@ interface Agendamento {
   aceitaWhatsapp: boolean;
   servico: string;
   profissional?: string | null;
+  acerto?: string | null;
   observacoes: string | null;
   proximos: StatusAgendamento[];
 }
@@ -154,8 +155,9 @@ function CartaoAgendamento(props: {
 }) {
   const { a } = props;
   const [ordem,setOrdem]=useState(false);
+  const [acerto,setAcerto]=useState('');
   const envio = useEnvio((commandId, para: StatusAgendamento) =>
-    api<Agendamento>('POST', `/api/agenda/${a.id}/status`, { commandId, para, revision: a.revision })
+    api<Agendamento>('POST', `/api/agenda/${a.id}/status`, { commandId, para, revision: a.revision, ...(para==='entregue'?{acerto}: {}) })
   );
 
   async function mudar(para: StatusAgendamento) {
@@ -189,9 +191,11 @@ function CartaoAgendamento(props: {
           </p>
         )}
         {a.observacoes && <p className="meta">{a.observacoes}</p>}
+        {a.status==='pronto'&&<Campo rotulo="Acerto financeiro"><select value={acerto} onChange={e=>setAcerto(e.target.value)}><option value="">Selecione antes da entrega</option><option value="dinheiro">Dinheiro recebido</option><option value="pix">Pix confirmado</option><option value="cartao">Cartão confirmado</option><option value="conta_tutor">Lançar pendência do tutor</option>{a.precoCentavos===0&&<option value="isento">Sem cobrança</option>}</select></Campo>}
+        {a.acerto&&<p className="meta">Acerto registrado: {a.acerto==='conta_tutor'?'Pendente do tutor':a.acerto}</p>}
         <div className="acoes">
           {avanco.map((s) => (
-            <button key={s} className={s === 'entregue' || s === 'pronto' ? 'primario' : 'secundario'} disabled={envio.enviando} onClick={() => mudar(s)}>
+            <button key={s} className={s === 'entregue' || s === 'pronto' ? 'primario' : 'secundario'} disabled={envio.enviando||(s==='entregue'&&!acerto)} onClick={() => mudar(s)}>
               {ROTULO_ACAO[s]}
             </button>
           ))}

@@ -34,6 +34,7 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   const dlgTutor = page.getByRole('dialog', { name: 'Novo tutor' });
   await dlgTutor.getByLabel('Nome').fill('Ana Souza');
   await dlgTutor.getByLabel('WhatsApp / telefone').fill('(11) 98888-7777');
+  await dlgTutor.getByLabel('Tutor aceita receber avisos pelo WhatsApp').check();
   await dlgTutor.getByRole('button', { name: 'Salvar tutor' }).click();
 
   const ficha = page.getByRole('dialog', { name: 'Ficha do tutor' });
@@ -68,6 +69,7 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await expect(cartao.getByText('Pronto', { exact: true })).toBeVisible();
   await expect(cartao.getByRole('link', { name: 'Avisar tutor' })).toHaveAttribute('href', /wa\.me\/5511988887777/);
   await page.screenshot({ path: 'test-results/agenda-pronto.png' });
+  await cartao.getByLabel('Acerto financeiro').selectOption('pix');
   await cartao.getByRole('button', { name: 'Entregar' }).click();
   await expect(cartao.getByText('Entregue', { exact: true })).toBeVisible();
 

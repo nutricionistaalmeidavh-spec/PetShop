@@ -6,6 +6,7 @@ import { criarApp } from './app.ts';
 export async function iniciarServidor(opts: { dataDir?: string; host?: string; port?: number; rendererDir?: string } = {}) {
   const dataDir = opts.dataDir || process.env.PETSHOP_DATA_DIR || join(homedir(), 'PetShopArtiSys');
   const host = opts.host || process.env.PETSHOP_HOST || '127.0.0.1';
+  if (!['127.0.0.1','localhost','::1'].includes(host)) throw new Error('A exposição na LAN exige pareamento e HTTPS; ainda não está habilitada.');
   const port = opts.port ?? Number(process.env.PETSHOP_PORT || 4780);
   const db = abrirBanco(join(dataDir, 'petshop.sqlite'));
   const app = await criarApp({ db, dataDir, rendererDir: opts.rendererDir, logger: true });

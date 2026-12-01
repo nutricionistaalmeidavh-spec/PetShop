@@ -60,3 +60,12 @@ Marque `[x]` somente com código + teste no CI. Homologação em loja real é it
 - [ ] Multiunidade com isolamento real
 - [ ] Previsão de demanda de agenda e estoque (transparente, sem caixa-preta)
 - [ ] Integrações Pix (OFX/conciliação) e TEF
+
+## Rodada incremental P0/P1 — branch chatgpt/p0-p1-operacao
+
+- Código entregue para identidade global aditiva, empresa/unidade inicial, vínculo com profissional, múltiplos serviços e snapshots de preços/duração, conflito de horários por pet/profissional, ordem separada, checklist textual e histórico, confirmação de acerto na entrega e proteção de login e idempotência.
+- Agenda: filtros por profissional e períodos de 1/7/30 dias, atualização periódica. Ainda não é calendário em grade nem PWA.
+- Acerto é registro operacional, não PDV, caixa, ledger financeiro ou crédito do tutor. Não confundir com conciliação real.
+- Empresa/unidade e UUIDs são preparação estrutural; ainda não há isolamento multitenant real nem sincronização.
+- LAN permanece bloqueada até HTTPS e pareamento. Consentimento de WhatsApp não pré-selecionado.
+- Pendentes: backup/restauração, instalador e auto-update, CRUD completo, fotos e assinatura, regras de etapas por serviço, recorrência, pacotes, PWA, painel dedicado e homologação Windows. Itens originais só devem ser marcados após CI e revisão.

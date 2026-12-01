@@ -23,7 +23,7 @@ export type Permissao = (typeof PERMISSOES)[number];
 const MATRIZ: Record<Perfil, readonly Permissao[]> = {
   admin: PERMISSOES,
   recepcao: ['tutores.ler', 'tutores.escrever', 'agenda.ler', 'agenda.escrever', 'agenda.status'],
-  banhista: ['tutores.ler', 'agenda.ler', 'agenda.status']
+  banhista: ['agenda.ler', 'agenda.status']
 };
 
 export function temPermissao(perfil: Perfil, permissao: Permissao): boolean {

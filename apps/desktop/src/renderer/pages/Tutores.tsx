@@ -145,7 +145,7 @@ export function Tutores({ podeEscrever }: { podeEscrever: boolean }) {
 }
 
 function NovoTutor({ aoSalvar }: { aoSalvar: (id: number) => void }) {
-  const [f, setF] = useState({ nome: '', telefone: '', email: '', observacoes: '', consentimentoWhatsapp: true });
+  const [f, setF] = useState({ nome: '', telefone: '', email: '', observacoes: '', consentimentoWhatsapp: false });
   const envio = useEnvio((commandId) => api<{ id: number }>('POST', '/api/tutores', { commandId, ...f }));
   return (
     <form

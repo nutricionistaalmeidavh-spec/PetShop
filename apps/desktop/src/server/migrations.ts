@@ -160,5 +160,14 @@ CREATE TABLE atendimento (id TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(4)) 
 INSERT INTO atendimento(agendamento_id,check_in,check_out)
 SELECT a.id,COALESCE((SELECT MIN(s.em) FROM agendamento_status s WHERE s.agendamento_id=a.id AND s.para='check_in'),a.criado_em),CASE WHEN a.status='entregue' THEN (SELECT MAX(s.em) FROM agendamento_status s WHERE s.agendamento_id=a.id AND s.para='entregue') END FROM agendamento a WHERE a.status IN ('check_in','em_banho','em_tosa','pronto','entregue') OR EXISTS(SELECT 1 FROM agendamento_status s WHERE s.agendamento_id=a.id AND s.para='check_in');
 CREATE INDEX atendimento_agendamento ON atendimento(agendamento_id);
-` }
+` },
+  {id:3,nome:'acerto_atendimento',sql:`
+CREATE TABLE atendimento_acerto (
+ atendimento_id TEXT PRIMARY KEY REFERENCES atendimento(id),
+ tipo TEXT NOT NULL CHECK(tipo IN ('dinheiro','pix','cartao','conta_tutor','isento')),
+ valor_centavos INTEGER NOT NULL CHECK(valor_centavos>=0),
+ usuario_id INTEGER NOT NULL REFERENCES usuario(id),
+ em TEXT NOT NULL
+);
+`}
 ];
