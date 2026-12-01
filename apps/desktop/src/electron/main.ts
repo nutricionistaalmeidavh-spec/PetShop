@@ -33,7 +33,7 @@ async function iniciar() {
     return { action: 'deny' };
   });
   janela.webContents.on('will-navigate', (e, destino) => {
-    if (!destino.startsWith(url)) e.preventDefault();
+    try{if(new URL(destino).origin!==new URL(url).origin)e.preventDefault();}catch{e.preventDefault();}
   });
 
   await janela.loadURL(url);
