@@ -295,5 +295,18 @@ CREATE TABLE devolucao_pagamento(id TEXT PRIMARY KEY,devolucao_id TEXT NOT NULL 
 CREATE INDEX devolucao_pagamento_mov ON devolucao_pagamento(movimento_id);
 CREATE TABLE pacote_reembolso(id TEXT PRIMARY KEY,pacote_id TEXT NOT NULL REFERENCES pacote(id),quantidade INTEGER NOT NULL CHECK(quantidade>0),valor INTEGER NOT NULL CHECK(valor>=0),motivo TEXT NOT NULL,usuario_id INTEGER NOT NULL REFERENCES usuario(id),em TEXT NOT NULL);
 CREATE INDEX pacote_reembolso_pacote ON pacote_reembolso(pacote_id);
+`},
+  {id:14,nome:'indices_paginacao',sql:`
+CREATE INDEX IF NOT EXISTS produto_nome_id ON produto(nome COLLATE NOCASE,id);
+CREATE INDEX IF NOT EXISTS tutor_nome_id ON tutor(nome COLLATE NOCASE,id);
+CREATE INDEX IF NOT EXISTS pet_nome_id ON pet(nome COLLATE NOCASE,id);
+CREATE INDEX IF NOT EXISTS venda_em_id ON venda(em DESC,id DESC);
+CREATE INDEX IF NOT EXISTS financeiro_em_id ON financeiro_mov(em DESC,id DESC);
+CREATE INDEX IF NOT EXISTS conta_em_id ON conta(em DESC,id DESC);
+CREATE INDEX IF NOT EXISTS estoque_mov_em_id ON estoque_mov(em DESC,id DESC);
+CREATE INDEX IF NOT EXISTS comissao_em_id ON comissao(em DESC,id DESC);
+CREATE INDEX IF NOT EXISTS transporte_horario_id ON transporte(horario,id);
+CREATE INDEX IF NOT EXISTS fidelidade_tutor_em ON fidelidade_mov(tutor_id,em DESC,id DESC);
+CREATE INDEX IF NOT EXISTS agendamento_pet_inicio ON agendamento(pet_id,inicio DESC,id DESC);
 `}
 ];

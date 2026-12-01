@@ -1,3 +1,4 @@
+import {paginaLista} from './paginacao.ts';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { paginacaoSchema, petSchema, servicoSchema, tutorSchema } from '@petshop/contracts';
@@ -29,7 +30,7 @@ export function rotasCadastros(app: FastifyInstance, db: Db) {
         `SELECT t.id, t.nome, t.telefone, t.email,
            (SELECT GROUP_CONCAT(p.nome, ', ') FROM pet p WHERE p.tutor_id = t.id AND p.arquivado_em IS NULL) AS pets
          FROM tutor t WHERE t.arquivado_em IS NULL ${filtro}
-         ORDER BY t.nome COLLATE NOCASE LIMIT ? OFFSET ?`
+         ORDER BY t.nome COLLATE NOCASE,t.id LIMIT ? OFFSET ?`
       )
       .all(...params, porPagina, (pagina - 1) * porPagina);
     return { itens, total, pagina, porPagina };
@@ -63,17 +64,14 @@ export function rotasCadastros(app: FastifyInstance, db: Db) {
   });
 
   // ---------- Pets ----------
-  app.get('/api/pets', async (req) => {
+  app.get('/api/pets', async (req,rep) => {
     exigir(db, req, 'tutores.ler');
-    const { busca, porPagina } = validar(paginacaoSchema, req.query);
-    return db
-      .prepare(
+    const { busca } = validar(paginacaoSchema, req.query);
+    return paginaLista(db,req,rep,
         `SELECT p.id, p.nome, p.porte, p.especie, p.raca, p.alergias, t.nome AS tutor, t.id AS tutorId
          FROM pet p JOIN tutor t ON t.id = p.tutor_id
          WHERE p.arquivado_em IS NULL AND t.arquivado_em IS NULL AND (p.nome LIKE ? ESCAPE '\\' OR t.nome LIKE ? ESCAPE '\\')
-         ORDER BY p.nome COLLATE NOCASE LIMIT ?`
-      )
-      .all(like(busca), like(busca), porPagina);
+         ORDER BY p.nome COLLATE NOCASE,p.id`,[like(busca),like(busca)]);
   });
 
   app.post('/api/pets', async (req) => {

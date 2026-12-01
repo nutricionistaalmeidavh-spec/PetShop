@@ -1,3 +1,4 @@
+import {paginaLista} from './paginacao.ts';
 import type { FastifyInstance } from 'fastify';
 import { loginSchema, setupSchema, usuarioCriarSchema } from '@petshop/contracts';
 import { permissoesDoPerfil, problemasDaSenha } from '@petshop/domain';
@@ -102,14 +103,9 @@ export function rotasAcesso(app: FastifyInstance, db: Db, modoLan=false) {
     }, { autor: autor.id, dados });
   });
 
-  app.get('/api/auditoria', async (req) => {
+  app.get('/api/auditoria', async (req,rep) => {
     exigir(db, req, 'auditoria.ler');
-    return db
-      .prepare(
-        `SELECT a.id, a.acao, a.entidade, a.entidade_id AS entidadeId, a.em, u.nome AS usuario
-         FROM auditoria a LEFT JOIN usuario u ON u.id = a.usuario_id ORDER BY a.id DESC LIMIT 200`
-      )
-      .all();
+    return paginaLista(db,req,rep,`SELECT a.id, a.acao, a.entidade, a.entidade_id AS entidadeId, a.em, u.nome AS usuario FROM auditoria a LEFT JOIN usuario u ON u.id=a.usuario_id ORDER BY a.id DESC`);
   });
 
   function abrirSessao(usuarioId: number, rep: import('fastify').FastifyReply,dispositivoId:number|null=null) {

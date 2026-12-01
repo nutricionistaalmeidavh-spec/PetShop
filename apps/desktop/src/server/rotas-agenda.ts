@@ -1,3 +1,4 @@
+import {paginaLista} from './paginacao.ts';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
@@ -64,10 +65,10 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
     if(!row) throw naoEncontrado('Atendimento');
     return row;
   });
-  app.get('/api/pets/:id/historico',async req=>{
+  app.get('/api/pets/:id/historico',async(req,rep)=>{
     exigir(db,req,'agenda.escrever');
     const {id}=validar(idSchema,req.params);
-    return db.prepare(SELECT_AGENDAMENTO+' WHERE a.pet_id=? ORDER BY a.inicio DESC LIMIT 100').all(id);
+    return paginaLista(db,req,rep,SELECT_AGENDAMENTO+' WHERE a.pet_id=? ORDER BY a.inicio DESC,a.id DESC',[id]);
   });
   app.post('/api/agenda/:id/checklist',async req=>{
     const u=exigir(db,req,'agenda.status');
