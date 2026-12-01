@@ -9,6 +9,7 @@ import { criarBackup } from './backup.ts';
 import { rotasAcesso } from './rotas-acesso.ts';
 import { rotasCadastros } from './rotas-cadastros.ts';
 import { rotasAgenda } from './rotas-agenda.ts';
+import { dispositivoDaRequisicao, rotasPareamento } from './pareamento.ts';
 
 export interface OpcoesApp {
   db: Db;
@@ -17,10 +18,13 @@ export interface OpcoesApp {
   /** Pasta do front-end compilado, servido em "/". */
   rendererDir?: string;
   logger?: boolean;
+  modoLan?: boolean;
+  lanUrl?: string;
+  tls?: {key:Buffer;cert:Buffer};
 }
 
-export async function criarApp({ db, dataDir, rendererDir, logger = false }: OpcoesApp): Promise<FastifyInstance> {
-  const app = Fastify({ logger, bodyLimit: 1024 * 1024 });
+export async function criarApp({ db, dataDir, rendererDir, logger = false, modoLan=false,lanUrl,tls }: OpcoesApp): Promise<FastifyInstance> {
+  const app = Fastify({ logger, bodyLimit: 1024 * 1024, ...(tls?{https:{...tls,minVersion:'TLSv1.2' as const}}:{}) }) as unknown as FastifyInstance;
   await app.register(cookie);
 
   app.setErrorHandler((erro, _req, rep) => {
@@ -33,7 +37,18 @@ export async function criarApp({ db, dataDir, rendererDir, logger = false }: Opc
     return rep.status(500).send({ erro: 'Erro inesperado. Tente novamente; se continuar, faça um backup e chame o suporte.' });
   });
 
-  rotasAcesso(app, db);
+  app.addHook('onRequest',async(req,rep)=>{
+    const path=req.url.split('?')[0]!;
+    if(path.startsWith('/api/')){
+      rep.header('Cache-Control','no-store');
+      if(modoLan && path!=='/api/parear'){
+        if(path==='/api/setup'||path.startsWith('/api/dispositivos')||path.startsWith('/api/backup'))throw new ErroHttp(403,'Disponível somente no computador principal.');
+        if(!dispositivoDaRequisicao(db,req))throw new ErroHttp(403,'Aparelho não pareado. Escaneie o QR Code no computador principal.');
+      }
+    }
+  });
+  rotasPareamento(app,db,modoLan,lanUrl);
+  rotasAcesso(app, db,modoLan);
   rotasCadastros(app, db);
   rotasAgenda(app, db);
 

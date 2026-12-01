@@ -175,5 +175,23 @@ ALTER TABLE agendamento_servico ADD COLUMN categoria TEXT;
 UPDATE agendamento_servico SET categoria=(SELECT categoria FROM servico WHERE id=servico_id);
 ALTER TABLE agendamento ADD COLUMN serie_id TEXT;
 CREATE INDEX agenda_serie ON agendamento(serie_id);
+`},
+  {id:5,nome:'dispositivos_lan',sql:`
+CREATE TABLE convite_dispositivo (
+ token_hash TEXT PRIMARY KEY,
+ pin_hash TEXT NOT NULL,
+ autor_id INTEGER NOT NULL REFERENCES usuario(id),
+ expira_em TEXT NOT NULL,
+ tentativas INTEGER NOT NULL DEFAULT 0,
+ usado_em TEXT
+);
+CREATE TABLE dispositivo (
+ id INTEGER PRIMARY KEY,
+ nome TEXT NOT NULL,
+ token_hash TEXT NOT NULL UNIQUE,
+ criado_em TEXT NOT NULL,
+ revogado_em TEXT
+);
+ALTER TABLE sessao ADD COLUMN dispositivo_id INTEGER REFERENCES dispositivo(id);
 `}
 ];

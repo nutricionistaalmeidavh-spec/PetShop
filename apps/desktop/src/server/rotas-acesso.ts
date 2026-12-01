@@ -4,6 +4,7 @@ import { permissoesDoPerfil, problemasDaSenha } from '@petshop/domain';
 import { agora, transacao, type Db } from './db.ts';
 import { ErroHttp } from './erros.ts';
 import { auditar, COOKIE_SESSAO, exigir, idempotente, usuarioDaRequisicao, validar } from './contexto.ts';
+import { dispositivoDaRequisicao } from './pareamento.ts';
 import { conferirSenha, ehLocalhost, hashSenha, hashToken, novoToken } from './seguranca.ts';
 
 const DURACAO_SESSAO_MS = 12 * 60 * 60 * 1000;
@@ -15,7 +16,7 @@ function exigirSenhaForte(senha: string) {
   }
 }
 
-export function rotasAcesso(app: FastifyInstance, db: Db) {
+export function rotasAcesso(app: FastifyInstance, db: Db, modoLan=false) {
   const precisaSetup = () => (db.prepare('SELECT COUNT(*) AS n FROM usuario').get() as { n: number }).n === 0;
 
   app.get('/api/estado', async (req) => {
@@ -23,6 +24,7 @@ export function rotasAcesso(app: FastifyInstance, db: Db) {
     const loja = db.prepare('SELECT nome FROM loja WHERE id = 1').get() as { nome: string } | undefined;
     return {
       precisaSetup: precisaSetup(),
+      modoLan,
       loja: loja?.nome ?? null,
       usuario: usuario ? { ...usuario, permissoes: permissoesDoPerfil(usuario.perfil) } : null
     };
@@ -65,7 +67,7 @@ export function rotasAcesso(app: FastifyInstance, db: Db) {
       throw new ErroHttp(401, 'Usuário ou senha incorretos.');
     }
     tentativas.delete(chave);
-    abrirSessao(u.id, rep);
+    abrirSessao(u.id, rep,modoLan?dispositivoDaRequisicao(db,req):null);
     auditar(db, u.id, 'login', 'usuario', u.id);
     return { ok: true };
   });
@@ -108,18 +110,19 @@ export function rotasAcesso(app: FastifyInstance, db: Db) {
       .all();
   });
 
-  function abrirSessao(usuarioId: number, rep: import('fastify').FastifyReply) {
+  function abrirSessao(usuarioId: number, rep: import('fastify').FastifyReply,dispositivoId:number|null=null) {
     const token = novoToken();
     db.prepare('DELETE FROM sessao WHERE expira_em <= ?').run(agora());
-    db.prepare('INSERT INTO sessao (token_hash, usuario_id, expira_em, criado_em) VALUES (?, ?, ?, ?)').run(
+    db.prepare('INSERT INTO sessao (token_hash, usuario_id, expira_em, criado_em,dispositivo_id) VALUES (?, ?, ?, ?,?)').run(
       hashToken(token),
       usuarioId,
       new Date(Date.now() + DURACAO_SESSAO_MS).toISOString(),
-      agora()
+      agora(),dispositivoId
     );
     rep.setCookie(COOKIE_SESSAO, token, {
       path: '/',
       httpOnly: true,
+      secure: modoLan,
       sameSite: 'strict',
       maxAge: DURACAO_SESSAO_MS / 1000
     });

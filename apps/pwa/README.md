@@ -1,3 +1,7 @@
-# PWA
+# PWA da equipe
+O mesmo renderer React do desktop é servido por HTTPS na LAN, sem duplicar regras. O computador principal conserva HTTP restrito ao loopback; a LAN usa outro listener, vinculado ao IP privado escolhido.
 
-App para celular/tablet da equipe (banhista, tosador, recepção móvel), servido pelo desktop na rede local.
+## Configuração (opcional)
+Configure um certificado TLS com SAN para o IP privado do computador (por exemplo, mkcert/CA local). Instale **apenas o certificado público da CA confiável** nos aparelhos autorizados; nunca distribua chave privada. Não ignore erros do navegador. Configure PETSHOP_LAN_IP, PETSHOP_LAN_PORT, PETSHOP_LAN_CERT e PETSHOP_LAN_KEY no ambiente do processo antes de iniciar. Reserve o IP no roteador, restrinja o firewall à rede privada, não encaminhe a porta para a internet. O modo padrão continua offline, sem LAN.
+
+Em Equipe e sistema → Dispositivos, gere o QR e informe o PIN separado. O convite expira em 5 minutos, tem uso único e bloqueia após 5 PINs incorretos. O celular escaneia, informa nome e PIN, e depois autentica com seu usuário. Revogação invalida o aparelho e suas sessões. No navegador compatível, instale/adiciona à tela inicial pelo menu. Sem rede local, não há gravação offline no celular; a fila outbox permanece futura. Não são armazenados dados de clientes no cache do service worker. Certificado e firewall ainda precisam de homologação física Windows/Android/iOS.

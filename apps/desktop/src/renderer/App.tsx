@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CalendarDays, LogOut, PawPrint, Scissors, Settings, Users } from 'lucide-react';
 import { ROTULO_PERFIL, type Perfil, type Permissao } from '@petshop/domain';
-import { api } from './api.ts';
+import { api,ErroApi } from './api.ts';
+import { Parear } from './pages/Parear.tsx';
 import { Erro } from './ui.tsx';
 import { Login, PrimeiroAcesso } from './pages/Acesso.tsx';
 import { Agenda } from './pages/Agenda.tsx';
@@ -11,6 +12,7 @@ import { Sistema } from './pages/Sistema.tsx';
 
 interface Estado {
   precisaSetup: boolean;
+  modoLan?:boolean;
   loja: string | null;
   usuario: { id: number; nome: string; perfil: Perfil; permissoes: Permissao[] } | null;
 }
@@ -21,11 +23,12 @@ export function App() {
   const [erro, setErro] = useState<unknown>(null);
   const [pagina, setPagina] = useState<Pagina>('agenda');
 
-  const carregar = useCallback(() => api<Estado>('GET', '/api/estado').then(setEstado, setErro), []);
+  const carregar = useCallback(() => api<Estado>('GET', '/api/estado').then(v=>{setErro(null);setEstado(v);}, setErro), []);
   useEffect(() => {
     void carregar();
   }, [carregar]);
 
+  if(erro instanceof ErroApi && erro.status===403 && location.protocol==='https:')return <Parear aoConcluir={carregar}/>;
   if (erro) return <div className="tela-acesso"><Erro erro={erro} /></div>;
   if (!estado) return <div className="tela-acesso"><p className="carregando">Abrindo…</p></div>;
   if (estado.precisaSetup) return <PrimeiroAcesso aoConcluir={carregar} />;
@@ -80,7 +83,7 @@ export function App() {
         {pagina === 'agenda' && <Agenda podeAgendar={pode('agenda.escrever')} />}
         {pagina === 'tutores' && <Tutores podeEscrever={pode('tutores.escrever')} />}
         {pagina === 'servicos' && <Servicos podeGerenciar={pode('servicos.gerenciar')} />}
-        {pagina === 'sistema' && pode('usuarios.gerenciar') && <Sistema />}
+        {pagina === 'sistema' && pode('usuarios.gerenciar') && <Sistema modoLan={estado.modoLan}/>}
       </main>
     </div>
   );

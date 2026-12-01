@@ -1,0 +1,17 @@
+{
+  "name": "PetShop ArtiSys",
+  "short_name": "PetShop",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6f8fb",
+  "theme_color": "#081a35",
+  "icons": [
+    {
+      "src": "/petshop.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

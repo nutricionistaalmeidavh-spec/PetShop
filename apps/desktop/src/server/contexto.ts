@@ -18,12 +18,14 @@ export interface UsuarioSessao {
 export function usuarioDaRequisicao(db: Db, req: FastifyRequest): UsuarioSessao | null {
   const token = req.cookies[COOKIE_SESSAO];
   if (!token) return null;
+  const dispositivo=req.cookies.petshop_dispositivo;
+  const device=dispositivo?db.prepare('SELECT id FROM dispositivo WHERE token_hash=? AND revogado_em IS NULL').get(hashToken(dispositivo)) as {id:number}|undefined:undefined;
   const row = db
     .prepare(
       `SELECT u.id, u.nome, u.login, u.perfil FROM sessao s JOIN usuario u ON u.id = s.usuario_id
-       WHERE s.token_hash = ? AND s.expira_em > ? AND u.ativo = 1`
+       WHERE s.token_hash = ? AND s.expira_em > ? AND u.ativo = 1 AND s.dispositivo_id IS ?`
     )
-    .get(hashToken(token), agora()) as UsuarioSessao | undefined;
+    .get(hashToken(token), agora(),device?.id??null) as UsuarioSessao | undefined;
   return row ? { ...row } : null;
 }
 

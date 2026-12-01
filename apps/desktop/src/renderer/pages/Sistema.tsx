@@ -12,7 +12,7 @@ interface Usuario {
   ativo: number;
 }
 
-export function Sistema() {
+export function Sistema({modoLan=false}:{modoLan?:boolean}) {
   const [usuarios, setUsuarios] = useState<Usuario[] | null>(null);
   const [erro, setErro] = useState<unknown>(null);
   const [novo, setNovo] = useState(false);
@@ -65,6 +65,7 @@ export function Sistema() {
         <Erro erro={backup.erro} />
       </div>
 
+      {!modoLan&&<Dispositivos/>}
       <Dialogo titulo="Novo usuário" aberto={novo} aoFechar={() => setNovo(false)}>
         <NovoUsuario
           aoSalvar={() => {
@@ -115,4 +116,15 @@ function NovoUsuario({ aoSalvar }: { aoSalvar: () => void }) {
       </div>
     </form>
   );
+}
+
+type Convite={url:string;pin:string;qr:string;expiraEm:string};
+type Dispositivo={id:number;nome:string;criadoEm:string;revogadoEm:string|null};
+function Dispositivos(){
+ const [config,setConfig]=useState<{habilitado:boolean;url:string|null}|null>(null),[lista,setLista]=useState<Dispositivo[]>([]),[convite,setConvite]=useState<Convite|null>(null),[erro,setErro]=useState<unknown>(null);
+ const carregar=useCallback(()=>api<Dispositivo[]>('GET','/api/dispositivos').then(setLista,setErro),[]);
+ useEffect(()=>{void api<{habilitado:boolean;url:string|null}>('GET','/api/dispositivos/config').then(setConfig,setErro);void carregar();const timer=setInterval(()=>void carregar(),10000);return ()=>clearInterval(timer);},[carregar]);
+ const gerar=useEnvio(()=>api<Convite>('POST','/api/dispositivos/convite'));
+ const revogar=useEnvio((_cmd,id:number)=>api('POST','/api/dispositivos/'+id+'/revogar'));
+ return <div className="cartao"><h2>Dispositivos da rede local</h2>{config?.habilitado?<><p>Rede HTTPS: {config.url}</p><button className="primario" disabled={gerar.enviando} onClick={async()=>{const r=await gerar.enviar();if(r)setConvite(r);}}>Gerar QR Code</button></>:<p>Rede local desativada. Configure o certificado HTTPS no computador principal conforme o manual.</p>}{convite&&<div className="cartao"><img alt="QR Code de pareamento" src={convite.qr} width={225} height={225}/><p>PIN: <strong>{convite.pin}</strong></p><p>Válido até {new Date(convite.expiraEm).toLocaleTimeString('pt-BR')}. Uso único.</p><p className="meta">Escaneie no celular conectado ao mesmo Wi-Fi.</p><button type="button" className="link" onClick={()=>setConvite(null)}>Ocultar convite</button></div>}<Erro erro={erro}/><Erro erro={gerar.erro}/><Erro erro={revogar.erro}/><ul className="lista-simples">{lista.map(d=><li key={d.id}>{d.nome} · {d.revogadoEm?'Revogado':'Autorizado'} {!d.revogadoEm&&<button className="link" disabled={revogar.enviando} onClick={async()=>{if(window.confirm('Revogar acesso de '+d.nome+'?')&&await revogar.enviar(d.id))void carregar();}}>Revogar</button>}</li>)}</ul></div>;
 }

@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { matrizQr } from '../src/server/qr.ts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -43,4 +45,9 @@ describe('pareamento LAN',()=>{
   expect((await lan.inject({method:'POST',url:'/api/parear',payload:{token:c.token,pin:c.pin,nome:'Tablet'}})).statusCode).toBe(403);
   expect((await lan.inject({method:'POST',url:'/api/dispositivos/convite',headers:{cookie:admin}})).statusCode).toBe(403);
  });
+});
+
+it('QR versão 5-L corresponde a vetor independente',()=>{
+ const bits=matrizQr('https://192.168.1.10:4781/#parear=0123456789abcdef0123456789abcdef').flat().map(v=>v?'1':'0').join('');
+ expect(createHash('sha256').update(bits).digest('hex')).toBe('233d51dc4062d157cd98f0f884c72eaae85c286666473cceda4d604b5bf30bb4');
 });
