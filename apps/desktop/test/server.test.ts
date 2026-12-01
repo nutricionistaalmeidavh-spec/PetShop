@@ -316,3 +316,18 @@ it('relatórios e exportações usam dados reais e respeitam acesso',async()=>{
  expect((await req('GET','/api/erp/produtos',undefined,banhista)).status).toBe(403);
  expect((await req('GET','/api/gestao/crm',undefined,banhista)).status).toBe(403);
 });
+
+it('pré-visualiza CSV, rejeita erros por linha e importa atomicamente sem duplicar',async()=>{
+ await configurar();
+ const csv='nome;codigo;unidade;preco_centavos;minimo;categoria;marca\n"Ração; Premium";789;kg;2400;500;Ração;Marca\nInválido;790;kg;-1;0;;';
+ const invalid=await req('POST','/api/gestao/importar/previa',{tipo:'produtos',csv});
+ expect(invalid.status).toBe(200);expect(invalid.json.erros[0].linha).toBe(3);
+ expect((await req('POST','/api/gestao/importar',{commandId:cmd(),tipo:'produtos',csv})).status).toBe(409);
+ expect((await req('GET','/api/erp/produtos')).json).toHaveLength(0);
+ const valido=csv.split('\n').slice(0,2).join('\n');
+ const payload={commandId:cmd(),tipo:'produtos',csv:valido};
+ expect((await req('POST','/api/gestao/importar',payload)).json.importados).toBe(1);
+ expect((await req('POST','/api/gestao/importar',payload)).json.importados).toBe(1);
+ expect((await req('GET','/api/erp/produtos')).json[0].nome).toBe('Ração; Premium');
+ expect((await req('POST','/api/gestao/importar',{...payload,commandId:cmd()})).status).toBe(409);
+});
