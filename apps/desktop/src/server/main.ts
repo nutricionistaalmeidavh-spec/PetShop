@@ -11,10 +11,11 @@ export async function iniciarServidor(opts: { dataDir?: string; host?: string; p
   const port = opts.port ?? Number(process.env.PETSHOP_PORT || 4780);
   const db = abrirBanco(join(dataDir, 'petshop.sqlite'));
   const app = await criarApp({ db, dataDir, rendererDir: opts.rendererDir, logger: true });
-  await app.listen({ host, port });
   const tentarBackup=()=>{try{backupDiario(db,dataDir);}catch(e){app.log.error(e,'Falha no backup automático');}};
+  let timer:ReturnType<typeof setInterval>|undefined;
+  app.addHook('onClose',async()=>{if(timer)clearInterval(timer);db.close();});
+  try{await app.listen({host,port});}catch(e){await app.close();throw e;}
   tentarBackup();
-  const timer=setInterval(tentarBackup,60*60*1000);timer.unref();
-  app.addHook('onClose',async()=>{clearInterval(timer);db.close();});
+  timer=setInterval(tentarBackup,60*60*1000);timer.unref();
   return { app, db, url: `http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${port}` };
 }
