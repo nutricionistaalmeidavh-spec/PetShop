@@ -2,6 +2,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { abrirBanco } from './db.ts';
 import { criarApp } from './app.ts';
+import { backupDiario } from './backup.ts';
 
 export async function iniciarServidor(opts: { dataDir?: string; host?: string; port?: number; rendererDir?: string } = {}) {
   const dataDir = opts.dataDir || process.env.PETSHOP_DATA_DIR || join(homedir(), 'PetShopArtiSys');
@@ -11,5 +12,9 @@ export async function iniciarServidor(opts: { dataDir?: string; host?: string; p
   const db = abrirBanco(join(dataDir, 'petshop.sqlite'));
   const app = await criarApp({ db, dataDir, rendererDir: opts.rendererDir, logger: true });
   await app.listen({ host, port });
+  const tentarBackup=()=>{try{backupDiario(db,dataDir);}catch(e){app.log.error(e,'Falha no backup automático');}};
+  tentarBackup();
+  const timer=setInterval(tentarBackup,60*60*1000);timer.unref();
+  app.addHook('onClose',async()=>{clearInterval(timer);db.close();});
   return { app, db, url: `http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${port}` };
 }

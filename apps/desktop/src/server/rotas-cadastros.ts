@@ -41,7 +41,7 @@ export function rotasCadastros(app: FastifyInstance, db: Db) {
     const tutor = db
       .prepare(
         `SELECT id, nome, telefone, email, observacoes, consentimento_whatsapp_em AS consentimentoWhatsappEm
-         FROM tutor WHERE id = ?`
+         FROM tutor WHERE id = ? AND arquivado_em IS NULL`
       )
       .get(id);
     if (!tutor) throw naoEncontrado('Tutor');
@@ -78,7 +78,7 @@ export function rotasCadastros(app: FastifyInstance, db: Db) {
       .prepare(
         `SELECT p.id, p.nome, p.porte, p.especie, p.raca, p.alergias, t.nome AS tutor, t.id AS tutorId
          FROM pet p JOIN tutor t ON t.id = p.tutor_id
-         WHERE p.arquivado_em IS NULL AND (p.nome LIKE ? ESCAPE '\\' OR t.nome LIKE ? ESCAPE '\\')
+         WHERE p.arquivado_em IS NULL AND t.arquivado_em IS NULL AND (p.nome LIKE ? ESCAPE '\\' OR t.nome LIKE ? ESCAPE '\\')
          ORDER BY p.nome COLLATE NOCASE LIMIT ?`
       )
       .all(like(busca), like(busca), porPagina);
@@ -113,6 +113,48 @@ export function rotasCadastros(app: FastifyInstance, db: Db) {
       return { id };
     }, { autor: u.id, dados: d });
   });
+
+  const arquivarSchema=z.object({commandId:z.string().uuid()});
+  app.post('/api/tutores/:id/editar',async req=>{
+    const u=exigir(db,req,'tutores.escrever');
+    const {id}=validar(idParam,req.params);
+    const d=validar(tutorSchema,req.body);
+    return idempotente(db,d.commandId,'tutores.editar.'+id,()=>{
+      const atual=db.prepare('SELECT consentimento_whatsapp_em FROM tutor WHERE id=? AND arquivado_em IS NULL').get(id) as {consentimento_whatsapp_em:string|null}|undefined;
+      if(!atual) throw naoEncontrado('Tutor');
+      db.prepare('UPDATE tutor SET nome=?,telefone=?,email=?,observacoes=?,consentimento_whatsapp_em=? WHERE id=?').run(d.nome,d.telefone,d.email,d.observacoes,d.consentimentoWhatsapp?(atual.consentimento_whatsapp_em??agora()):null,id);
+      auditar(db,u.id,'editar','tutor',id);
+      return {id};
+    },{autor:u.id,dados:d});
+  });
+  app.post('/api/pets/:id/editar',async req=>{
+    const u=exigir(db,req,'tutores.escrever');
+    const {id}=validar(idParam,req.params);
+    const d=validar(petSchema,req.body);
+    return idempotente(db,d.commandId,'pets.editar.'+id,()=>{
+      if(!db.prepare('SELECT 1 FROM pet WHERE id=? AND tutor_id=? AND arquivado_em IS NULL').get(id,d.tutorId)) throw naoEncontrado('Pet');
+      db.prepare('UPDATE pet SET nome=?,especie=?,raca=?,porte=?,nascimento=?,peso_gramas=?,temperamento=?,alergias=?,observacoes=? WHERE id=?').run(d.nome,d.especie,d.raca,d.porte,d.nascimento??null,d.pesoGramas??null,d.temperamento,d.alergias,d.observacoes,id);
+      auditar(db,u.id,'editar','pet',id);
+      return {id};
+    },{autor:u.id,dados:d});
+  });
+  for(const entidade of ['tutor','pet'] as const){
+    app.post('/api/'+(entidade==='tutor'?'tutores':'pets')+'/:id/arquivar',async req=>{
+      const u=exigir(db,req,'tutores.escrever');
+      const {id}=validar(idParam,req.params);
+      const d=validar(arquivarSchema,req.body);
+      return idempotente(db,d.commandId,entidade+'.arquivar.'+id,()=>{
+        if(!db.prepare('SELECT 1 FROM '+entidade+' WHERE id=? AND arquivado_em IS NULL').get(id)) throw naoEncontrado(entidade);
+        const filtro=entidade==='tutor'?'p.tutor_id':'p.id';
+        if(db.prepare("SELECT 1 FROM agendamento a JOIN pet p ON p.id=a.pet_id WHERE "+filtro+"=? AND a.status NOT IN ('entregue','faltou','cancelado')").get(id)) throw new ErroHttp(409,'Finalize ou cancele os atendimentos abertos antes de arquivar.');
+        const em=agora();
+        if(entidade==='tutor') db.prepare('UPDATE pet SET arquivado_em=? WHERE tutor_id=? AND arquivado_em IS NULL').run(em,id);
+        db.prepare('UPDATE '+entidade+' SET arquivado_em=? WHERE id=?').run(em,id);
+        auditar(db,u.id,'arquivar',entidade,id);
+        return {id};
+      },{autor:u.id,dados:d});
+    });
+  }
 
   // ---------- Serviços ----------
   app.get('/api/servicos', async (req) => {

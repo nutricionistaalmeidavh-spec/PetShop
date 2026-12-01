@@ -183,3 +183,16 @@ describe('regressões P0/P1', () => {
     expect(db.prepare('SELECT tipo,valor_centavos FROM atendimento_acerto').get()).toEqual({tipo:'conta_tutor',valor_centavos:7000});
   });
 });
+
+describe('manutenção de cadastros e backup',()=>{
+ it('edita tutor e arquiva pet sem apagar o registro',async()=>{
+  await configurar();
+  const t=await req('POST','/api/tutores',{commandId:cmd(),nome:'Ana',telefone:'11988887777'});
+  const p=await req('POST','/api/pets',{commandId:cmd(),tutorId:t.json.id,nome:'Thor',especie:'cao',porte:'G'});
+  expect((await req('POST','/api/tutores/'+t.json.id+'/editar',{commandId:cmd(),nome:'Beatriz',telefone:'11988887777'})).status).toBe(200);
+  expect((await req('GET','/api/tutores/'+t.json.id)).json.nome).toBe('Beatriz');
+  expect((await req('POST','/api/pets/'+p.json.id+'/arquivar',{commandId:cmd()})).status).toBe(200);
+  expect((await req('GET','/api/tutores/'+t.json.id)).json.pets).toHaveLength(0);
+  expect(db.prepare('SELECT nome FROM pet WHERE id=?').get(p.json.id)).toEqual({nome:'Thor'});
+ });
+});

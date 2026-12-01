@@ -79,7 +79,7 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
     const u = exigir(db, req, 'agenda.escrever');
     const d = validar(agendamentoSchema, req.body);
     return idempotente(db, d.commandId, 'agenda.criar', () => {
-      const pet = db.prepare('SELECT porte FROM pet WHERE id = ? AND arquivado_em IS NULL').get(d.petId) as
+      const pet = db.prepare('SELECT porte FROM pet WHERE id = ? AND arquivado_em IS NULL AND EXISTS (SELECT 1 FROM tutor t WHERE t.id=pet.tutor_id AND t.arquivado_em IS NULL)').get(d.petId) as
         | { porte: Porte }
         | undefined;
       if (!pet) throw naoEncontrado('Pet');

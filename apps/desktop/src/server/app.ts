@@ -1,11 +1,11 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import cookie from '@fastify/cookie';
 import fastifyStatic from '@fastify/static';
-import { existsSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync } from 'node:fs';
 import type { Db } from './db.ts';
 import { ErroHttp } from './erros.ts';
 import { auditar, exigir } from './contexto.ts';
+import { criarBackup } from './backup.ts';
 import { rotasAcesso } from './rotas-acesso.ts';
 import { rotasCadastros } from './rotas-cadastros.ts';
 import { rotasAgenda } from './rotas-agenda.ts';
@@ -39,10 +39,7 @@ export async function criarApp({ db, dataDir, rendererDir, logger = false }: Opc
 
   app.post('/api/backup', async (req) => {
     const u = exigir(db, req, 'backup.executar');
-    const pasta = join(dataDir, 'backups');
-    mkdirSync(pasta, { recursive: true });
-    const arquivo = join(pasta, `petshop-${new Date().toISOString().replace(/[:.]/g, '-')}.sqlite`);
-    db.prepare('VACUUM INTO ?').run(arquivo);
+    const arquivo = criarBackup(db,dataDir);
     auditar(db, u.id, 'backup', 'sistema', null, { arquivo });
     return { arquivo };
   });

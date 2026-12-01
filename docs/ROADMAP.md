@@ -69,3 +69,5 @@ Marque `[x]` somente com código + teste no CI. Homologação em loja real é it
 - Empresa/unidade e UUIDs são preparação estrutural; ainda não há isolamento multitenant real nem sincronização.
 - LAN permanece bloqueada até HTTPS e pareamento. Consentimento de WhatsApp não pré-selecionado.
 - Pendentes: backup/restauração, instalador e auto-update, CRUD completo, fotos e assinatura, regras de etapas por serviço, recorrência, pacotes, PWA, painel dedicado e homologação Windows. Itens originais só devem ser marcados após CI e revisão.
+
+Complemento: edição e arquivamento de tutores/pets com preservação do histórico, nascimento e observações, bloqueio de arquivamento com atendimentos ativos; backup diário com verificação SQLite. Restauração ainda pendente.
