@@ -4,6 +4,7 @@ import { formatarCentavos, ROTULO_PORTE, ROTULO_STATUS, type StatusAgendamento }
 import { api,ErroApi } from '../api.ts';
 import { enfileirar,habilitado,lerFila,type Escopo,type ComandoFila } from '../fila.ts';
 import { Campo, Dialogo, Erro, useEnvio, Vazio } from '../ui.tsx';
+import {useDados,Paginador} from '../useDados.tsx';
 import { Anexos } from './Anexos.tsx';
 import {CalendarioAgenda} from './CalendarioAgenda.tsx';
 import {ReembolsoValores,valoresVazios,pagamentosReembolso,somaReembolso} from '../ReembolsoValores.tsx';
@@ -303,7 +304,7 @@ interface Servico {
 
 function NovoAgendamento({ dia, horarioInicial='09:00', aoSalvar }: { dia: string; horarioInicial?:string; aoSalvar: () => void }) {
   const [busca, setBusca] = useState('');
-  const [pets, setPets] = useState<PetBusca[]>([]);
+  const listaPets=useDados<PetBusca[]>('/api/pets?busca='+encodeURIComponent(busca)+'&porPagina=8',[]);const pets=listaPets.dados;
   const [pet, setPet] = useState<PetBusca | null>(null);
   const [servicos, setServicos] = useState<Servico[] | null>(null);
   const [servicoId, setServicoId] = useState('');
@@ -319,13 +320,6 @@ function NovoAgendamento({ dia, horarioInicial='09:00', aoSalvar }: { dia: strin
   useEffect(() => {
     void api<Servico[]>('GET', '/api/servicos').then(setServicos);
   }, []);
-  useEffect(() => {
-    if (pet) return;
-    const t = setTimeout(() => {
-      void api<PetBusca[]>('GET', `/api/pets?busca=${encodeURIComponent(busca)}&porPagina=8`).then(setPets);
-    }, 200);
-    return () => clearTimeout(t);
-  }, [busca, pet]);
 
   const servico = servicos?.find((s) => String(s.id) === servicoId);
   const linha = servico && pet ? [servico,...(servicos??[]).filter(s=>s.id!==servico.id&&adicionais.includes(s.id))].reduce((n,s)=>({precoCentavos:n.precoCentavos+s.tabela[pet.porte]!.precoCentavos,duracaoMin:n.duracaoMin+s.tabela[pet.porte]!.duracaoMin}),{precoCentavos:0,duracaoMin:0}) : null;
@@ -364,7 +358,7 @@ function NovoAgendamento({ dia, horarioInicial='09:00', aoSalvar }: { dia: strin
       ) : (
         <Campo rotulo="Pet ou tutor">
           <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Digite o nome" autoFocus />
-          <ul className="resultados">
+          <Paginador lista={listaPets}/><Erro erro={listaPets.erro}/><ul className="resultados">
             {pets.map((p) => (
               <li key={p.id}>
                 <button type="button" onClick={() => setPet(p)}>

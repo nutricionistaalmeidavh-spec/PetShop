@@ -8,7 +8,7 @@ export class ErroApi extends Error {
   }
 }
 
-export async function api<T = any>(metodo: 'GET' | 'POST', url: string, corpo?: unknown,extras?:Record<string,string>): Promise<T> {
+export async function apiDetalhes<T>(metodo: 'GET' | 'POST', url: string, corpo?: unknown,extras?:Record<string,string>): Promise<{dados:T;headers:Headers}> {
   let r: Response;
   try {
     r = await fetch(url, {
@@ -22,8 +22,10 @@ export async function api<T = any>(metodo: 'GET' | 'POST', url: string, corpo?: 
   }
   const json = await r.json().catch(() => ({}));
   if (!r.ok) throw new ErroApi(r.status, json.erro ?? 'Erro inesperado.', json.detalhes ?? null);
-  return json as T;
+  return {dados:json as T,headers:r.headers};
 }
+
+export async function api<T = any>(metodo:'GET'|'POST',url:string,corpo?:unknown,extras?:Record<string,string>):Promise<T>{return (await apiDetalhes<T>(metodo,url,corpo,extras)).dados;}
 
 export const novoComando = () => crypto.randomUUID();
 
