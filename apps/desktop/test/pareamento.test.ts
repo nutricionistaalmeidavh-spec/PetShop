@@ -64,3 +64,8 @@ it('aplicativo local não aceita host externo e preserva operação se LAN estiv
   finally{await servidor.app.close();}
  }finally{if(antigo===undefined)delete process.env.PETSHOP_LAN_IP;else process.env.PETSHOP_LAN_IP=antigo;rmSync(extra,{recursive:true,force:true});}
 });
+
+it('gera QR de URL longa sem o limite artificial de 106 bytes',()=>{
+ const texto='https://192.168.1.10:4781/#parear='+ 'a'.repeat(200);
+ const m=matrizQr(texto);expect(m.length).toBeGreaterThan(37);expect(m.every(row=>row.length===m.length)).toBe(true);
+});

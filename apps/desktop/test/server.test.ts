@@ -492,3 +492,15 @@ it('gera PDF com múltiplas páginas e offsets xref válidos, incluindo acentos'
  const offsets=t.slice(offset).split('\n').slice(3,3+5+2*n);for(let i=0;i<offsets.length;i++){const off=Number(offsets[i]!.slice(0,10));expect(t.slice(off,off+String(i+1).length+6)).toContain((i+1)+' 0 obj');}
  expect(t).toContain('Ração \\(tipo 0\\)');
 });
+
+it('pagina todo o catálogo sem truncar e encontra produto além da primeira página',async()=>{
+ await configurar();
+ const insert=db.prepare("INSERT INTO produto(id,nome,codigo,unidade,preco_centavos,minimo,categoria,marca,ativo) VALUES(?,?,?,'un',100,0,'','',1)");
+ db.exec('BEGIN');for(let i=0;i<10005;i++)insert.run('qa-'+i,'Produto '+String(i).padStart(5,'0'),'COD'+i);db.exec('COMMIT');
+ const first=await app.inject({url:'/api/erp/produtos?pagina=1&porPagina=100',headers:{cookie}});
+ expect(first.statusCode).toBe(200);expect(first.json()).toHaveLength(100);expect(first.headers['x-total-count']).toBe('10005');
+ const last=await app.inject({url:'/api/erp/produtos?pagina=101&porPagina=100',headers:{cookie}});
+ expect(last.json()).toHaveLength(5);expect(last.json()[4].codigo).toBe('COD10004');
+ const search=await app.inject({url:'/api/erp/produtos?busca=COD10004&porPagina=10',headers:{cookie}});
+ expect(search.json()).toHaveLength(1);expect(search.json()[0].codigo).toBe('COD10004');
+});
