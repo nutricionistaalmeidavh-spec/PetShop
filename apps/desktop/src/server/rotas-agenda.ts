@@ -29,7 +29,8 @@ const SELECT_AGENDAMENTO = `
          COALESCE((SELECT GROUP_CONCAT(s2.nome,' + ') FROM agendamento_servico asi JOIN servico s2 ON s2.id=asi.servico_id WHERE asi.agendamento_id=a.id),s.nome) AS servico,
          a.profissional_id AS profissionalId,u.nome AS profissional,a.global_id AS globalId,a.serie_id AS serieId,
          (SELECT GROUP_CONCAT(asi.categoria,',') FROM agendamento_servico asi WHERE asi.agendamento_id=a.id) AS categorias,
-         (SELECT ac.tipo FROM atendimento_acerto ac JOIN atendimento at ON at.id=ac.atendimento_id WHERE at.agendamento_id=a.id) AS acerto
+         (SELECT ac.tipo FROM atendimento_acerto ac JOIN atendimento at ON at.id=ac.atendimento_id WHERE at.agendamento_id=a.id) AS acerto,
+         COALESCE((SELECT SUM(d.total) FROM devolucao d JOIN atendimento at ON at.id=d.atendimento_id WHERE at.agendamento_id=a.id),0) AS reembolsadoCentavos
   FROM agendamento a
   JOIN pet p ON p.id = a.pet_id
   JOIN tutor t ON t.id = p.tutor_id

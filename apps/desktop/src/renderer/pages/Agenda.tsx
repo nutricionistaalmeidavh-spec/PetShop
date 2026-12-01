@@ -25,6 +25,7 @@ interface Agendamento {
   profissional?: string | null;
   profissionalId?:number|null;
   acerto?: string | null;
+  reembolsadoCentavos?:number;
   observacoes: string | null;
   proximos: StatusAgendamento[];
 }
@@ -48,7 +49,7 @@ const ROTULO_ACAO: Partial<Record<StatusAgendamento, string>> = {
   cancelado: 'Cancelar'
 };
 
-export function Agenda({ podeAgendar,escopo }: { podeAgendar: boolean;escopo?:Escopo|null }) {
+export function Agenda({ podeAgendar,escopo,podeReembolsar=false }: { podeAgendar: boolean;escopo?:Escopo|null;podeReembolsar?:boolean }) {
   const [dia, setDia] = useState(hoje());
   const [periodo,setPeriodo]=useState(1);
   const [filtro,setFiltro]=useState('');
@@ -131,6 +132,7 @@ export function Agenda({ podeAgendar,escopo }: { podeAgendar: boolean;escopo?:Es
             podeAgendar={podeAgendar}
             modelos={modelos}
             escopo={escopo}
+            podeReembolsar={podeReembolsar}
             aoAtualizar={(n) => setItens((l) => l?.map((x) => (x.id === n.id ? n : x)) ?? null)}
             aoConflito={carregar}
             aoCancelar={() => setCancelando(a)}
@@ -168,6 +170,7 @@ function CartaoAgendamento(props: {
   podeAgendar:boolean;
   modelos:Record<string,string>;
   escopo?:Escopo|null;
+  podeReembolsar?:boolean;
   aoAtualizar: (a: Agendamento) => void;
   aoConflito: () => void;
   aoCancelar: () => void;
@@ -245,6 +248,8 @@ function CartaoAgendamento(props: {
         <Dialogo titulo="Reagendar atendimento" aberto={reagendar} aoFechar={()=>setReagendar(false)}>{reagendar&&<Reagendar a={a} aoSalvar={()=>{setReagendar(false);props.aoConflito();}}/>}</Dialogo>
         {['check_in','em_banho','em_tosa','pronto','entregue'].includes(a.status)&&<button className="secundario" onClick={()=>setOrdem(true)}>Ordem de serviço</button>}
         <Dialogo titulo="Ordem de serviço" aberto={ordem} aoFechar={()=>setOrdem(false)}>{ordem&&<><Checklist id={a.id} fechado={a.status==='entregue'}/><Anexos id={a.id} fechado={a.status==='entregue'} podeAssinar={props.podeAgendar}/></>}</Dialogo>
+        {a.status==='entregue'&&!!a.reembolsadoCentavos&&<p>Reembolsado: {formatarCentavos(a.reembolsadoCentavos)}</p>}
+        {props.podeReembolsar&&a.status==='entregue'&&['pix','dinheiro','cartao'].includes(a.acerto??'')&&<ReembolsoServico a={a} aoAtualizar={props.aoConflito}/>}
         {pendente&&<p role="status">Ação aguardando sincronização. Não avance até a confirmação.</p>}
         <Erro erro={envio.erro} />
       </div>
@@ -419,4 +424,11 @@ function Reagendar({a,aoSalvar}:{a:Agendamento;aoSalvar:()=>void}){
  useEffect(()=>{void api<{id:number;nome:string}[]>('GET','/api/profissionais').then(setEquipe,setErro);},[]);
  const envio=useEnvio(commandId=>api('POST','/api/agenda/'+a.id+'/reagendar',{commandId,revision:a.revision,inicio:new Date(data+'T'+horario+':00').toISOString(),profissionalId:profissional?Number(profissional):null}));
  return <form onSubmit={async e=>{e.preventDefault();if(await envio.enviar())aoSalvar();}}><Campo rotulo="Data"><input type="date" required value={data} onChange={e=>setData(e.target.value)}/></Campo><Campo rotulo="Horário"><input type="time" required value={horario} onChange={e=>setHorario(e.target.value)}/></Campo><Campo rotulo="Profissional"><select value={profissional} onChange={e=>setProfissional(e.target.value)}><option value="">A definir</option>{equipe.map(u=><option value={u.id} key={u.id}>{u.nome}</option>)}</select></Campo><Erro erro={erro}/><Erro erro={envio.erro}/><button className="primario" disabled={envio.enviando||!!erro}>Salvar reagendamento</button></form>;
+}
+
+function ReembolsoServico({a,aoAtualizar}:{a:Agendamento;aoAtualizar:()=>void}){
+ const [aberto,setAberto]=useState(false),[valor,setValor]=useState(''),[motivo,setMotivo]=useState('');
+ const cents=Math.round(Number(valor.replace(',','.'))*100);
+ const envio=useEnvio(commandId=>api('POST','/api/agenda/'+a.id+'/reembolso',{commandId,valorCentavos:cents,motivo}));
+ return <><button className="link" onClick={()=>setAberto(true)}>Reembolsar serviço</button><Dialogo titulo="Reembolso do serviço" aberto={aberto} aoFechar={()=>setAberto(false)}><p>Saldo reembolsável: {formatarCentavos(a.precoCentavos-(a.reembolsadoCentavos??0))}. O atendimento permanece entregue; o trabalho e os insumos não são desfeitos.</p><form onSubmit={async e=>{e.preventDefault();if(window.confirm('Confirma o valor devolvido ao tutor?')&&await envio.enviar()){setAberto(false);aoAtualizar();}}}><Campo rotulo="Valor devolvido (R$)"><input required inputMode="decimal" value={valor} onChange={e=>setValor(e.target.value)}/></Campo><Campo rotulo="Motivo"><input required value={motivo} onChange={e=>setMotivo(e.target.value)}/></Campo><button className="primario" disabled={envio.enviando||!(cents>0)||cents>a.precoCentavos-(a.reembolsadoCentavos??0)||motivo.trim().length<3}>Confirmar reembolso</button><Erro erro={envio.erro}/></form></Dialogo></>;
 }

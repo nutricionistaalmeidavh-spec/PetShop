@@ -13,6 +13,7 @@ import { rotasAgenda } from './rotas-agenda.ts';
 import { rotasOperacao } from './rotas-operacao.ts';
 import { rotasMensagens } from './rotas-mensagens.ts';
 import { rotasErp } from './erp.ts';
+import {rotasDevolucoes} from './devolucoes.ts';
 import { rotasGestao } from './gestao.ts';
 import { rotasImportacao } from './importacao.ts';
 import { dispositivoDaRequisicao, rotasPareamento } from './pareamento.ts';
@@ -63,6 +64,7 @@ export async function criarApp({ db, dataDir, rendererDir, logger = false, modoL
   rotasOperacao(app,db);
   rotasMensagens(app,db);
   rotasErp(app,db);
+  rotasDevolucoes(app,db);
   rotasGestao(app,db);
   rotasImportacao(app,db);
 

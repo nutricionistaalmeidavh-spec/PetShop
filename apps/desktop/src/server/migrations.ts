@@ -268,5 +268,14 @@ CREATE TABLE transporte(id TEXT PRIMARY KEY,agendamento_id INTEGER NOT NULL REFE
 CREATE INDEX transporte_horario ON transporte(horario);
 ALTER TABLE estoque_mov ADD COLUMN custo_centavos INTEGER;
 ALTER TABLE financeiro_mov ADD COLUMN descricao TEXT;
+`},
+  {id:10,nome:'devolucoes',sql:`
+CREATE TABLE devolucao(id TEXT PRIMARY KEY,venda_id TEXT REFERENCES venda(id),atendimento_id TEXT REFERENCES atendimento(id),em TEXT NOT NULL,usuario_id INTEGER NOT NULL REFERENCES usuario(id),motivo TEXT NOT NULL,total INTEGER NOT NULL CHECK(total>0),CHECK((venda_id IS NULL)<>(atendimento_id IS NULL)));
+CREATE INDEX devolucao_venda ON devolucao(venda_id);
+CREATE INDEX devolucao_atendimento ON devolucao(atendimento_id);
+CREATE TABLE devolucao_item(id TEXT PRIMARY KEY,devolucao_id TEXT NOT NULL REFERENCES devolucao(id),venda_item_id TEXT NOT NULL REFERENCES venda_item(id),quantidade INTEGER NOT NULL CHECK(quantidade>=0),valor_centavos INTEGER NOT NULL CHECK(valor_centavos>=0),custo_centavos INTEGER NOT NULL CHECK(custo_centavos>=0));
+CREATE INDEX devolucao_item_venda ON devolucao_item(venda_item_id);
+CREATE TABLE devolucao_lote(id TEXT PRIMARY KEY,devolucao_id TEXT NOT NULL REFERENCES devolucao(id),movimento_id TEXT NOT NULL REFERENCES estoque_mov(id),quantidade INTEGER NOT NULL CHECK(quantidade>0),custo_centavos INTEGER NOT NULL CHECK(custo_centavos>=0));
+CREATE INDEX devolucao_lote_mov ON devolucao_lote(movimento_id);
 `}
 ];
