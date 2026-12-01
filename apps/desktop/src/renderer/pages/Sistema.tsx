@@ -68,6 +68,7 @@ export function Sistema({modoLan=false}:{modoLan?:boolean}) {
 
       {!modoLan&&<Dispositivos/>}
       <ModelosMensagens/>
+      {!modoLan&&<Licenca/>}
       <Dialogo titulo="Novo usuário" aberto={novo} aoFechar={() => setNovo(false)}>
         <NovoUsuario
           aoSalvar={() => {
@@ -165,4 +166,12 @@ function ConfigurarRede({config}:{config:ConfigRede}){
  <button className="primario" disabled={!ip||!cert||!key||envio.enviando}>Salvar e ativar após reinício</button>
  {(config.habilitado||config.salva?.habilitado)&&<button type="button" className="secundario" disabled={envio.enviando} onClick={async()=>{if(await envio.enviar(false))setSalvo(true);}}>Desativar após reinício</button>}
  <Erro erro={envio.erro}/>{salvo&&<p role="status">Configuração salva. Feche e reabra o PetShop para aplicar.</p>}</form>}</div>;
+}
+
+function Licenca(){
+ const [estado,setEstado]=useState<{empresaId:string;configurada:boolean;edicao:string;expiraEm:string|null;motivo:string|null}|null>(null),[token,setToken]=useState(''),[erro,setErro]=useState<unknown>(null);
+ const carregar=useCallback(()=>api<NonNullable<typeof estado>>('GET','/api/licenca').then(setEstado,setErro),[]);
+ useEffect(()=>{void carregar();},[carregar]);
+ const ativar=useEnvio(commandId=>api('POST','/api/licenca',{commandId,token}));
+ return <section className="cartao"><h2>Licença opcional</h2><p>Edição {estado?.edicao??'livre'}; o núcleo local não depende de licença nem conexão.</p>{estado&&<p className="meta">ID da instalação: {estado.empresaId}</p>}{estado?.expiraEm&&<p>Validade: {new Date(estado.expiraEm).toLocaleDateString('pt-BR')}</p>}{estado?.configurada?<form onSubmit={async e=>{e.preventDefault();if(await ativar.enviar()){setToken('');void carregar();}}}><Campo rotulo="Licença assinada"><textarea required value={token} onChange={e=>setToken(e.target.value)}/></Campo><button className="primario" disabled={ativar.enviando||!token.trim()}>Validar licença offline</button><Erro erro={ativar.erro}/></form>:<p>Emissor comercial não configurado. Nenhuma ativação é necessária.</p>}<Erro erro={erro}/></section>;
 }

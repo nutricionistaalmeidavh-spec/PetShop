@@ -383,3 +383,21 @@ describe('devoluções parciais',()=>{
   expect((await req('GET','/api/gestao/crm')).json[0].pontos).toBe(50);
  });
 });
+
+it('verifica licença Ed25519 ArtiSys offline sem exigir licença para o core',async()=>{
+ await configurar();
+ expect((await req('GET','/api/licenca')).json.edicao).toBe('livre');
+ const {generateKeyPairSync}=await import('node:crypto');
+ const {signLicense}=await import('../src/server/vendor/licensing.mjs');
+ const {verificarPetShop}=await import('../src/server/licenca.ts');
+ const {privateKey,publicKey}=generateKeyPairSync('ed25519');
+ const empresa=(db.prepare('SELECT id FROM identidade_empresa').get() as {id:string}).id;
+ const token=signLicense({licenseId:'qa',product:'petshop',customerId:'cliente',issuedAt:new Date().toISOString(),expiresAt:null,deviceIds:[empresa],features:[]},privateKey);
+ expect(verificarPetShop(token,publicKey,empresa).valida).toBe(true);expect(verificarPetShop(token,publicKey,'outra').valida).toBe(false);
+ expect(verificarPetShop(token+'x',publicKey,empresa).valida).toBe(false);
+});
+it('parser de balança aceita unidades e rejeita sobrecarga e leitura instável',async()=>{
+ const {pesoKg}=await import('../src/renderer/balanca.ts');
+ expect(pesoKg('ST,GS,+ 0,500 kg')).toBe(.5);expect(pesoKg('500 g')).toBe(.5);
+ for(const s of ['US,GS,1 kg','OL','ABC 500','-1 kg','500 kg','0 kg'])expect(pesoKg(s)).toBeNull();
+});

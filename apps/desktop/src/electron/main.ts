@@ -26,6 +26,13 @@ async function iniciar() {
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false }
   });
   janela.removeMenu();
+  const wc=janela.webContents,origin=new URL(url).origin;
+  wc.session.setPermissionCheckHandler((contents,permission,requestingOrigin)=>permission==='serial'&&contents===wc&&requestingOrigin===origin);
+  wc.session.on('select-serial-port',(event,ports,contents,callback)=>{
+    event.preventDefault();if(contents!==wc||new URL(contents.getURL()).origin!==origin||!ports.length){callback('');return;}
+    const opcoes=ports.slice(0,12),buttons=[...opcoes.map(p=>p.portName||p.portId),'Cancelar'];
+    void dialog.showMessageBox(janela!,{type:'question',title:'Selecionar balança',message:'Escolha a porta serial da balança',buttons,defaultId:buttons.length-1,cancelId:buttons.length-1}).then(r=>callback(opcoes[r.response]?.portId??''),()=>callback(''));
+  });
 
   // Links externos (WhatsApp) abrem no navegador padrão; a janela só navega no servidor local.
   janela.webContents.setWindowOpenHandler(({ url: destino }) => {

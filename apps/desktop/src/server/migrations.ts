@@ -277,5 +277,8 @@ CREATE TABLE devolucao_item(id TEXT PRIMARY KEY,devolucao_id TEXT NOT NULL REFER
 CREATE INDEX devolucao_item_venda ON devolucao_item(venda_item_id);
 CREATE TABLE devolucao_lote(id TEXT PRIMARY KEY,devolucao_id TEXT NOT NULL REFERENCES devolucao(id),movimento_id TEXT NOT NULL REFERENCES estoque_mov(id),quantidade INTEGER NOT NULL CHECK(quantidade>0),custo_centavos INTEGER NOT NULL CHECK(custo_centavos>=0));
 CREATE INDEX devolucao_lote_mov ON devolucao_lote(movimento_id);
+`},
+  {id:11,nome:'licenca_opcional',sql:`
+CREATE TABLE licenca_local(id INTEGER PRIMARY KEY CHECK(id=1),token TEXT NOT NULL,em TEXT NOT NULL,usuario_id INTEGER NOT NULL REFERENCES usuario(id));
 `}
 ];
