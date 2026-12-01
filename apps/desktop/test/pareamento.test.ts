@@ -1,0 +1,46 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { abrirBanco, type Db } from '../src/server/db.ts';
+import { criarApp } from '../src/server/app.ts';
+import type { FastifyInstance } from 'fastify';
+
+let db:Db, local:FastifyInstance, lan:FastifyInstance, dir:string, admin:string;
+const cookie=(v:unknown)=>String(Array.isArray(v)?v[0]:v).split(';')[0]!;
+beforeEach(async()=>{
+ dir=mkdtempSync(join(tmpdir(),'petshop-pair-')); db=abrirBanco(join(dir,'db.sqlite'));
+ local=await criarApp({db,dataDir:dir,lanUrl:'https://192.168.1.10:4781'});
+ lan=await criarApp({db,dataDir:dir,modoLan:true});
+ const a=await local.inject({method:'POST',url:'/api/setup',payload:{nome:'Dona',login:'admin',senha:'banho e tosa 2026',nomeLoja:'Pet Teste'}});
+ admin=cookie(a.headers['set-cookie']);
+});
+afterEach(async()=>{await local?.close();await lan?.close();db?.close();if(dir)rmSync(dir,{recursive:true,force:true});});
+async function convite(){
+ const r=await local.inject({method:'POST',url:'/api/dispositivos/convite',headers:{cookie:admin}});
+ expect(r.statusCode).toBe(200);return r.json();
+}
+describe('pareamento LAN',()=>{
+ it('exige pareamento antes de login, PIN correto, token de uso único e sessão independente',async()=>{
+  expect((await lan.inject({method:'GET',url:'/api/estado'})).statusCode).toBe(403);
+  const c=await convite();
+  expect(c.url).toBe('https://192.168.1.10:4781/#parear='+c.token);
+  expect(c.pin).toMatch(/^\d{6}$/);
+  const tentar=(pin:string)=>lan.inject({method:'POST',url:'/api/parear',payload:{token:c.token,pin,nome:'Tablet'}});
+  expect((await tentar(c.pin==='000000'?'000001':'000000')).statusCode).toBe(403);
+  const ok=await tentar(c.pin);expect(ok.statusCode).toBe(200);
+  expect(String(ok.headers['set-cookie'])).toContain('Secure');
+  const dispositivo=cookie(ok.headers['set-cookie']);
+  expect((await tentar(c.pin)).statusCode).toBe(403);
+  expect((await lan.inject({method:'GET',url:'/api/estado',headers:{cookie:dispositivo}})).json().usuario).toBeNull();
+  const lista=await local.inject({method:'GET',url:'/api/dispositivos',headers:{cookie:admin}});
+  const id=lista.json()[0].id;
+  expect((await local.inject({method:'POST',url:'/api/dispositivos/'+id+'/revogar',headers:{cookie:admin}})).statusCode).toBe(200);
+  expect((await lan.inject({method:'GET',url:'/api/estado',headers:{cookie:dispositivo}})).statusCode).toBe(403);
+ });
+ it('bloqueia convite expirado e gerenciamento remoto',async()=>{
+  const c=await convite();db.prepare('UPDATE convite_dispositivo SET expira_em=?').run('2000-01-01T00:00:00.000Z');
+  expect((await lan.inject({method:'POST',url:'/api/parear',payload:{token:c.token,pin:c.pin,nome:'Tablet'}})).statusCode).toBe(403);
+  expect((await lan.inject({method:'POST',url:'/api/dispositivos/convite',headers:{cookie:admin}})).statusCode).toBe(403);
+ });
+});
