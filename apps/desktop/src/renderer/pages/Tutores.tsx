@@ -3,6 +3,7 @@ import { AlertTriangle, Plus, Search, Users } from 'lucide-react';
 import { PORTES, ROTULO_PORTE } from '@petshop/domain';
 import { api } from '../api.ts';
 import { Campo, Dialogo, Erro, useEnvio, Vazio } from '../ui.tsx';
+import { Pacotes } from './Pacotes.tsx';
 
 interface TutorLinha {
   id: number;
@@ -235,7 +236,7 @@ function FichaTutor({ id, podeEscrever, aoMudar, aoArquivar }: { id: number; pod
         {t.pets.map((p) => (
           <li key={p.id}>
             <strong>{p.nome}</strong>
-            {podeEscrever&&<><Historico petId={p.id}/><div className="acoes"><button className="link" onClick={()=>setEditarPet(editarPet===p.id?null:p.id)}>Editar pet</button><Arquivar caminho={'/api/pets/'+p.id+'/arquivar'} nome={p.nome} aoSalvar={()=>{void carregar();aoMudar();}}/></div>{editarPet===p.id&&<NovoPet inicial={p} tutorId={id} aoCancelar={()=>setEditarPet(null)} aoSalvar={()=>{setEditarPet(null);void carregar();aoMudar();}}/>}</>}
+            {podeEscrever&&<><Historico petId={p.id}/><Pacotes petId={p.id}/><div className="acoes"><button className="link" onClick={()=>setEditarPet(editarPet===p.id?null:p.id)}>Editar pet</button><Arquivar caminho={'/api/pets/'+p.id+'/arquivar'} nome={p.nome} aoSalvar={()=>{void carregar();aoMudar();}}/></div>{editarPet===p.id&&<NovoPet inicial={p} tutorId={id} aoCancelar={()=>setEditarPet(null)} aoSalvar={()=>{setEditarPet(null);void carregar();aoMudar();}}/>}</>}
             <span className="meta">
               {ESPECIE[p.especie]} · {p.raca ?? 'SRD'} · {ROTULO_PORTE[p.porte]}
               {p.pesoGramas ? ` · ${(p.pesoGramas / 1000).toLocaleString('pt-BR')} kg` : ''}

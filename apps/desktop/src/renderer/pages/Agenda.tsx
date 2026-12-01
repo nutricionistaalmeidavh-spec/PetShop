@@ -3,9 +3,11 @@ import { AlertTriangle, CalendarPlus, ChevronLeft, ChevronRight, MessageCircle, 
 import { formatarCentavos, ROTULO_PORTE, ROTULO_STATUS, type StatusAgendamento } from '@petshop/domain';
 import { api } from '../api.ts';
 import { Campo, Dialogo, Erro, useEnvio, Vazio } from '../ui.tsx';
+import { Anexos } from './Anexos.tsx';
 
 interface Agendamento {
   id: number;
+  petId:number;
   inicio: string;
   fim: string;
   status: StatusAgendamento;
@@ -49,6 +51,7 @@ export function Agenda({ podeAgendar }: { podeAgendar: boolean }) {
   const [dia, setDia] = useState(hoje());
   const [periodo,setPeriodo]=useState(1);
   const [filtro,setFiltro]=useState('');
+  const [painel,setPainel]=useState(false);
   const [itens, setItens] = useState<Agendamento[] | null>(null);
   const [erro, setErro] = useState<unknown>(null);
   const [novo, setNovo] = useState(false);
@@ -102,6 +105,7 @@ export function Agenda({ podeAgendar }: { podeAgendar: boolean }) {
       </header>
 
       <div className="acoes"><Campo rotulo="Período"><select value={periodo} onChange={e=>setPeriodo(Number(e.target.value))}><option value={1}>Dia</option><option value={7}>7 dias</option><option value={30}>30 dias</option></select></Campo><Campo rotulo="Profissional"><select value={filtro} onChange={e=>setFiltro(e.target.value)}><option value="">Todos</option>{[...new Set(itens?.map(a=>a.profissional).filter(Boolean))].map(n=><option key={n} value={n??''}>{n}</option>)}</select></Campo></div>
+      <button type="button" className="secundario" aria-pressed={painel} onClick={()=>setPainel(!painel)}>{painel?'Ver lista':'Painel operacional'}</button>
       <Erro erro={erro} />
       {itens === null && !erro && <p className="carregando">Carregando agenda…</p>}
       {itens?.length === 0 && (
@@ -112,8 +116,9 @@ export function Agenda({ podeAgendar }: { podeAgendar: boolean }) {
           acao={podeAgendar ? <button className="primario" onClick={() => setNovo(true)}>Agendar</button> : undefined}
         />
       )}
-      <ul className="lista-agenda">
-        {itens?.filter(a=>!filtro||a.profissional===filtro).map((a) => (
+      <div className={painel?'painel-operacional':''}>
+      {(painel?(['agendado','confirmado','check_in','em_banho','em_tosa','pronto','entregue','faltou','cancelado'] as StatusAgendamento[]):[null]).map(status=><section key={status??'lista'}>{status&&<h3>{ROTULO_STATUS[status]} · {itens?.filter(a=>a.status===status&&(!filtro||a.profissional===filtro)).length??0}</h3>}<ul className="lista-agenda">
+        {itens?.filter(a=>(!filtro||a.profissional===filtro)&&(!status||a.status===status)).map((a) => (
           <CartaoAgendamento
             key={a.id}
             a={a}
@@ -123,7 +128,8 @@ export function Agenda({ podeAgendar }: { podeAgendar: boolean }) {
             aoCancelar={() => setCancelando(a)}
           />
         ))}
-      </ul>
+      </ul></section>)}
+      </div>
 
       <Dialogo titulo="Novo agendamento" aberto={novo} aoFechar={() => setNovo(false)}>
         <NovoAgendamento
@@ -160,8 +166,10 @@ function CartaoAgendamento(props: {
   const [ordem,setOrdem]=useState(false);
   const [reagendar,setReagendar]=useState(false);
   const [acerto,setAcerto]=useState('');
+  const [pacoteId,setPacoteId]=useState('');const [pacotes,setPacotes]=useState<{id:string;servico:string;saldo:number}[]>([]);
+  useEffect(()=>{if(a.status==='pronto'&&props.podeAgendar)void api<{id:string;servico:string;saldo:number}[]>('GET','/api/pacotes?petId='+a.petId).then(setPacotes).catch(()=>setPacotes([]));},[a.status,a.petId,props.podeAgendar]);
   const envio = useEnvio((commandId, para: StatusAgendamento) =>
-    api<Agendamento>('POST', `/api/agenda/${a.id}/status`, { commandId, para, revision: a.revision, ...(para==='entregue'?{acerto}: {}) })
+    api<Agendamento>('POST', `/api/agenda/${a.id}/status`, { commandId, para, revision: a.revision, ...(para==='entregue'?{acerto,...(acerto==='pacote'?{pacoteId}:{})}: {}) })
   );
 
   async function mudar(para: StatusAgendamento) {
@@ -195,11 +203,12 @@ function CartaoAgendamento(props: {
           </p>
         )}
         {a.observacoes && <p className="meta">{a.observacoes}</p>}
-        {props.podeAgendar&&a.status==='pronto'&&<Campo rotulo="Acerto financeiro"><select value={acerto} onChange={e=>setAcerto(e.target.value)}><option value="">Selecione antes da entrega</option><option value="dinheiro">Dinheiro recebido</option><option value="pix">Pix confirmado</option><option value="cartao">Cartão confirmado</option><option value="conta_tutor">Lançar pendência do tutor</option>{a.precoCentavos===0&&<option value="isento">Sem cobrança</option>}</select></Campo>}
+        {props.podeAgendar&&a.status==='pronto'&&<Campo rotulo="Acerto financeiro"><select value={acerto} onChange={e=>setAcerto(e.target.value)}><option value="">Selecione antes da entrega</option><option value="dinheiro">Dinheiro recebido</option><option value="pix">Pix confirmado</option><option value="cartao">Cartão confirmado</option><option value="conta_tutor">Lançar pendência do tutor</option>{pacotes.some(p=>p.saldo>0)&&<option value="pacote">Usar sessão pré-paga</option>}{a.precoCentavos===0&&<option value="isento">Sem cobrança</option>}</select></Campo>}
+        {acerto==='pacote'&&a.status==='pronto'&&<Campo rotulo="Pacote"><select value={pacoteId} onChange={e=>setPacoteId(e.target.value)}><option value="">Selecione</option>{pacotes.filter(p=>p.saldo>0).map(p=><option key={p.id} value={p.id}>{p.servico} · {p.saldo} sessões</option>)}</select></Campo>}
         {a.acerto&&<p className="meta">Acerto registrado: {a.acerto==='conta_tutor'?'Pendente do tutor':a.acerto}</p>}
         <div className="acoes">
           {avanco.map((s) => (
-            <button key={s} className={s === 'entregue' || s === 'pronto' ? 'primario' : 'secundario'} disabled={envio.enviando||(s==='entregue'&&!acerto)} onClick={() => mudar(s)}>
+            <button key={s} className={s === 'entregue' || s === 'pronto' ? 'primario' : 'secundario'} disabled={envio.enviando||(s==='entregue'&&(!acerto||(acerto==='pacote'&&!pacoteId)))} onClick={() => mudar(s)}>
               {ROTULO_ACAO[s]}
             </button>
           ))}
@@ -217,7 +226,7 @@ function CartaoAgendamento(props: {
         {props.podeAgendar&&['agendado','confirmado'].includes(a.status)&&<button className="secundario" onClick={()=>setReagendar(true)}>Reagendar / atribuir</button>}
         <Dialogo titulo="Reagendar atendimento" aberto={reagendar} aoFechar={()=>setReagendar(false)}>{reagendar&&<Reagendar a={a} aoSalvar={()=>{setReagendar(false);props.aoConflito();}}/>}</Dialogo>
         {['check_in','em_banho','em_tosa','pronto','entregue'].includes(a.status)&&<button className="secundario" onClick={()=>setOrdem(true)}>Ordem de serviço</button>}
-        <Dialogo titulo="Ordem de serviço" aberto={ordem} aoFechar={()=>setOrdem(false)}>{ordem&&<Checklist id={a.id} fechado={a.status==='entregue'}/>}</Dialogo>
+        <Dialogo titulo="Ordem de serviço" aberto={ordem} aoFechar={()=>setOrdem(false)}>{ordem&&<><Checklist id={a.id} fechado={a.status==='entregue'}/><Anexos id={a.id} fechado={a.status==='entregue'} podeAssinar={props.podeAgendar}/></>}</Dialogo>
         <Erro erro={envio.erro} />
       </div>
     </li>

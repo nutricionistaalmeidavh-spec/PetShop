@@ -9,6 +9,7 @@ import { criarBackup } from './backup.ts';
 import { rotasAcesso } from './rotas-acesso.ts';
 import { rotasCadastros } from './rotas-cadastros.ts';
 import { rotasAgenda } from './rotas-agenda.ts';
+import { rotasOperacao } from './rotas-operacao.ts';
 import { dispositivoDaRequisicao, rotasPareamento } from './pareamento.ts';
 
 export interface OpcoesApp {
@@ -51,6 +52,7 @@ export async function criarApp({ db, dataDir, rendererDir, logger = false, modoL
   rotasAcesso(app, db,modoLan);
   rotasCadastros(app, db);
   rotasAgenda(app, db);
+  rotasOperacao(app,db);
 
   app.post('/api/backup', async (req) => {
     const u = exigir(db, req, 'backup.executar');

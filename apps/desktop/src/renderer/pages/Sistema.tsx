@@ -46,7 +46,7 @@ export function Sistema({modoLan=false}:{modoLan?:boolean}) {
         </ul>
       </div>
 
-      <div className="cartao">
+      {!modoLan&&<div className="cartao">
         <div className="subtitulo">
           <h2>Backup</h2>
           <button
@@ -63,7 +63,7 @@ export function Sistema({modoLan=false}:{modoLan?:boolean}) {
         <p className="meta">Cópia completa do banco de dados na pasta de dados da loja.</p>
         {ultimoBackup && <div className="alerta ok">Backup salvo em {ultimoBackup}</div>}
         <Erro erro={backup.erro} />
-      </div>
+      </div>}
 
       {!modoLan&&<Dispositivos/>}
       <Dialogo titulo="Novo usuário" aberto={novo} aoFechar={() => setNovo(false)}>

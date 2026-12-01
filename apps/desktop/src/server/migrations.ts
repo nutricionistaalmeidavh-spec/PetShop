@@ -193,5 +193,33 @@ CREATE TABLE dispositivo (
  revogado_em TEXT
 );
 ALTER TABLE sessao ADD COLUMN dispositivo_id INTEGER REFERENCES dispositivo(id);
+`},
+  {id:6,nome:'anexos_pacotes',sql:`
+CREATE TABLE atendimento_anexo (
+ id TEXT PRIMARY KEY, atendimento_id TEXT NOT NULL REFERENCES atendimento(id),
+ tipo TEXT NOT NULL CHECK(tipo IN ('antes','depois','assinatura')), mime TEXT NOT NULL CHECK(mime IN ('image/jpeg','image/png')),
+ dados BLOB NOT NULL, signatario TEXT, usuario_id INTEGER NOT NULL REFERENCES usuario(id), em TEXT NOT NULL
+);
+CREATE INDEX anexo_atendimento ON atendimento_anexo(atendimento_id);
+CREATE TABLE pacote (
+ id TEXT PRIMARY KEY, pet_id INTEGER NOT NULL REFERENCES pet(id), servico_id INTEGER NOT NULL REFERENCES servico(id),
+ preco_centavos INTEGER NOT NULL CHECK(preco_centavos>=0), forma TEXT NOT NULL CHECK(forma IN ('pix','dinheiro','cartao')),
+ expira_em TEXT NOT NULL, criado_em TEXT NOT NULL, usuario_id INTEGER NOT NULL REFERENCES usuario(id)
+);
+CREATE INDEX pacote_pet ON pacote(pet_id,expira_em);
+CREATE TABLE pacote_movimento (
+ id TEXT PRIMARY KEY, pacote_id TEXT NOT NULL REFERENCES pacote(id),
+ tipo TEXT NOT NULL CHECK(tipo IN ('credito','uso')), quantidade INTEGER NOT NULL CHECK(quantidade<>0),
+ atendimento_id TEXT UNIQUE REFERENCES atendimento(id), usuario_id INTEGER NOT NULL REFERENCES usuario(id), em TEXT NOT NULL
+);
+CREATE INDEX pacote_mov_pacote ON pacote_movimento(pacote_id);
+ALTER TABLE atendimento_acerto RENAME TO atendimento_acerto_v1;
+CREATE TABLE atendimento_acerto (
+ atendimento_id TEXT PRIMARY KEY REFERENCES atendimento(id),
+ tipo TEXT NOT NULL CHECK(tipo IN ('dinheiro','pix','cartao','conta_tutor','isento','pacote')),
+ valor_centavos INTEGER NOT NULL CHECK(valor_centavos>=0), usuario_id INTEGER NOT NULL REFERENCES usuario(id), em TEXT NOT NULL
+);
+INSERT INTO atendimento_acerto SELECT * FROM atendimento_acerto_v1;
+DROP TABLE atendimento_acerto_v1;
 `}
 ];

@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
+import { consumirPacote } from './rotas-operacao.ts';
 import { agendamentoSchema, statusSchema } from '@petshop/contracts';
 import {
   precoParaPorte,
@@ -168,7 +169,8 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
         if(!d.acerto || (d.acerto==='isento' && atual.preco_centavos!==0)) throw new ErroHttp(409,'Informe o acerto financeiro antes da entrega.');
         const at=db.prepare('SELECT id FROM atendimento WHERE agendamento_id=?').get(id) as {id:string}|undefined;
         if(!at) throw new ErroHttp(409,'Atendimento não iniciado.');
-        db.prepare('INSERT INTO atendimento_acerto VALUES (?,?,?,?,?)').run(at.id,d.acerto,atual.preco_centavos,u.id,agora());
+        if(d.acerto==='pacote')consumirPacote(db,d.pacoteId,id,at.id,u.id);
+        db.prepare('INSERT INTO atendimento_acerto VALUES (?,?,?,?,?)').run(at.id,d.acerto,d.acerto==='pacote'?0:atual.preco_centavos,u.id,agora());
         db.prepare('UPDATE atendimento SET check_out=?,revision=revision+1 WHERE id=?').run(agora(),at.id);
       }
       db.prepare('UPDATE agendamento SET status = ?, revision = revision + 1 WHERE id = ?').run(d.para, id);

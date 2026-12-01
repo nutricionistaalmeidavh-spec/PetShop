@@ -75,3 +75,5 @@ Complemento: edição e arquivamento de tutores/pets com preservação do histó
 Complemento: recorrência em lotes de até 12 (semanal, quinzenal, quatro semanas), reagendamento e atribuição antes do check-in, categorias congeladas na contratação e etapas obrigatórias para banho/tosa. Períodos de agenda continuam em lista, não calendário em grade.
 
 Rodada adicional: PWA compartilhado com manifest/service worker de indisponibilidade, listener HTTPS opcional na LAN, QR Code gerado localmente, PIN separado, expiração/uso único, revogação e sessão por dispositivo. Certificado confiável é provisionado pelo operador; sem outbox offline ainda. Homologação física pendente.
+
+Complemento: painel por status, registros fotográficos (JPEG/PNG, tamanho e quantidade limitados) e assinatura manuscrita identificada, armazenados no SQLite para incluir no backup; venda local de pacote de um serviço, ledger de crédito/uso e validade, baixa atômica no checkout. Não inclui PDV/estornos de pacote nem assinatura digital certificada.

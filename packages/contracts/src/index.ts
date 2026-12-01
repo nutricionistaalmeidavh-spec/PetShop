@@ -85,7 +85,8 @@ export const statusSchema = comandoBase.extend({
   para: z.enum(STATUS_AGENDAMENTO),
   revision: z.number().int().min(1),
   motivo: opcional(300),
-  acerto: z.enum(['dinheiro','pix','cartao','conta_tutor','isento']).optional()
+  acerto: z.enum(['dinheiro','pix','cartao','conta_tutor','isento','pacote']).optional(),
+  pacoteId:z.string().uuid().optional()
 });
 
 export const paginacaoSchema = z.object({
