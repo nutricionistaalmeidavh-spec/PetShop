@@ -214,3 +214,40 @@ describe('agenda especializada',()=>{
   expect((await req('POST','/api/agenda/'+id+'/status',{commandId:cmd(),para:'em_tosa',revision:4})).status).toBe(200);
  });
 });
+
+describe('complementos da operação',()=>{
+ it('anexa foto e assinatura vinculadas à ordem e não permite edição após entrega',async()=>{
+  await configurar();
+  const t=await req('POST','/api/tutores',{commandId:cmd(),nome:'Ana',telefone:'11988887777'});
+  const p=await req('POST','/api/pets',{commandId:cmd(),tutorId:t.json.id,nome:'Thor',especie:'cao',porte:'G'});
+  const s=await req('POST','/api/servicos',{commandId:cmd(),nome:'Banho',categoria:'banho',tabela});
+  const a=await req('POST','/api/agenda',{commandId:cmd(),petId:p.json.id,servicoId:s.json.id,inicio:'2026-12-03T13:00:00Z'});
+  const id=a.json.id;
+  await req('POST','/api/agenda/'+id+'/status',{commandId:cmd(),para:'check_in',revision:1});
+  // PNG de teste de 1 pixel.
+  const imagem='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/n2sAAAAASUVORK5CYII=';
+  expect((await req('POST','/api/agenda/'+id+'/anexos',{commandId:cmd(),tipo:'antes',mime:'image/png',base64:imagem})).status).toBe(200);
+  expect((await req('POST','/api/agenda/'+id+'/anexos',{commandId:cmd(),tipo:'assinatura',mime:'image/png',base64:imagem,signatario:'Ana'})).status).toBe(200);
+  const anexos=await req('GET','/api/agenda/'+id+'/anexos');
+  expect(anexos.json).toHaveLength(2);
+  expect(anexos.json[1].signatario).toBe('Ana');
+  for(const [para,revision] of [['em_banho',2],['pronto',3],['entregue',4]] as const)await req('POST','/api/agenda/'+id+'/status',{commandId:cmd(),para,revision,...(para==='entregue'?{acerto:'pix'}:{})});
+  expect((await req('POST','/api/agenda/'+id+'/anexos',{commandId:cmd(),tipo:'depois',mime:'image/png',base64:imagem})).status).toBe(409);
+ });
+ it('vende pacote pré-pago, baixa uma sessão na entrega e não debita duas vezes',async()=>{
+  await configurar();
+  const t=await req('POST','/api/tutores',{commandId:cmd(),nome:'Ana',telefone:'11988887777'});
+  const p=await req('POST','/api/pets',{commandId:cmd(),tutorId:t.json.id,nome:'Thor',especie:'cao',porte:'G'});
+  const s=await req('POST','/api/servicos',{commandId:cmd(),nome:'Banho',categoria:'banho',tabela});
+  const pacote=await req('POST','/api/pacotes',{commandId:cmd(),petId:p.json.id,servicoId:s.json.id,quantidade:2,precoCentavos:10000,validadeDias:30,forma:'pix'});
+  expect(pacote.status).toBe(200);
+  const a=await req('POST','/api/agenda',{commandId:cmd(),petId:p.json.id,servicoId:s.json.id,inicio:'2026-12-03T13:00:00Z'});
+  const id=a.json.id;
+  for(const [para,revision] of [['check_in',1],['em_banho',2],['pronto',3]] as const)await req('POST','/api/agenda/'+id+'/status',{commandId:cmd(),para,revision});
+  const payload={commandId:cmd(),para:'entregue',revision:4,acerto:'pacote',pacoteId:pacote.json.id};
+  expect((await req('POST','/api/agenda/'+id+'/status',payload)).status).toBe(200);
+  expect((await req('POST','/api/agenda/'+id+'/status',payload)).status).toBe(200);
+  const lista=await req('GET','/api/pacotes?petId='+p.json.id);
+  expect(lista.json[0].saldo).toBe(1);
+ });
+});
