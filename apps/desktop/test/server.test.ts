@@ -470,3 +470,25 @@ it('gera PDFs locais autenticados, com cabeçalho e paginação',async()=>{
  const x=await app.inject({url,headers:{cookie}});
  expect(x.statusCode).toBe(200);expect(x.headers['content-type']).toContain('application/pdf');expect(x.rawPayload.toString('latin1')).toMatch(/^%PDF-1\.4/);expect(x.rawPayload.toString('latin1')).toContain('%%EOF');
 });
+
+it('permite estorno de atendimento fiado sem criar saída de caixa indevida',async()=>{
+ await configurar();
+ const t=await req('POST','/api/tutores',{commandId:cmd(),nome:'Ana',telefone:'11988887777'});
+ const p=await req('POST','/api/pets',{commandId:cmd(),tutorId:t.json.id,nome:'Thor',especie:'cao',porte:'G'});
+ const s=await req('POST','/api/servicos',{commandId:cmd(),nome:'Banho',categoria:'banho',tabela});
+ const a=await req('POST','/api/agenda',{commandId:cmd(),petId:p.json.id,servicoId:s.json.id,inicio:'2026-12-03T13:00:00Z'});
+ for(const [para,revision] of [['check_in',1],['em_banho',2],['pronto',3],['entregue',4]] as const)expect((await req('POST','/api/agenda/'+a.json.id+'/status',{commandId:cmd(),para,revision,...(para==='entregue'?{acerto:'conta_tutor'}:{})})).status).toBe(200);
+ const payload={commandId:cmd(),valorCentavos:4000,motivo:'Abatimento por cortesia',pagamentos:[]};
+ const r=await req('POST','/api/agenda/'+a.json.id+'/reembolso',payload);expect(r.status).toBe(200);expect(r.json.abatimentoCentavos).toBe(4000);expect(r.json.reembolsoCentavos).toBe(0);
+ expect((await req('GET','/api/erp/contas')).json[0].saldo).toBe(3000);
+ expect((db.prepare('SELECT COUNT(*) AS n FROM financeiro_mov').get() as {n:number}).n).toBe(0);
+ const pdf=await app.inject({url:'/api/relatorios/ordem/'+a.json.id+'.pdf',headers:{cookie}});expect(pdf.statusCode).toBe(200);
+});
+it('gera PDF com múltiplas páginas e offsets xref válidos, incluindo acentos',async()=>{
+ const {gerarPdf}=await import('../src/server/pdf.ts');
+ const b=gerarPdf({loja:'Pet São José',titulo:'Relatório de teste',subtitulo:'Dezembro',colunas:[{titulo:'Produto',largura:511}],registros:Array.from({length:100},(_,i)=>['Ração (tipo '+i+')'])});
+ const t=b.toString('latin1');const n=Number(t.match(/\/Type \/Pages \/Count (\d+)/)?.[1]);expect(n).toBeGreaterThan(1);
+ const offset=Number(t.match(/startxref\n(\d+)/)?.[1]);expect(t.slice(offset,offset+4)).toBe('xref');
+ const offsets=t.slice(offset).split('\n').slice(3,3+5+2*n);for(let i=0;i<offsets.length;i++){const off=Number(offsets[i]!.slice(0,10));expect(t.slice(off,off+String(i+1).length+6)).toContain((i+1)+' 0 obj');}
+ expect(t).toContain('Ração \\(tipo 0\\)');
+});

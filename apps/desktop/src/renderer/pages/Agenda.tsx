@@ -6,6 +6,7 @@ import { enfileirar,habilitado,lerFila,type Escopo,type ComandoFila } from '../f
 import { Campo, Dialogo, Erro, useEnvio, Vazio } from '../ui.tsx';
 import { Anexos } from './Anexos.tsx';
 import {CalendarioAgenda} from './CalendarioAgenda.tsx';
+import {ReembolsoValores,valoresVazios,pagamentosReembolso,somaReembolso} from '../ReembolsoValores.tsx';
 import {intervaloAgenda,navegar,somarDias,dataChave} from '../calendario.ts';
 
 interface Agendamento {
@@ -28,6 +29,7 @@ interface Agendamento {
   profissionalId?:number|null;
   acerto?: string | null;
   reembolsadoCentavos?:number;
+  saldoFiado?:number;
   observacoes: string | null;
   proximos: StatusAgendamento[];
 }
@@ -114,7 +116,7 @@ export function Agenda({ podeAgendar,escopo,podeReembolsar=false }: { podeAgenda
       </header>
 
       <div className="acoes"><Campo rotulo="Período"><select aria-label="Período" value={periodo} onChange={e=>{setPeriodo(Number(e.target.value));setPainel(false);setSelecionado(null);}}><option value={1}>Dia</option><option value={7}>Semana</option><option value={30}>Mês</option></select></Campo><Campo rotulo="Profissional"><select aria-label="Filtrar profissional" value={filtro} onChange={e=>{setFiltro(e.target.value);setSelecionado(null);}}><option value="">Todos</option><option value="sem">Sem atribuição</option>{[...new Map((itens??[]).filter(a=>a.profissionalId!=null).map(a=>[String(a.profissionalId),a.profissional??'Profissional'])).entries()].map(([id,n])=><option key={id} value={id}>{n}</option>)}{filtro&&filtro!=='sem'&&!itens?.some(a=>String(a.profissionalId)===filtro)&&<option value={filtro}>Profissional selecionado</option>}</select></Campo></div>
-      <div className="acoes"><button type="button" className="secundario" aria-pressed={painel} onClick={()=>{setPainel(!painel);setSelecionado(null);}}>{painel?'Voltar à agenda':'Painel operacional'}</button><a className="botao secundario" href={'/api/relatorios/agenda.pdf?de='+encodeURIComponent(new Date(intervalo.inicio+'T00:00:00').toISOString())+'&ate='+encodeURIComponent(new Date(intervalo.fim+'T00:00:00').toISOString())+(filtro&&filtro!=='sem'?'&profissionalId='+filtro:'')} download>Baixar agenda em PDF</a></div>
+      <div className="acoes"><button type="button" className="secundario" aria-pressed={painel} onClick={()=>{setPainel(!painel);setSelecionado(null);}}>{painel?'Voltar à agenda':'Painel operacional'}</button><a className="botao secundario" href={'/api/relatorios/agenda.pdf?de='+encodeURIComponent(new Date(intervalo.inicio+'T00:00:00').toISOString())+'&ate='+encodeURIComponent(new Date(intervalo.fim+'T00:00:00').toISOString())+(filtro==='sem'?'&semProfissional=1':filtro?'&profissionalId='+filtro:'')} download>Baixar agenda em PDF</a></div>
       {periodo!==1&&!painel&&itens!==null&&<CalendarioAgenda dias={intervalo.dias} eventos={filtrados} mensal={periodo===30} mes={dia.slice(0,7)} aoAbrir={setSelecionado} aoDia={abrirDia} aoNovo={podeAgendar?abrirNovo:undefined}/>}
       <Dialogo titulo="Detalhes do atendimento" aberto={!!detalhe} aoFechar={()=>setSelecionado(null)}>{detalhe&&<ul className="lista-agenda"><CartaoAgendamento a={detalhe} podeAgendar={podeAgendar} modelos={modelos} escopo={escopo} podeReembolsar={podeReembolsar} aoAtualizar={n=>setItens(l=>l?.map(x=>x.id===n.id?n:x)??null)} aoConflito={carregar} aoCancelar={()=>{setSelecionado(null);setCancelando(detalhe);}}/></ul>}</Dialogo>
       <Erro erro={erro} />
@@ -253,7 +255,7 @@ function CartaoAgendamento(props: {
         {['check_in','em_banho','em_tosa','pronto','entregue'].includes(a.status)&&<button className="secundario" onClick={()=>setOrdem(true)}>Ordem de serviço</button>}
         <Dialogo titulo="Ordem de serviço" aberto={ordem} aoFechar={()=>setOrdem(false)}>{ordem&&<><div className="ordem-impressao"><h2>Ordem de serviço #{a.id}</h2><p>{a.pet} · {a.tutor} · {a.servico} · {new Date(a.inicio).toLocaleString('pt-BR')}</p><p>{a.status==='entregue'?'Atendimento entregue':'Atendimento em andamento'} · {formatarCentavos(a.precoCentavos)}</p></div><button className="secundario nao-imprimir" onClick={()=>{document.body.classList.add('imprimir-ordem');try{window.print();}finally{document.body.classList.remove('imprimir-ordem');}}}>Imprimir ordem / PDF</button><a className="botao secundario nao-imprimir" href={'/api/relatorios/ordem/'+a.id+'.pdf'} download>Baixar ordem em PDF</a><Checklist id={a.id} fechado={a.status==='entregue'}/><Anexos id={a.id} fechado={a.status==='entregue'} podeAssinar={props.podeAgendar}/></>}</Dialogo>
         {a.status==='entregue'&&!!a.reembolsadoCentavos&&<p>Reembolsado: {formatarCentavos(a.reembolsadoCentavos)}</p>}
-        {props.podeReembolsar&&a.status==='entregue'&&['pix','dinheiro','cartao'].includes(a.acerto??'')&&<ReembolsoServico a={a} aoAtualizar={props.aoConflito}/>}
+        {props.podeReembolsar&&a.status==='entregue'&&['pix','dinheiro','cartao','conta_tutor'].includes(a.acerto??'')&&<ReembolsoServico a={a} aoAtualizar={props.aoConflito}/>}
         {pendente&&<p role="status">Ação aguardando sincronização. Não avance até a confirmação.</p>}
         <Erro erro={envio.erro} />
       </div>
@@ -430,9 +432,11 @@ function Reagendar({a,aoSalvar}:{a:Agendamento;aoSalvar:()=>void}){
  return <form onSubmit={async e=>{e.preventDefault();if(await envio.enviar())aoSalvar();}}><Campo rotulo="Data"><input type="date" required value={data} onChange={e=>setData(e.target.value)}/></Campo><Campo rotulo="Horário"><input type="time" required value={horario} onChange={e=>setHorario(e.target.value)}/></Campo><Campo rotulo="Profissional"><select value={profissional} onChange={e=>setProfissional(e.target.value)}><option value="">A definir</option>{equipe.map(u=><option value={u.id} key={u.id}>{u.nome}</option>)}</select></Campo><Erro erro={erro}/><Erro erro={envio.erro}/><button className="primario" disabled={envio.enviando||!!erro}>Salvar reagendamento</button></form>;
 }
 
+
 function ReembolsoServico({a,aoAtualizar}:{a:Agendamento;aoAtualizar:()=>void}){
- const [aberto,setAberto]=useState(false),[valor,setValor]=useState(''),[motivo,setMotivo]=useState('');
- const cents=Math.round(Number(valor.replace(',','.'))*100);
- const envio=useEnvio(commandId=>api('POST','/api/agenda/'+a.id+'/reembolso',{commandId,valorCentavos:cents,motivo}));
- return <><button className="link" onClick={()=>setAberto(true)}>Reembolsar serviço</button><Dialogo titulo="Reembolso do serviço" aberto={aberto} aoFechar={()=>setAberto(false)}><p>Saldo reembolsável: {formatarCentavos(a.precoCentavos-(a.reembolsadoCentavos??0))}. O atendimento permanece entregue; o trabalho e os insumos não são desfeitos.</p><form onSubmit={async e=>{e.preventDefault();if(window.confirm('Confirma o valor devolvido ao tutor?')&&await envio.enviar()){setAberto(false);aoAtualizar();}}}><Campo rotulo="Valor devolvido (R$)"><input required inputMode="decimal" value={valor} onChange={e=>setValor(e.target.value)}/></Campo><Campo rotulo="Motivo"><input required value={motivo} onChange={e=>setMotivo(e.target.value)}/></Campo><button className="primario" disabled={envio.enviando||!(cents>0)||cents>a.precoCentavos-(a.reembolsadoCentavos??0)||motivo.trim().length<3}>Confirmar reembolso</button><Erro erro={envio.erro}/></form></Dialogo></>;
+ const [aberto,setAberto]=useState(false),[valor,setValor]=useState(''),[motivo,setMotivo]=useState(''),[valores,setValores]=useState(valoresVazios);
+ const cents=/^\d+([.,]\d{1,2})?$/.test(valor.trim())?Math.round(Number(valor.replace(',','.'))*100):NaN;
+ const fiado=a.acerto==='conta_tutor',abatimento=fiado?Math.min(a.saldoFiado??0,Math.max(0,cents)):0,reembolso=cents-abatimento;
+ const envio=useEnvio(commandId=>api('POST','/api/agenda/'+a.id+'/reembolso',{commandId,valorCentavos:cents,motivo,...(fiado?{pagamentos:reembolso>0?pagamentosReembolso(valores):[]}: {})}));
+ return <><button className="link" onClick={()=>setAberto(true)}>Reembolsar serviço</button><Dialogo titulo="Reembolso do serviço" aberto={aberto} aoFechar={()=>setAberto(false)}><p>Limite de regularização: {formatarCentavos(a.precoCentavos-(a.reembolsadoCentavos??0))}. O atendimento permanece entregue; o trabalho e os insumos não são desfeitos.</p>{fiado&&<p>Fiado em aberto: {formatarCentavos(a.saldoFiado??0)}. A dívida é abatida primeiro.</p>}<form onSubmit={async e=>{e.preventDefault();if(window.confirm('Confirma o abatimento e/ou valor efetivamente devolvido ao tutor?')&&await envio.enviar()){setAberto(false);setValor('');setMotivo('');setValores(valoresVazios());aoAtualizar();}}}><Campo rotulo="Valor da regularização (R$)"><input required inputMode="decimal" value={valor} onChange={e=>setValor(e.target.value)}/></Campo>{fiado&&<><p>Abatimento: {Number.isFinite(abatimento)?formatarCentavos(abatimento):'—'} · Reembolso: {Number.isFinite(reembolso)?formatarCentavos(reembolso):'—'}</p><ReembolsoValores total={reembolso} valores={valores} alterar={setValores}/></>}<Campo rotulo="Motivo"><input required value={motivo} onChange={e=>setMotivo(e.target.value)}/></Campo><button className="primario" disabled={envio.enviando||!(cents>0)||cents>a.precoCentavos-(a.reembolsadoCentavos??0)||motivo.trim().length<3||(fiado&&reembolso>0&&somaReembolso(valores)!==reembolso)}>Confirmar reembolso</button><Erro erro={envio.erro}/></form></Dialogo></>;
 }

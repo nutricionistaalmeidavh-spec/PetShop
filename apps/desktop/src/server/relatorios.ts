@@ -15,7 +15,7 @@ export function rotasRelatorios(app:FastifyInstance,db:Db){
  app.get('/api/relatorios/:tipo.pdf',async(req,rep)=>{
   const {tipo}=validar(z.object({tipo:z.enum(['financeiro','agenda','estoque','comissoes','vendas'])}),req.params);
   const u=exigir(db,req,tipo==='agenda'?'agenda.ler':'gestao.ler');
-  const d=validar(z.object({de:date,ate:date,profissionalId:z.coerce.number().int().positive().optional()}),req.query);
+  const d=validar(z.object({de:date,ate:date,profissionalId:z.coerce.number().int().positive().optional(),semProfissional:z.literal('1').optional()}),req.query);
   const de=new Date(d.de).toISOString(),ate=new Date(d.ate).toISOString();
   if(de>=ate||Date.parse(ate)-Date.parse(de)>367*86400000)throw new ErroHttp(400,'Informe um período de até 367 dias.');
   let titulo='',colunas:{titulo:string;largura:number}[]=[],registros:unknown[][]=[],notas:string[]=[];
@@ -28,7 +28,7 @@ export function rotasRelatorios(app:FastifyInstance,db:Db){
    registros=rs.map(r=>[dataHora(r.em),String(r.tipo)+(r.descricao?' - '+r.descricao:''),r.forma,money(r.valor)]);
   }else if(tipo==='agenda'){
    titulo='Agenda de atendimentos';colunas=[col('Horário',100),col('Pet / tutor',125),col('Serviços / profissional',172),col('Status',114)];
-   const rs=rows(`SELECT a.inicio,a.fim,a.status,p.nome AS pet,t.nome AS tutor,u.nome AS profissional,COALESCE((SELECT GROUP_CONCAT(s2.nome,' + ') FROM agendamento_servico asi JOIN servico s2 ON s2.id=asi.servico_id WHERE asi.agendamento_id=a.id),s.nome) AS servico FROM agendamento a JOIN pet p ON p.id=a.pet_id JOIN tutor t ON t.id=p.tutor_id JOIN servico s ON s.id=a.servico_id LEFT JOIN usuario u ON u.id=a.profissional_id WHERE a.inicio<? AND a.fim>? AND (?!='banhista' OR a.profissional_id=?) AND (? IS NULL OR a.profissional_id=?) ORDER BY a.inicio,a.id`,ate,de,u.perfil,u.id,d.profissionalId??null,d.profissionalId??null);
+   const rs=rows(`SELECT a.inicio,a.fim,a.status,p.nome AS pet,t.nome AS tutor,u.nome AS profissional,COALESCE((SELECT GROUP_CONCAT(s2.nome,' + ') FROM agendamento_servico asi JOIN servico s2 ON s2.id=asi.servico_id WHERE asi.agendamento_id=a.id),s.nome) AS servico FROM agendamento a JOIN pet p ON p.id=a.pet_id JOIN tutor t ON t.id=p.tutor_id JOIN servico s ON s.id=a.servico_id LEFT JOIN usuario u ON u.id=a.profissional_id WHERE a.inicio<? AND a.fim>? AND (?!='banhista' OR a.profissional_id=?) AND (? IS NULL OR a.profissional_id=?) AND (?=0 OR a.profissional_id IS NULL) ORDER BY a.inicio,a.id`,ate,de,u.perfil,u.id,d.profissionalId??null,d.profissionalId??null,d.semProfissional?1:0);
    notas=[rs.length+' atendimento(s) no intervalo.'];registros=rs.map(r=>[dataHora(r.inicio)+' - '+dataHora(r.fim),r.pet+' / '+r.tutor,r.servico+' / '+(r.profissional??'Sem atribuição'),ROTULO_STATUS[r.status as StatusAgendamento]??r.status]);
   }else if(tipo==='estoque'){
    titulo='Estoque por lote e validade';colunas=[col('Produto',155),col('Lote',92),col('Validade',90),col('Saldo',84),col('Situação',90)];

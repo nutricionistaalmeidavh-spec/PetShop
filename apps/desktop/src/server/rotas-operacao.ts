@@ -51,7 +51,7 @@ export function rotasOperacao(app:FastifyInstance,db:Db){
   exigir(db,req,'agenda.escrever');const {petId}=validar(z.object({petId:z.coerce.number().int().positive()}),req.query);
   return db.prepare(`SELECT p.id,p.servico_id AS servicoId,s.nome AS servico,p.preco_centavos AS precoCentavos,p.forma,p.expira_em AS expiraEm,
   CASE WHEN p.expira_em<=? THEN 0 ELSE COALESCE(SUM(m.quantidade),0)-COALESCE((SELECT SUM(r.quantidade) FROM pacote_reembolso r WHERE r.pacote_id=p.id),0) END AS saldo,COALESCE(SUM(m.quantidade),0)-COALESCE((SELECT SUM(r.quantidade) FROM pacote_reembolso r WHERE r.pacote_id=p.id),0) AS saldoHistorico,
-  COALESCE((SELECT SUM(r.valor) FROM pacote_reembolso r WHERE r.pacote_id=p.id),0) AS reembolsadoCentavos,(SELECT SUM(quantidade) FROM pacote_movimento WHERE pacote_id=p.id AND tipo='credito') AS quantidadeOriginal
+  COALESCE((SELECT SUM(r.valor) FROM pacote_reembolso r WHERE r.pacote_id=p.id),0) AS reembolsadoCentavos,COALESCE((SELECT SUM(r.quantidade) FROM pacote_reembolso r WHERE r.pacote_id=p.id),0) AS quantidadeReembolsada,(SELECT SUM(quantidade) FROM pacote_movimento WHERE pacote_id=p.id AND tipo='credito') AS quantidadeOriginal
   FROM pacote p JOIN servico s ON s.id=p.servico_id LEFT JOIN pacote_movimento m ON m.pacote_id=p.id WHERE p.pet_id=? GROUP BY p.id ORDER BY p.criado_em DESC`).all(agora(),petId);
  });
  app.post('/api/pacotes',async req=>{

@@ -26,7 +26,8 @@ Este documento consolida o roadmap após o merge P0–P3 do PR #2 (385e8c0). Mar
 - [x] PWA LAN HTTPS com QR/PIN, convite de uso único, login individual e revogação.
 - [x] Modelos WhatsApp para pet pronto, lembrete e retorno (envio confirmado pelo operador).
 - [x] Escala semanal opcional com turnos, validação de novos horários e indicador de ocupação pela escala atual.
-- [ ] Grade semanal/mensal completa e exceções de calendário; calendário por dia e filtros disponíveis.
+- [x] Grade semanal por horários, eventos simultâneos em faixas, mês civil com semanas completas, navegação e criação por horário/dia; filtros e detalhes reutilizam os fluxos existentes.
+- [ ] Exceções de calendário (feriados, bloqueios pontuais).
 - [x] Fila local de estados operacionais vinculada à instalação e ao operador, com teste E2E de reconexão.
 - [ ] Homologação em rede física instável e cenários ampliados de conflito; fila limitada à sessão aberta, financeiro exige conexão.
 - [ ] Homologar PWA e pareamento em Android/iOS reais com certificado confiável.
@@ -41,10 +42,11 @@ Este documento consolida o roadmap após o merge P0–P3 do PR #2 (385e8c0). Mar
 - [x] CSV e XLSX com modelos, prévia, erros por linha, rejeição de duplicatas e importação transacional.
 - [x] Leitura serial opcional de saída textual kg/g, escolha de porta e confirmação do peso.
 - [ ] Homologar modelos físicos e protocolos específicos; digitação manual permanece disponível.
-- [ ] Completar regularização de reembolso de fiado/pacotes e conciliação de adquirentes conforme escopo de pagamento.
+- [x] Regularização de fiado de vendas/serviços: abatimento antes de reembolso, alocação por pagamento original e reversão de fidelidade. Cancelamento proporcional de sessões de pacote não utilizadas.
+- [ ] Conciliação de adquirentes e reembolsos automáticos via integrações opcionais.
 - [ ] Homologar impressão 58/80 mm, comprovantes e etiquetas em periféricos reais (impressão pelo sistema já implementada); avaliar driver térmico dedicado.
 - [x] Impressão da ordem de serviço e dos indicadores, com opção de salvar PDF pelo diálogo.
-- [ ] Geração de relatórios PDF dedicados além da impressão.
+- [x] PDFs A4 dedicados com paginação e download direto (agenda, financeiro, estoque atual, comissões, vendas e OS). Anexos da OS permanecem armazenados no sistema.
 
 ## P3 — Gestão avançada e qualidade
 
