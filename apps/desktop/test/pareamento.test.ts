@@ -51,3 +51,16 @@ it('QR versão 5-L corresponde a vetor independente',()=>{
  const bits=matrizQr('https://192.168.1.10:4781/#parear=0123456789abcdef0123456789abcdef').flat().map(v=>v?'1':'0').join('');
  expect(createHash('sha256').update(bits).digest('hex')).toBe('233d51dc4062d157cd98f0f884c72eaae85c286666473cceda4d604b5bf30bb4');
 });
+
+it('aplicativo local não aceita host externo e preserva operação se LAN estiver inválida',async()=>{
+ expect((await local.inject({method:'GET',url:'/api/estado',headers:{host:'externo.example'}})).statusCode).toBe(403);
+ const {iniciarServidor}=await import('../src/server/main.ts');
+ const antigo=process.env.PETSHOP_LAN_IP;
+ process.env.PETSHOP_LAN_IP='203.0.113.1';
+ const extra=mkdtempSync(join(tmpdir(),'petshop-offline-'));
+ try{
+  const servidor=await iniciarServidor({dataDir:extra,port:0});
+  try{expect(servidor.lanUrl).toBeUndefined();expect((await servidor.app.inject({method:'GET',url:'/api/estado'})).statusCode).toBe(200);}
+  finally{await servidor.app.close();}
+ }finally{if(antigo===undefined)delete process.env.PETSHOP_LAN_IP;else process.env.PETSHOP_LAN_IP=antigo;rmSync(extra,{recursive:true,force:true});}
+});

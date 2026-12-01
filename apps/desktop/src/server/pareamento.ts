@@ -12,9 +12,9 @@ export function dispositivoDaRequisicao(db:Db,req:FastifyRequest):number|null{
  const row=db.prepare('SELECT id FROM dispositivo WHERE token_hash=? AND revogado_em IS NULL').get(hashToken(token)) as {id:number}|undefined;
  return row?.id??null;
 }
-export function rotasPareamento(app:FastifyInstance,db:Db,modoLan:boolean,lanUrl?:string){
+export function rotasPareamento(app:FastifyInstance,db:Db,modoLan:boolean,lanUrl?:string,lanErro?:string){
  const admin=(req:FastifyRequest)=>{if(modoLan)throw new ErroHttp(403,'Gerencie os aparelhos no computador principal.');return exigir(db,req,'usuarios.gerenciar');};
- app.get('/api/dispositivos/config',async req=>{admin(req);return {habilitado:!!lanUrl,url:lanUrl??null};});
+ app.get('/api/dispositivos/config',async req=>{admin(req);return {habilitado:!!lanUrl,url:lanUrl??null,erro:lanErro??null};});
  app.get('/api/dispositivos',async req=>{admin(req);return db.prepare('SELECT id,nome,criado_em AS criadoEm,revogado_em AS revogadoEm FROM dispositivo ORDER BY id DESC').all();});
  app.post('/api/dispositivos/convite',async req=>{
   const u=admin(req);if(!lanUrl)throw new ErroHttp(409,'Ative HTTPS na rede local antes de parear.');

@@ -67,6 +67,7 @@ export function Sistema({modoLan=false}:{modoLan?:boolean}) {
       </div>}
 
       {!modoLan&&<Dispositivos/>}
+      <ModelosMensagens/>
       <Dialogo titulo="Novo usuário" aberto={novo} aoFechar={() => setNovo(false)}>
         <NovoUsuario
           aoSalvar={() => {
@@ -122,12 +123,12 @@ function NovoUsuario({ aoSalvar }: { aoSalvar: () => void }) {
 type Convite={url:string;pin:string;qr:string;expiraEm:string};
 type Dispositivo={id:number;nome:string;criadoEm:string;revogadoEm:string|null};
 function Dispositivos(){
- const [config,setConfig]=useState<{habilitado:boolean;url:string|null}|null>(null),[lista,setLista]=useState<Dispositivo[]>([]),[convite,setConvite]=useState<Convite|null>(null),[erro,setErro]=useState<unknown>(null);
+ const [config,setConfig]=useState<{habilitado:boolean;url:string|null;erro?:string|null}|null>(null),[lista,setLista]=useState<Dispositivo[]>([]),[convite,setConvite]=useState<Convite|null>(null),[erro,setErro]=useState<unknown>(null);
  const carregar=useCallback(()=>api<Dispositivo[]>('GET','/api/dispositivos').then(setLista,setErro),[]);
- useEffect(()=>{void api<{habilitado:boolean;url:string|null}>('GET','/api/dispositivos/config').then(setConfig,setErro);void carregar();const timer=setInterval(()=>void carregar(),10000);return ()=>clearInterval(timer);},[carregar]);
+ useEffect(()=>{void api<{habilitado:boolean;url:string|null;erro?:string|null}>('GET','/api/dispositivos/config').then(setConfig,setErro);void carregar();const timer=setInterval(()=>void carregar(),10000);return ()=>clearInterval(timer);},[carregar]);
  const gerar=useEnvio(()=>api<Convite>('POST','/api/dispositivos/convite'));
  const revogar=useEnvio((_cmd,id:number)=>api('POST','/api/dispositivos/'+id+'/revogar'));
- return <div className="cartao"><h2>Dispositivos da rede local</h2>{config?.habilitado?<><p>Rede HTTPS: {config.url}</p><button className="primario" disabled={gerar.enviando} onClick={async()=>{const r=await gerar.enviar();if(r)setConvite(r);}}>Gerar QR Code</button></>:<p>Rede local desativada. Configure o certificado HTTPS no computador principal conforme o manual.</p>}{convite&&<div className="cartao"><img alt="QR Code de pareamento" src={convite.qr} width={225} height={225}/><p>PIN: <strong>{convite.pin}</strong></p><p>Válido até {new Date(convite.expiraEm).toLocaleTimeString('pt-BR')}. Uso único.</p><p className="meta">Escaneie no celular conectado ao mesmo Wi-Fi.</p><button type="button" className="link" onClick={()=>setConvite(null)}>Ocultar convite</button></div>}<Erro erro={erro}/><Erro erro={gerar.erro}/><Erro erro={revogar.erro}/><ul className="lista-simples">{lista.map(d=><li key={d.id}>{d.nome} · {d.revogadoEm?'Revogado':'Autorizado'} {!d.revogadoEm&&<button className="link" disabled={revogar.enviando} onClick={async()=>{if(window.confirm('Revogar acesso de '+d.nome+'?')&&await revogar.enviar(d.id))void carregar();}}>Revogar</button>}</li>)}</ul></div>;
+ return <div className="cartao"><h2>Dispositivos da rede local</h2>{config?.habilitado?<><p>Rede HTTPS: {config.url}</p><button className="primario" disabled={gerar.enviando} onClick={async()=>{const r=await gerar.enviar();if(r)setConvite(r);}}>Gerar QR Code</button></>:<p>Rede local desativada. {config?.erro??'Configure o certificado HTTPS no computador principal conforme o manual.'}</p>}{convite&&<div className="cartao"><img alt="QR Code de pareamento" src={convite.qr} width={225} height={225}/><p>PIN: <strong>{convite.pin}</strong></p><p>Válido até {new Date(convite.expiraEm).toLocaleTimeString('pt-BR')}. Uso único.</p><p className="meta">Escaneie no celular conectado ao mesmo Wi-Fi.</p><button type="button" className="link" onClick={()=>setConvite(null)}>Ocultar convite</button></div>}<Erro erro={erro}/><Erro erro={gerar.erro}/><Erro erro={revogar.erro}/><ul className="lista-simples">{lista.map(d=><li key={d.id}>{d.nome} · {d.revogadoEm?'Revogado':'Autorizado'} {!d.revogadoEm&&<button className="link" disabled={revogar.enviando} onClick={async()=>{if(window.confirm('Revogar acesso de '+d.nome+'?')&&await revogar.enviar(d.id))void carregar();}}>Revogar</button>}</li>)}</ul></div>;
 }
 
 function RestaurarBackup({chave}:{chave:string|null}){
@@ -136,4 +137,16 @@ function RestaurarBackup({chave}:{chave:string|null}){
  useEffect(()=>{void carregar();},[carregar,chave]);
  const envio=useEnvio(()=>api('POST','/api/backup/restaurar',{nome,confirmacao}));
  return <div><h3>Restaurar backup</h3><p className="meta">A restauração substitui os dados atuais na próxima inicialização. Antes disso, uma cópia de segurança será criada e os dispositivos precisarão ser pareados novamente.</p>{dados?.pendente?<p className="alerta ok">Restauração programada: {dados.pendente}. Feche e reabra o aplicativo para aplicar.</p>:<form onSubmit={async e=>{e.preventDefault();if(await envio.enviar()){setConfirmacao('');void carregar();}}}><Campo rotulo="Backup"><select value={nome} onChange={e=>setNome(e.target.value)} required><option value="">Selecione a cópia</option>{dados?.itens.map(b=><option value={b.nome} key={b.nome}>{new Date(b.em).toLocaleString('pt-BR')} · {(b.bytes/1048576).toFixed(2)} MB</option>)}</select></Campo><Campo rotulo="Digite RESTAURAR para confirmar"><input value={confirmacao} onChange={e=>setConfirmacao(e.target.value)}/></Campo><button className="perigo" disabled={!nome||confirmacao!=='RESTAURAR'||envio.enviando}>Programar restauração</button></form>}<Erro erro={erro}/><Erro erro={envio.erro}/></div>;
+}
+
+function ModelosMensagens(){
+ const [itens,setItens]=useState<{tipo:string;texto:string}[]>([]),[erro,setErro]=useState<unknown>(null);
+ const carregar=useCallback(()=>api<{tipo:string;texto:string}[]>('GET','/api/mensagens/modelos').then(setItens,setErro),[]);
+ useEffect(()=>{void carregar();},[carregar]);
+ return <section className="cartao"><h2>Modelos de WhatsApp</h2><p>Use { '{tutor}, {pet}, {horario}' }. A mensagem abre no WhatsApp e o operador confirma o envio. Nenhuma API paga.</p><Erro erro={erro}/>{itens.map(m=><ModeloMensagem key={m.tipo} item={m}/>)}</section>;
+}
+function ModeloMensagem({item}:{item:{tipo:string;texto:string}}){
+ const [texto,setTexto]=useState(item.texto),[salvo,setSalvo]=useState(false);
+ const envio=useEnvio(commandId=>api('POST','/api/mensagens/modelos',{commandId,tipo:item.tipo,texto}));
+ return <form onSubmit={async e=>{e.preventDefault();if(await envio.enviar())setSalvo(true);}}><Campo rotulo={item.tipo==='pronto'?'Pet pronto':item.tipo==='lembrete'?'Lembrete de agendamento':'Convite de retorno'}><textarea required maxLength={1000} value={texto} onChange={e=>{setTexto(e.target.value);setSalvo(false);}}/></Campo><button className="secundario" disabled={envio.enviando}>Salvar modelo</button>{salvo&&<span role="status"> Salvo.</span>}<Erro erro={envio.erro}/></form>;
 }

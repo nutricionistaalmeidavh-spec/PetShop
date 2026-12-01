@@ -22,7 +22,9 @@ export function rotasAcesso(app: FastifyInstance, db: Db, modoLan=false) {
   app.get('/api/estado', async (req) => {
     const usuario = usuarioDaRequisicao(db, req);
     const loja = db.prepare('SELECT nome FROM loja WHERE id = 1').get() as { nome: string } | undefined;
+    const identidade=usuario?db.prepare('SELECT e.id AS empresaId,u.id AS unidadeId FROM identidade_empresa e JOIN unidade u ON u.empresa_id=e.id LIMIT 1').get():null;
     return {
+      identidade,
       precisaSetup: precisaSetup(),
       modoLan,
       loja: loja?.nome ?? null,

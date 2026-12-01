@@ -26,6 +26,7 @@ export function App() {
   const carregar = useCallback(() => api<Estado>('GET', '/api/estado').then(v=>{setErro(null);setEstado(v);}, setErro), []);
   useEffect(() => {
     void carregar();
+    if(location.protocol==='https:'){const timer=setInterval(()=>void carregar(),15000);return ()=>clearInterval(timer);}
   }, [carregar]);
 
   if(erro instanceof ErroApi && erro.status===403 && location.protocol==='https:')return <Parear aoConcluir={carregar}/>;

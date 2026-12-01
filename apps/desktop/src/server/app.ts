@@ -11,6 +11,7 @@ import { rotasAcesso } from './rotas-acesso.ts';
 import { rotasCadastros } from './rotas-cadastros.ts';
 import { rotasAgenda } from './rotas-agenda.ts';
 import { rotasOperacao } from './rotas-operacao.ts';
+import { rotasMensagens } from './rotas-mensagens.ts';
 import { dispositivoDaRequisicao, rotasPareamento } from './pareamento.ts';
 
 export interface OpcoesApp {
@@ -22,10 +23,11 @@ export interface OpcoesApp {
   logger?: boolean;
   modoLan?: boolean;
   lanUrl?: string;
+  lanErro?:string;
   tls?: {key:Buffer;cert:Buffer};
 }
 
-export async function criarApp({ db, dataDir, rendererDir, logger = false, modoLan=false,lanUrl,tls }: OpcoesApp): Promise<FastifyInstance> {
+export async function criarApp({ db, dataDir, rendererDir, logger = false, modoLan=false,lanUrl,lanErro,tls }: OpcoesApp): Promise<FastifyInstance> {
   const app = Fastify({ logger, bodyLimit: 1024 * 1024, ...(tls?{https:{...tls,minVersion:'TLSv1.2' as const}}:{}) }) as unknown as FastifyInstance;
   await app.register(cookie);
 
@@ -41,6 +43,7 @@ export async function criarApp({ db, dataDir, rendererDir, logger = false, modoL
 
   app.addHook('onRequest',async(req,rep)=>{
     const path=req.url.split('?')[0]!;
+    if(!modoLan && !/^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(req.host))throw new ErroHttp(403,'Host não autorizado.');
     if(path.startsWith('/api/')){
       rep.header('Cache-Control','no-store');
       if(modoLan && path!=='/api/parear'){
@@ -49,11 +52,12 @@ export async function criarApp({ db, dataDir, rendererDir, logger = false, modoL
       }
     }
   });
-  rotasPareamento(app,db,modoLan,lanUrl);
+  rotasPareamento(app,db,modoLan,lanUrl,lanErro);
   rotasAcesso(app, db,modoLan);
   rotasCadastros(app, db);
   rotasAgenda(app, db);
   rotasOperacao(app,db);
+  rotasMensagens(app,db);
 
   app.get('/api/backup/lista',async req=>{exigir(db,req,'backup.executar');return {itens:listarBackups(dataDir),pendente:restauracaoPendente(dataDir)};});
   app.post('/api/backup/restaurar',async req=>{

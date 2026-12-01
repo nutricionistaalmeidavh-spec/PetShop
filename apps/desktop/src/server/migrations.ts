@@ -221,5 +221,12 @@ CREATE TABLE atendimento_acerto (
 );
 INSERT INTO atendimento_acerto SELECT * FROM atendimento_acerto_v1;
 DROP TABLE atendimento_acerto_v1;
+`},
+  {id:7,nome:'mensagens_e_identidade',sql:`
+CREATE TABLE mensagem_modelo(tipo TEXT PRIMARY KEY CHECK(tipo IN ('pronto','lembrete','retorno')),texto TEXT NOT NULL);
+INSERT INTO mensagem_modelo VALUES
+ ('pronto','Olá, {tutor}! O {pet} já está pronto e cheiroso esperando por você.'),
+ ('lembrete','Olá, {tutor}! Lembramos do atendimento de {pet} em {horario}.'),
+ ('retorno','Olá, {tutor}! Que tal agendar o próximo atendimento de {pet}?');
 `}
 ];

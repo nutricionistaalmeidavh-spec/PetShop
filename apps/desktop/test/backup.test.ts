@@ -19,3 +19,13 @@ it('restaura a cópia da mesma empresa, preserva segurança anterior e recusa ca
  const restaurado=abrirBanco(arquivo);
  try{expect(restaurado.prepare('SELECT nome FROM loja').get()).toEqual({nome:'Antes'});expect(listarBackups(dir)).toHaveLength(2);expect(restauracaoPendente(dir)).toBeNull();}finally{restaurado.close();}
 });
+
+it('impede restaurar backup de empresa diferente',()=>{
+ dir=mkdtempSync(join(tmpdir(),'petshop-tenant-'));
+ const db=abrirBanco(join(dir,'petshop.sqlite')),outro=abrirBanco(join(dir,'outro.sqlite'));
+ try{
+  const nome=basename(criarBackup(outro,dir));
+  expect(()=>agendarRestauracao(db,dir,nome)).toThrow('outra empresa');
+  expect(restauracaoPendente(dir)).toBeNull();
+ }finally{db.close();outro.close();}
+});

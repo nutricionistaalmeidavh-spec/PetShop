@@ -52,6 +52,8 @@ export function Agenda({ podeAgendar }: { podeAgendar: boolean }) {
   const [periodo,setPeriodo]=useState(1);
   const [filtro,setFiltro]=useState('');
   const [painel,setPainel]=useState(false);
+  const [modelos,setModelos]=useState<Record<string,string>>({});
+  useEffect(()=>{void api<{tipo:string;texto:string}[]>('GET','/api/mensagens/modelos').then(rows=>setModelos(Object.fromEntries(rows.map(r=>[r.tipo,r.texto])))).catch(()=>{});},[]);
   const [itens, setItens] = useState<Agendamento[] | null>(null);
   const [erro, setErro] = useState<unknown>(null);
   const [novo, setNovo] = useState(false);
@@ -123,6 +125,7 @@ export function Agenda({ podeAgendar }: { podeAgendar: boolean }) {
             key={a.id}
             a={a}
             podeAgendar={podeAgendar}
+            modelos={modelos}
             aoAtualizar={(n) => setItens((l) => l?.map((x) => (x.id === n.id ? n : x)) ?? null)}
             aoConflito={carregar}
             aoCancelar={() => setCancelando(a)}
@@ -158,6 +161,7 @@ export function Agenda({ podeAgendar }: { podeAgendar: boolean }) {
 function CartaoAgendamento(props: {
   a: Agendamento;
   podeAgendar:boolean;
+  modelos:Record<string,string>;
   aoAtualizar: (a: Agendamento) => void;
   aoConflito: () => void;
   aoCancelar: () => void;
@@ -179,7 +183,12 @@ function CartaoAgendamento(props: {
     else props.aoConflito();
   }
 
-  const msg = encodeURIComponent(`Olá, ${a.tutor.split(' ')[0]}! O ${a.pet} já está pronto e cheiroso esperando por você.`);
+  const tipoMsg=a.status==='pronto'?'pronto':['agendado','confirmado'].includes(a.status)?'lembrete':a.status==='entregue'?'retorno':null;
+  const padrao=tipoMsg==='pronto'?'Olá, {tutor}! O {pet} já está pronto e cheiroso esperando por você.':tipoMsg==='lembrete'?'Olá, {tutor}! Lembramos do atendimento de {pet} em {horario}.':'Olá, {tutor}! Que tal agendar o próximo atendimento de {pet}?';
+  const vars:Record<string,string>={tutor:a.tutor.split(' ')[0]??a.tutor,pet:a.pet,horario:new Date(a.inicio).toLocaleString('pt-BR')};
+  const msg=encodeURIComponent((props.modelos[tipoMsg??'']??padrao).replace(/\{(tutor|pet|horario)\}/g,(_,k:string)=>vars[k]??''));
+  const numero=a.telefone.replace(/\D/g,'');
+  const whatsapp=/^\d{10,11}$/.test(numero)?'55'+numero:/^55\d{10,11}$/.test(numero)?numero:null;
   const avanco = a.proximos.filter((s) => s !== 'cancelado' && s !== 'faltou' && (s!=='entregue'||props.podeAgendar));
   const secundarios = a.proximos.filter((s) => s === 'cancelado' || s === 'faltou');
 
@@ -212,9 +221,9 @@ function CartaoAgendamento(props: {
               {ROTULO_ACAO[s]}
             </button>
           ))}
-          {a.status === 'pronto' && a.aceitaWhatsapp && (
-            <a className="botao whatsapp" href={`https://wa.me/55${a.telefone}?text=${msg}`} target="_blank" rel="noreferrer">
-              <MessageCircle size={16} /> Avisar tutor
+          {tipoMsg && a.aceitaWhatsapp && whatsapp && (
+            <a className="botao whatsapp" href={`https://wa.me/${whatsapp}?text=${msg}`} target="_blank" rel="noreferrer">
+              <MessageCircle size={16} /> {tipoMsg==='pronto'?'Avisar tutor':tipoMsg==='lembrete'?'Enviar lembrete':'Convidar para retorno'}
             </a>
           )}
           {secundarios.map((s) => (
