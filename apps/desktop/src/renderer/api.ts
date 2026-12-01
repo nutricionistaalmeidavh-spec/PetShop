@@ -32,5 +32,5 @@ export function mensagemDeErro(e: unknown): string {
     const extra = e.detalhes?.map((d) => d.mensagem).join(' ');
     return extra ? `${e.message} ${extra}` : e.message;
   }
-  return 'Erro inesperado.';
+  return e instanceof Error ? e.message : 'Erro inesperado.';
 }

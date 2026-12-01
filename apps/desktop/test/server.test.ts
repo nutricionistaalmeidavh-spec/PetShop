@@ -331,3 +331,10 @@ it('pré-visualiza CSV, rejeita erros por linha e importa atomicamente sem dupli
  expect((await req('GET','/api/erp/produtos')).json[0].nome).toBe('Ração; Premium');
  expect((await req('POST','/api/gestao/importar',{...payload,commandId:cmd()})).status).toBe(409);
 });
+
+it('permite estoque mínimo zero, inclusive no cadastro inicial do PDV',async()=>{
+ await configurar();
+ const r=await req('POST','/api/erp/produtos',{commandId:cmd(),nome:'Ração sem mínimo',unidade:'kg',precoCentavos:2400,minimo:0});
+ expect(r.status).toBe(200);
+ expect((await req('GET','/api/erp/produtos')).json[0].minimo).toBe(0);
+});

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
-import { mensagemDeErro } from './api.ts';
+import { ErroApi, mensagemDeErro } from './api.ts';
 
 export function Campo(props: { rotulo: string; children: ReactNode; dica?: string }) {
   return (
@@ -61,8 +61,10 @@ export function useEnvio<T, A extends unknown[] = []>(fn: (commandId: string, ..
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<unknown>(null);
   const comando = useRef(crypto.randomUUID());
+  const ocupado=useRef(false);
   async function enviar(...args: A): Promise<T | undefined> {
-    if (enviando) return;
+    if (ocupado.current) return;
+    ocupado.current=true;
     setEnviando(true);
     setErro(null);
     try {
@@ -71,7 +73,10 @@ export function useEnvio<T, A extends unknown[] = []>(fn: (commandId: string, ..
       return r;
     } catch (e) {
       setErro(e);
+      // Rejeições definitivas não foram gravadas; uma nova tentativa pode corrigir campos.
+      if(e instanceof ErroApi && e.status>=400 && e.status<500)comando.current=crypto.randomUUID();
     } finally {
+      ocupado.current=false;
       setEnviando(false);
     }
   }

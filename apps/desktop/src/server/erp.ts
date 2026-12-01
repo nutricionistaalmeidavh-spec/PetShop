@@ -49,7 +49,7 @@ export function consumirEstoque(db:Db,produtoId:string,quantidade:number,tipo:st
 }
 const entrada=z.object({produtoId:id,quantidade:qtd,custoCentavos:dinheiro,lote:texto,validade:data.nullable().optional()});
 function receber(db:Db,d:z.infer<typeof entrada>,compraId:string|null,autor:number){produto(db,d.produtoId);const lote=uuid();db.prepare('INSERT INTO lote VALUES(?,?,?,?,?,?,?,?)').run(lote,d.produtoId,compraId,d.lote,d.validade??null,d.quantidade,d.custoCentavos,agora());estoqueMov(db,lote,d.quantidade,'entrada',compraId??lote,autor);return lote;}
-export const dadosProduto=z.object({commandId,nome:texto,codigo:z.string().trim().max(80).optional(),unidade:z.enum(['un','kg']),precoCentavos:dinheiro,minimo:qtd.min(0),categoria:z.string().trim().max(100).default(''),marca:z.string().trim().max(100).default('')});
+export const dadosProduto=z.object({commandId,nome:texto,codigo:z.string().trim().max(80).optional(),unidade:z.enum(['un','kg']),precoCentavos:dinheiro,minimo:z.number().int().min(0).max(10000000),categoria:z.string().trim().max(100).default(''),marca:z.string().trim().max(100).default('')});
 const vendaSchema=z.object({commandId,tutorId:z.number().int().positive().optional(),agendamentoId:z.number().int().positive().optional(),itens:z.array(z.object({produtoId:id,quantidade:qtd})).max(100),pagamentos:z.array(z.object({forma:z.enum(['dinheiro','pix','cartao','fiado']),valorCentavos:positivo})).min(1).max(10)});
 export function rotasErp(app:FastifyInstance,db:Db){
  const write=<S extends z.ZodTypeAny>(req:FastifyRequest,s:S,rota:string,fn:(d:z.infer<S>,u:number)=>unknown,admin=false)=>{
