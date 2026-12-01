@@ -40,7 +40,7 @@ export function rotasEscala(app:FastifyInstance,db:Db){
    if(rows.some((h,i)=>h.inicio>=h.fim||(i>0&&rows[i-1]!.dia===h.dia&&rows[i-1]!.fim>h.inicio)))throw new ErroHttp(400,'Horários sobrepostos ou inválidos.');
    if(!d.configurada&&rows.length)throw new ErroHttp(400,'Remova horários para desativar a escala.');
    db.prepare('DELETE FROM profissional_horario WHERE profissional_id=?').run(d.profissionalId);db.prepare('DELETE FROM profissional_escala WHERE profissional_id=?').run(d.profissionalId);
-   if(d.configurada){db.prepare('INSERT INTO profissional_escala VALUES(?)').run(d.profissionalId);for(const h of rows)db.prepare('INSERT INTO profissional_horario VALUES(?,?,?,?)').run(d.profissionalId,h.dia,h.inicio,h.fim);}
+   if(d.configurada){db.prepare('INSERT INTO profissional_escala(profissional_id) VALUES(?)').run(d.profissionalId);for(const h of rows)db.prepare('INSERT INTO profissional_horario(profissional_id,dia,inicio,fim) VALUES(?,?,?,?)').run(d.profissionalId,h.dia,h.inicio,h.fim);}
    auditar(db,u.id,'configurar_escala','usuario',d.profissionalId,{configurada:d.configurada});return {ok:true};
   },{autor:u.id,dados:d});
  });

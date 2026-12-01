@@ -180,7 +180,7 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
         const at=db.prepare('SELECT id FROM atendimento WHERE agendamento_id=?').get(id) as {id:string}|undefined;
         if(!at) throw new ErroHttp(409,'Atendimento não iniciado.');
         if(d.acerto==='pacote')consumirPacote(db,d.pacoteId,id,at.id,u.id);
-        db.prepare('INSERT INTO atendimento_acerto VALUES (?,?,?,?,?)').run(at.id,d.acerto,d.acerto==='pacote'?0:atual.preco_centavos,u.id,agora());
+        db.prepare('INSERT INTO atendimento_acerto(atendimento_id,tipo,valor_centavos,usuario_id,em) VALUES (?,?,?,?,?)').run(at.id,d.acerto,d.acerto==='pacote'?0:atual.preco_centavos,u.id,agora());
         registrarAcerto(db,u.id,at.id,id,d.acerto,atual.preco_centavos);
         db.prepare('UPDATE atendimento SET check_out=?,revision=revision+1 WHERE id=?').run(agora(),at.id);
       }

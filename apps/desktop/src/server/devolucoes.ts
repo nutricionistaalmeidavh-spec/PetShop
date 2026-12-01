@@ -27,13 +27,13 @@ export function pontosEstorno(db:Db,origem:string,novoTotal:number,valorOriginal
  if(!row)return;
  const ja=(db.prepare("SELECT COALESCE(SUM(-pontos),0) AS n FROM fidelidade_mov WHERE origem LIKE ?").get('reembolso:'+origem+':%') as {n:number}).n;
  const retirar=Math.max(0,row.pontos-Math.floor(Math.max(0,valorOriginal-novoTotal)/100)-ja);
- if(retirar)db.prepare('INSERT INTO fidelidade_mov VALUES(?,?,?,?,?,?,?)').run(randomUUID(),row.tutor_id,'reembolso:'+origem+':'+novoId,-retirar,'Reembolso',agora(),u);
+ if(retirar)db.prepare('INSERT INTO fidelidade_mov(id,tutor_id,origem,pontos,motivo,em,usuario_id) VALUES(?,?,?,?,?,?,?)').run(randomUUID(),row.tutor_id,'reembolso:'+origem+':'+novoId,-retirar,'Reembolso',agora(),u);
 }
 function voltarLotes(db:Db,vendaId:string,produtoId:string,quantidade:number,devolucaoId:string,u:number,motivo:string){
  const lotes=db.prepare(`SELECT m.id,m.lote_id,-m.quantidade AS vendido,COALESCE(m.custo_centavos,0) AS custo,COALESCE((SELECT SUM(d.quantidade) FROM devolucao_lote d WHERE d.movimento_id=m.id),0) AS devolvido,COALESCE((SELECT SUM(d.custo_centavos) FROM devolucao_lote d WHERE d.movimento_id=m.id),0) AS custoDevolvido FROM estoque_mov m JOIN lote l ON l.id=m.lote_id WHERE m.origem=? AND m.tipo='venda' AND l.produto_id=? ORDER BY m.em DESC,m.id DESC`).all(vendaId,produtoId) as {id:string;lote_id:string;vendido:number;custo:number;devolvido:number;custoDevolvido:number}[];
  if(lotes.reduce((a,l)=>a+l.vendido-l.devolvido,0)<quantidade)throw new ErroHttp(409,'Quantidade já devolvida ou lote não localizado.');
  let falta=quantidade,custoTotal=0;
- for(const l of lotes){const n=Math.min(falta,l.vendido-l.devolvido);if(!n)continue;const custo=Math.round(l.custo*(l.devolvido+n)/l.vendido)-l.custoDevolvido;db.prepare('INSERT INTO devolucao_lote VALUES(?,?,?,?,?)').run(randomUUID(),devolucaoId,l.id,n,custo);
+ for(const l of lotes){const n=Math.min(falta,l.vendido-l.devolvido);if(!n)continue;const custo=Math.round(l.custo*(l.devolvido+n)/l.vendido)-l.custoDevolvido;db.prepare('INSERT INTO devolucao_lote(id,devolucao_id,movimento_id,quantidade,custo_centavos) VALUES(?,?,?,?,?)').run(randomUUID(),devolucaoId,l.id,n,custo);
  db.prepare('INSERT INTO estoque_mov(id,lote_id,quantidade,tipo,origem,motivo,usuario_id,em,custo_centavos) VALUES(?,?,?,?,?,?,?,?,?)').run(randomUUID(),l.lote_id,n,'estorno','devolucao:'+devolucaoId,motivo,u,agora(),-custo);falta-=n;custoTotal+=custo;if(!falta)break;}
  return custoTotal;
 }
@@ -51,14 +51,14 @@ function regularizarFiado(db:Db,conta:ContaFiado,origem:string,origemPontos:stri
  if(pgs.reduce((n,p)=>n+p.valorCentavos,0)!==reembolso)throw new ErroHttp(400,'Abatimento obrigatório de '+abatimento+' centavos; informe somente '+reembolso+' centavos de reembolso efetivo.');
  const movs=db.prepare(`SELECT m.id,m.forma,m.valor,m.conta_id,COALESCE((SELECT SUM(d.valor) FROM devolucao_pagamento d WHERE d.movimento_id=m.id),0) AS devolvido FROM financeiro_mov m WHERE m.valor>0 AND ((m.origem=? AND m.tipo IN ('venda','servico')) OR (m.conta_id=? AND m.tipo='baixa')) ORDER BY m.conta_id IS NOT NULL,m.em,m.id`).all(origem,conta.id) as {id:string;forma:Forma;valor:number;conta_id:string|null;devolvido:number}[];
  const diretos=movs.filter(m=>!m.conta_id),valorDireto=diretos.reduce((n,m)=>n+m.valor,0);
- if(abatimento)db.prepare('INSERT INTO conta_abatimento VALUES(?,?,?,?)').run(randomUUID(),conta.id,novo,abatimento);
+ if(abatimento)db.prepare('INSERT INTO conta_abatimento(id,conta_id,devolucao_id,valor) VALUES(?,?,?,?)').run(randomUUID(),conta.id,novo,abatimento);
  conferirDinheiro(db,pgs.filter(p=>p.forma==='dinheiro').reduce((n,p)=>n+p.valorCentavos,0));
  for(const pg of pgs){
   let falta=pg.valorCentavos;
   for(const m of movs.filter(m=>m.forma===pg.forma)){
    const n=Math.min(falta,m.valor-m.devolvido);if(n<=0)continue;
-   db.prepare('INSERT INTO devolucao_pagamento VALUES(?,?,?,?)').run(randomUUID(),novo,m.id,n);
-   if(m.conta_id&&conta.tutor_id){const retirar=Math.floor((m.valor-m.devolvido)/100)-Math.floor((m.valor-m.devolvido-n)/100);if(retirar)db.prepare('INSERT INTO fidelidade_mov VALUES(?,?,?,?,?,?,?)').run(randomUUID(),conta.tutor_id,'reembolso-baixa:'+m.id+':'+novo+':'+m.devolvido,-retirar,'Reembolso de baixa',agora(),u);}
+   db.prepare('INSERT INTO devolucao_pagamento(id,devolucao_id,movimento_id,valor) VALUES(?,?,?,?)').run(randomUUID(),novo,m.id,n);
+   if(m.conta_id&&conta.tutor_id){const retirar=Math.floor((m.valor-m.devolvido)/100)-Math.floor((m.valor-m.devolvido-n)/100);if(retirar)db.prepare('INSERT INTO fidelidade_mov(id,tutor_id,origem,pontos,motivo,em,usuario_id) VALUES(?,?,?,?,?,?,?)').run(randomUUID(),conta.tutor_id,'reembolso-baixa:'+m.id+':'+novo+':'+m.devolvido,-retirar,'Reembolso de baixa',agora(),u);}
    m.devolvido+=n;falta-=n;if(!falta)break;
   }
   if(falta)throw new ErroHttp(409,'Reembolso excede o recebido nesta forma.');
@@ -83,8 +83,8 @@ export function rotasDevolucoes(app:FastifyInstance,db:Db){
   });
   const total=itens.reduce((n,i)=>n+i.valor,0),anterior=totalAnterior(db,'venda_id',vendaId);if(total<=0||anterior+total>v.total)throw new ErroHttp(409,'Total de devolução inválido.');
   const pgs=conta?null:validarPagamentos(db,vendaId,'venda_id',vendaId,d.pagamentos,total);
-  const novo=randomUUID();db.prepare('INSERT INTO devolucao VALUES(?,?,NULL,?,?,?,?)').run(novo,vendaId,agora(),u.id,d.motivo,total);
-  for(const i of itens){const custo=i.item.produto_id?voltarLotes(db,vendaId,i.item.produto_id,i.q,novo,u.id,d.motivo):0;db.prepare('INSERT INTO devolucao_item VALUES(?,?,?,?,?,?)').run(randomUUID(),novo,i.item.id,i.q,i.valor,custo);}
+  const novo=randomUUID();db.prepare('INSERT INTO devolucao(id,venda_id,atendimento_id,em,usuario_id,motivo,total) VALUES(?,?,NULL,?,?,?,?)').run(novo,vendaId,agora(),u.id,d.motivo,total);
+  for(const i of itens){const custo=i.item.produto_id?voltarLotes(db,vendaId,i.item.produto_id,i.q,novo,u.id,d.motivo):0;db.prepare('INSERT INTO devolucao_item(id,devolucao_id,venda_item_id,quantidade,valor_centavos,custo_centavos) VALUES(?,?,?,?,?,?)').run(randomUUID(),novo,i.item.id,i.q,i.valor,custo);}
   const ajuste=conta?regularizarFiado(db,conta,vendaId,'venda:'+vendaId,novo,total,d.pagamentos,u.id):{abatimentoCentavos:0,reembolsoCentavos:total};
   if(pgs){for(const [forma,n] of pgs)movimentoFinanceiro(db,u.id,'devolucao:'+novo,'estorno',forma,-n);pontosEstorno(db,'venda:'+vendaId,anterior+total,v.total,novo,u.id);}
   auditar(db,u.id,'devolucao','venda',null,{id:novo,vendaId,total,motivo:d.motivo});
@@ -102,7 +102,7 @@ export function rotasDevolucoes(app:FastifyInstance,db:Db){
   const conta=at.tipo==='conta_tutor'?contaFiado(db,origem):undefined;
   if(at.tipo==='conta_tutor'&&!conta)throw new ErroHttp(409,'Conta de origem não localizada.');
   const pgs=conta?null:validarPagamentos(db,origem,'atendimento_id',at.id,[{forma:at.tipo as Forma,valorCentavos:d.valorCentavos}],d.valorCentavos);
-  const novo=randomUUID();db.prepare('INSERT INTO devolucao VALUES(?,NULL,?,?,?,?,?)').run(novo,at.id,agora(),u.id,d.motivo,d.valorCentavos);
+  const novo=randomUUID();db.prepare('INSERT INTO devolucao(id,venda_id,atendimento_id,em,usuario_id,motivo,total) VALUES(?,NULL,?,?,?,?,?)').run(novo,at.id,agora(),u.id,d.motivo,d.valorCentavos);
   const ajuste=conta?regularizarFiado(db,conta,origem,origem,novo,d.valorCentavos,d.pagamentos??[],u.id):{abatimentoCentavos:0,reembolsoCentavos:d.valorCentavos};
   if(pgs){for(const [forma,n] of pgs)movimentoFinanceiro(db,u.id,'devolucao:'+novo,'estorno',forma,-n);pontosEstorno(db,origem,anterior+d.valorCentavos,at.valor_centavos,novo,u.id);}
   auditar(db,u.id,'reembolso','agendamento',agendamentoId,{id:novo,valor:d.valorCentavos,motivo:d.motivo});return {id:novo,totalCentavos:d.valorCentavos,...ajuste};

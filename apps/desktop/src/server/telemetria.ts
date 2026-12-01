@@ -11,6 +11,6 @@ export function rotasTelemetria(app:FastifyInstance,db:Db,modoLan:boolean){
  app.addHook('onResponse',async(req,rep)=>{
   const evento=req.method==='POST'?allow[req.url.split('?')[0]!]:undefined;
   if(!evento||rep.statusCode<200||rep.statusCode>=300)return;
-  try{if(ativo()){const dia=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'});db.prepare('INSERT INTO telemetria_dia VALUES(?,?,1) ON CONFLICT(dia,evento) DO UPDATE SET quantidade=quantidade+1').run(dia,evento);db.prepare("DELETE FROM telemetria_dia WHERE dia<date('now','-90 days')").run();}}catch{ /* telemetria jamais bloqueia o núcleo */ }
+  try{if(ativo()){const dia=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'});db.prepare('INSERT INTO telemetria_dia(dia,evento,quantidade) VALUES(?,?,1) ON CONFLICT(dia,evento) DO UPDATE SET quantidade=quantidade+1').run(dia,evento);db.prepare("DELETE FROM telemetria_dia WHERE dia<date('now','-90 days')").run();}}catch{ /* telemetria jamais bloqueia o núcleo */ }
  });
 }

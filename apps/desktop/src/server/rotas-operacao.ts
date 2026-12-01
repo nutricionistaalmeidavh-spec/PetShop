@@ -42,7 +42,7 @@ export function rotasOperacao(app:FastifyInstance,db:Db){
    const n=(db.prepare('SELECT COUNT(*) AS n FROM atendimento_anexo WHERE atendimento_id=? AND tipo=?').get(at.id,d.tipo) as {n:number}).n;
    if(n>=(d.tipo==='assinatura'?1:5))throw new ErroHttp(409,'Limite de anexos deste tipo atingido.');
    const anexo=randomUUID();
-   db.prepare('INSERT INTO atendimento_anexo VALUES(?,?,?,?,?,?,?,?)').run(anexo,at.id,d.tipo,d.mime,dados,d.signatario??null,u.id,agora());
+   db.prepare('INSERT INTO atendimento_anexo(id,atendimento_id,tipo,mime,dados,signatario,usuario_id,em) VALUES(?,?,?,?,?,?,?,?)').run(anexo,at.id,d.tipo,d.mime,dados,d.signatario??null,u.id,agora());
    auditar(db,u.id,'anexar_'+d.tipo,'agendamento',id,{anexo});
    return {id:anexo};
   },{autor:u.id,dados:d});
@@ -61,8 +61,8 @@ export function rotasOperacao(app:FastifyInstance,db:Db){
    if(!db.prepare('SELECT 1 FROM pet p JOIN tutor t ON t.id=p.tutor_id WHERE p.id=? AND p.arquivado_em IS NULL AND t.arquivado_em IS NULL').get(d.petId))throw naoEncontrado('Pet');
    if(!db.prepare("SELECT 1 FROM servico WHERE id=? AND ativo=1 AND categoria IN ('banho','tosa','banho_tosa','hidratacao')").get(d.servicoId))throw naoEncontrado('Serviço');
    const id=randomUUID(),em=agora(),expiraEm=new Date(Date.now()+d.validadeDias*86400000).toISOString();
-   db.prepare('INSERT INTO pacote VALUES(?,?,?,?,?,?,?,?)').run(id,d.petId,d.servicoId,d.precoCentavos,d.forma,expiraEm,em,u.id);
-   db.prepare("INSERT INTO pacote_movimento VALUES(?,?,'credito',?,NULL,?,?)").run(randomUUID(),id,d.quantidade,u.id,em);
+   db.prepare('INSERT INTO pacote(id,pet_id,servico_id,preco_centavos,forma,expira_em,criado_em,usuario_id) VALUES(?,?,?,?,?,?,?,?)').run(id,d.petId,d.servicoId,d.precoCentavos,d.forma,expiraEm,em,u.id);
+   db.prepare("INSERT INTO pacote_movimento(id,pacote_id,tipo,quantidade,atendimento_id,usuario_id,em) VALUES(?,?,'credito',?,NULL,?,?)").run(randomUUID(),id,d.quantidade,u.id,em);
    movimentoFinanceiro(db,u.id,'pacote:'+id,'pacote',d.forma,d.precoCentavos);
    const tutor=db.prepare('SELECT tutor_id FROM pet WHERE id=?').get(d.petId) as {tutor_id:number};pontos(db,tutor.tutor_id,'pacote:'+id,d.precoCentavos,u.id);
    auditar(db,u.id,'pacote_vendido','pet',d.petId,{pacoteId:id});
@@ -79,7 +79,7 @@ export function rotasOperacao(app:FastifyInstance,db:Db){
    const recebido=(db.prepare("SELECT COALESCE(SUM(valor),0) AS n FROM financeiro_mov WHERE origem=? AND tipo='pacote' AND forma=? AND valor>0").get('pacote:'+id,p.forma) as {n:number}).n;
    if(valor+p.valorDevolvido>recebido)throw new ErroHttp(409,'Recebimento original insuficiente.');
    if(p.forma==='dinheiro')conferirDinheiro(db,valor);
-   const novo=randomUUID();db.prepare('INSERT INTO pacote_reembolso VALUES(?,?,?,?,?,?,?)').run(novo,id,d.quantidade,valor,d.motivo,u.id,agora());
+   const novo=randomUUID();db.prepare('INSERT INTO pacote_reembolso(id,pacote_id,quantidade,valor,motivo,usuario_id,em) VALUES(?,?,?,?,?,?,?)').run(novo,id,d.quantidade,valor,d.motivo,u.id,agora());
    movimentoFinanceiro(db,u.id,'pacote-reembolso:'+novo,'estorno',p.forma,-valor);
    pontosEstorno(db,'pacote:'+id,p.valorDevolvido+valor,p.preco_centavos,novo,u.id);
    auditar(db,u.id,'pacote_reembolso','pet',p.pet_id,{pacoteId:id,id:novo,quantidade:d.quantidade,valor,motivo:d.motivo});
@@ -93,5 +93,5 @@ export function consumirPacote(db:Db,pacoteId:string|undefined,agendamentoId:num
  WHERE p.id=? AND a.id=? AND p.expira_em>? AND (SELECT COUNT(*) FROM agendamento_servico WHERE agendamento_id=a.id)=1
  AND (SELECT COALESCE(SUM(quantidade),0) FROM pacote_movimento WHERE pacote_id=p.id)-COALESCE((SELECT SUM(quantidade) FROM pacote_reembolso WHERE pacote_id=p.id),0)>0`).get(pacoteId,agendamentoId,agora());
  if(!row)throw new ErroHttp(409,'Pacote expirado, incompatível ou sem saldo. O pacote cobre somente o serviço contratado.');
- db.prepare("INSERT INTO pacote_movimento VALUES(?,?,'uso',-1,?,?,?)").run(randomUUID(),pacoteId,atendimentoId,usuarioId,agora());
+ db.prepare("INSERT INTO pacote_movimento(id,pacote_id,tipo,quantidade,atendimento_id,usuario_id,em) VALUES(?,?,'uso',-1,?,?,?)").run(randomUUID(),pacoteId,atendimentoId,usuarioId,agora());
 }
