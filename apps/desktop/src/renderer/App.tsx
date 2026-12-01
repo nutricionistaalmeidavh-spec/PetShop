@@ -50,6 +50,7 @@ export function App() {
     { id: 'sistema', rotulo: 'Equipe', icone: <Settings size={20} />, visivel: pode('usuarios.gerenciar') }
   ];
 
+  const atual=menu.find(m=>m.id===pagina&&m.visivel)?.id??'agenda';
   return (
     <div className="app">
       <nav className="menu" aria-label="Menu principal">
@@ -62,7 +63,7 @@ export function App() {
             .filter((m) => m.visivel)
             .map((m) => (
               <li key={m.id}>
-                <button className={pagina === m.id ? 'ativo' : ''} aria-current={pagina === m.id ? 'page' : undefined} onClick={() => setPagina(m.id)}>
+                <button className={atual === m.id ? 'ativo' : ''} aria-current={atual === m.id ? 'page' : undefined} onClick={() => setPagina(m.id)}>
                   {m.icone}
                   <span>{m.rotulo}</span>
                 </button>
@@ -88,13 +89,13 @@ export function App() {
         </div>
       </nav>
       <main className="conteudo">
-        {pagina==='gestao'&&pode('gestao.ler')&&<Gestao/>}
-        {pagina==='transporte'&&pode('erp.vender')&&<Transporte/>}
-        {(['pdv','estoque','financeiro'] as string[]).includes(pagina)&&pode('erp.vender')&&<Comercial key={pagina} pagina={pagina as 'pdv'|'estoque'|'financeiro'} admin={pode('erp.gerenciar')}/>}
-        {pagina === 'agenda' && <Agenda podeAgendar={pode('agenda.escrever')} />}
-        {pagina === 'tutores' && <Tutores podeEscrever={pode('tutores.escrever')} />}
-        {pagina === 'servicos' && <Servicos podeGerenciar={pode('servicos.gerenciar')} />}
-        {pagina === 'sistema' && pode('usuarios.gerenciar') && <Sistema modoLan={estado.modoLan}/>}
+        {atual==='gestao'&&pode('gestao.ler')&&<Gestao/>}
+        {atual==='transporte'&&pode('erp.vender')&&<Transporte/>}
+        {(['pdv','estoque','financeiro'] as string[]).includes(atual)&&pode('erp.vender')&&<Comercial key={atual} pagina={atual as 'pdv'|'estoque'|'financeiro'} admin={pode('erp.gerenciar')}/>}
+        {atual === 'agenda' && <Agenda podeAgendar={pode('agenda.escrever')} />}
+        {atual === 'tutores' && <Tutores podeEscrever={pode('tutores.escrever')} />}
+        {atual === 'servicos' && <Servicos podeGerenciar={pode('servicos.gerenciar')} />}
+        {atual === 'sistema' && pode('usuarios.gerenciar') && <Sistema modoLan={estado.modoLan}/>}
       </main>
     </div>
   );
