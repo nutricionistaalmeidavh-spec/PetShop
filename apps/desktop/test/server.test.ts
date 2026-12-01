@@ -349,3 +349,37 @@ it('exporta planilha XLSX e modelo válidos sem fórmulas',async()=>{
  const modelo=await app.inject({method:'GET',url:'/api/gestao/importar/modelo/pets?formato=xlsx',headers:{cookie}});
  expect(modelo.statusCode).toBe(200);expect(modelo.rawPayload.toString()).toContain('tutor_telefone');
 });
+
+describe('devoluções parciais',()=>{
+ it('devolve apenas quantidade comprada ao lote original e rejeita reembolso superior ao recebido',async()=>{
+  await configurar();
+  const p=await req('POST','/api/erp/produtos',{commandId:cmd(),nome:'Ração devolução',unidade:'kg',precoCentavos:3000,minimo:0});
+  await req('POST','/api/erp/caixa/abrir',{commandId:cmd(),valorCentavos:0});
+  await req('POST','/api/erp/estoque/entrada',{commandId:cmd(),produtoId:p.json.id,quantidade:2000,custoCentavos:4000,lote:'LOTE-1'});
+  const v=await req('POST','/api/erp/vendas',{commandId:cmd(),itens:[{produtoId:p.json.id,quantidade:1000}],pagamentos:[{forma:'pix',valorCentavos:3000}]});
+  expect(v.status).toBe(200);
+  const detalhe=await req('GET','/api/erp/vendas/'+v.json.id);const item=detalhe.json.itens[0].id;
+  const payload={commandId:cmd(),motivo:'Devolução de 300 g',itens:[{itemId:item,quantidade:300}],pagamentos:[{forma:'pix',valorCentavos:900}]};
+  const d=await req('POST','/api/erp/vendas/'+v.json.id+'/devolver',payload);
+  expect(d.status).toBe(200);expect(d.json.totalCentavos).toBe(900);
+  expect((await req('POST','/api/erp/vendas/'+v.json.id+'/devolver',payload)).json.id).toBe(d.json.id);
+  expect((await req('GET','/api/erp/produtos')).json[0].saldo).toBe(1300);
+  expect((await req('POST','/api/erp/vendas/'+v.json.id+'/devolver',{...payload,commandId:cmd(),itens:[{itemId:item,quantidade:701}]})).status).toBe(409);
+  expect((await req('POST','/api/erp/vendas/'+v.json.id+'/estornar',{commandId:cmd(),motivo:'Duplicado'})).status).toBe(409);
+  expect((await req('GET','/api/erp/vendas/'+v.json.id)).json.totalDevolvido).toBe(900);
+ });
+ it('reembolsa serviço avulso sem reabrir atendimento ou devolver insumos',async()=>{
+  await configurar();
+  const t=await req('POST','/api/tutores',{commandId:cmd(),nome:'Ana',telefone:'11988887777'});
+  const p=await req('POST','/api/pets',{commandId:cmd(),tutorId:t.json.id,nome:'Thor',especie:'cao',porte:'G'});
+  const s=await req('POST','/api/servicos',{commandId:cmd(),nome:'Banho',categoria:'banho',tabela});
+  const a=await req('POST','/api/agenda',{commandId:cmd(),petId:p.json.id,servicoId:s.json.id,inicio:'2026-12-03T13:00:00Z'});
+  for(const [para,revision] of [['check_in',1],['em_banho',2],['pronto',3],['entregue',4]] as const)expect((await req('POST','/api/agenda/'+a.json.id+'/status',{commandId:cmd(),para,revision,...(para==='entregue'?{acerto:'pix'}:{})})).status).toBe(200);
+  const payload={commandId:cmd(),valorCentavos:2000,motivo:'Desconto após atendimento'};
+  expect((await req('POST','/api/agenda/'+a.json.id+'/reembolso',payload)).status).toBe(200);
+  expect((await req('POST','/api/agenda/'+a.json.id+'/reembolso',payload)).status).toBe(200);
+  expect((await req('POST','/api/agenda/'+a.json.id+'/reembolso',{...payload,commandId:cmd(),valorCentavos:6000})).status).toBe(409);
+  expect((db.prepare('SELECT status FROM agendamento WHERE id=?').get(a.json.id) as {status:string}).status).toBe('entregue');
+  expect((await req('GET','/api/gestao/crm')).json[0].pontos).toBe(50);
+ });
+});
