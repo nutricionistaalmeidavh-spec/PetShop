@@ -4,8 +4,9 @@ import fastifyStatic from '@fastify/static';
 import { existsSync } from 'node:fs';
 import type { Db } from './db.ts';
 import { ErroHttp } from './erros.ts';
-import { auditar, exigir } from './contexto.ts';
-import { criarBackup } from './backup.ts';
+import { auditar, exigir, validar } from './contexto.ts';
+import { criarBackup,listarBackups,agendarRestauracao,restauracaoPendente } from './backup.ts';
+import {z} from 'zod';
 import { rotasAcesso } from './rotas-acesso.ts';
 import { rotasCadastros } from './rotas-cadastros.ts';
 import { rotasAgenda } from './rotas-agenda.ts';
@@ -54,6 +55,14 @@ export async function criarApp({ db, dataDir, rendererDir, logger = false, modoL
   rotasAgenda(app, db);
   rotasOperacao(app,db);
 
+  app.get('/api/backup/lista',async req=>{exigir(db,req,'backup.executar');return {itens:listarBackups(dataDir),pendente:restauracaoPendente(dataDir)};});
+  app.post('/api/backup/restaurar',async req=>{
+    const u=exigir(db,req,'backup.executar');
+    const d=validar(z.object({nome:z.string().max(150),confirmacao:z.literal('RESTAURAR')}),req.body);
+    try{agendarRestauracao(db,dataDir,d.nome);}catch(e){throw new ErroHttp(400,e instanceof Error?e.message:'Backup inválido.');}
+    auditar(db,u.id,'restauracao_agendada','sistema',null,{nome:d.nome});
+    return {ok:true};
+  });
   app.post('/api/backup', async (req) => {
     const u = exigir(db, req, 'backup.executar');
     const arquivo = criarBackup(db,dataDir);

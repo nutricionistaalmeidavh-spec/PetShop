@@ -1,6 +1,8 @@
-import { app, BrowserWindow, shell } from 'electron';
+import { app, BrowserWindow, shell, dialog } from 'electron';
 import { join } from 'node:path';
 import { iniciarServidor } from '../server/main.ts';
+import { criarBackup } from '../server/backup.ts';
+import type { Db } from '../server/db.ts';
 
 // Uma única instância: o banco SQLite tem um único escritor.
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -8,8 +10,9 @@ if (!app.requestSingleInstanceLock()) app.quit();
 let janela: BrowserWindow | null = null;
 
 async function iniciar() {
-  const { url } = await iniciarServidor({
-    dataDir: process.env.PETSHOP_DATA_DIR || join(app.getPath('userData'), 'dados'),
+  const dataDir=process.env.PETSHOP_DATA_DIR || join(app.getPath('userData'), 'dados');
+  const { url,db } = await iniciarServidor({
+    dataDir,
     rendererDir: join(__dirname, '../renderer')
   });
 
@@ -34,6 +37,7 @@ async function iniciar() {
   });
 
   await janela.loadURL(url);
+  if(app.isPackaged)void verificarAtualizacao(db,dataDir);
 }
 
 app.on('second-instance', () => {
@@ -42,3 +46,30 @@ app.on('second-instance', () => {
 });
 app.whenReady().then(iniciar);
 app.on('window-all-closed', () => app.quit());
+
+type Atualizador={
+ autoDownload:boolean;autoInstallOnAppQuit:boolean;
+ checkForUpdates:()=>Promise<{updateInfo:{version:string};isUpdateAvailable?:boolean}|null>;
+ downloadUpdate:()=>Promise<unknown>;
+ quitAndInstall:()=>void;
+ on:(event:string,fn:(...args:unknown[])=>void)=>unknown;
+};
+async function verificarAtualizacao(db:Db,dataDir:string){
+ try{
+  // Dependência instalada apenas no pacote Windows distribuível.
+  const {autoUpdater}=require('electron-updater') as {autoUpdater:Atualizador};
+  autoUpdater.autoDownload=false;autoUpdater.autoInstallOnAppQuit=false;
+  let disponivel:string|null=null;
+  autoUpdater.on('error',e=>console.error('Atualização:',e));
+  autoUpdater.on('update-available',info=>{disponivel=(info as {version:string}).version;});
+  await autoUpdater.checkForUpdates();
+  if(!disponivel)return;
+  const baixar=await dialog.showMessageBox({type:'info',title:'Atualização disponível',message:'Versão '+disponivel+' disponível. Deseja baixar agora?',buttons:['Baixar atualização','Agora não'],defaultId:1,cancelId:1});
+  if(baixar.response!==0)return;
+  await autoUpdater.downloadUpdate();
+  const instalar=await dialog.showMessageBox({type:'question',title:'Instalar atualização',message:'Instalar agora? Uma cópia de segurança será criada antes de fechar o PetShop.',buttons:['Instalar e reiniciar','Agora não'],defaultId:1,cancelId:1});
+  if(instalar.response!==0)return;
+  criarBackup(db,dataDir);
+  autoUpdater.quitAndInstall();
+ }catch(e){console.error('Verificação de atualização não concluída:',e);}
+}

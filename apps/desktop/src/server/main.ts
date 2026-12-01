@@ -5,7 +5,7 @@ import type { FastifyInstance } from 'fastify';
 import { join } from 'node:path';
 import { abrirBanco } from './db.ts';
 import { criarApp } from './app.ts';
-import { backupDiario } from './backup.ts';
+import { backupDiario,aplicarRestauracaoPendente } from './backup.ts';
 
 export async function iniciarServidor(opts: { dataDir?: string; host?: string; port?: number; rendererDir?: string } = {}) {
   const dataDir = opts.dataDir || process.env.PETSHOP_DATA_DIR || join(homedir(), 'PetShopArtiSys');
@@ -27,6 +27,7 @@ export async function iniciarServidor(opts: { dataDir?: string; host?: string; p
     if(!cert.checkIP(ip)||Date.parse(cert.validFrom)>Date.now()||Date.parse(cert.validTo)<=Date.now())throw new Error('Certificado HTTPS inválido para o IP informado.');
     lanUrl='https://'+ip+':'+lanPort;
   }
+  await aplicarRestauracaoPendente(dataDir);
   const db = abrirBanco(join(dataDir, 'petshop.sqlite'));
   const app = await criarApp({ db, dataDir, rendererDir: opts.rendererDir, logger: true,lanUrl });
   let lan:FastifyInstance|undefined;

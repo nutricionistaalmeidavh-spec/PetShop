@@ -230,7 +230,7 @@ describe('complementos da operação',()=>{
   expect((await req('POST','/api/agenda/'+id+'/anexos',{commandId:cmd(),tipo:'assinatura',mime:'image/png',base64:imagem,signatario:'Ana'})).status).toBe(200);
   const anexos=await req('GET','/api/agenda/'+id+'/anexos');
   expect(anexos.json).toHaveLength(2);
-  expect(anexos.json[1].signatario).toBe('Ana');
+  expect(anexos.json.find((a:{tipo:string})=>a.tipo==='assinatura').signatario).toBe('Ana');
   for(const [para,revision] of [['em_banho',2],['pronto',3],['entregue',4]] as const)await req('POST','/api/agenda/'+id+'/status',{commandId:cmd(),para,revision,...(para==='entregue'?{acerto:'pix'}:{})});
   expect((await req('POST','/api/agenda/'+id+'/anexos',{commandId:cmd(),tipo:'depois',mime:'image/png',base64:imagem})).status).toBe(409);
  });

@@ -77,3 +77,5 @@ Complemento: recorrência em lotes de até 12 (semanal, quinzenal, quatro semana
 Rodada adicional: PWA compartilhado com manifest/service worker de indisponibilidade, listener HTTPS opcional na LAN, QR Code gerado localmente, PIN separado, expiração/uso único, revogação e sessão por dispositivo. Certificado confiável é provisionado pelo operador; sem outbox offline ainda. Homologação física pendente.
 
 Complemento: painel por status, registros fotográficos (JPEG/PNG, tamanho e quantidade limitados) e assinatura manuscrita identificada, armazenados no SQLite para incluir no backup; venda local de pacote de um serviço, ledger de crédito/uso e validade, baixa atômica no checkout. Não inclui PDV/estornos de pacote nem assinatura digital certificada.
+
+Complemento: restauração programada pelo administrador com validação da mesma empresa, integridade SQLite e backup anterior; aplica no próximo início e invalida sessões/dispositivos. Pipeline Windows NSIS separado com smoke do executável, verificação de atualizações sem download/instalação automática e backup pré-update. Publicação e homologação física permanecem separadas.
