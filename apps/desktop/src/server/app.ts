@@ -19,6 +19,7 @@ import { rotasImportacao } from './importacao.ts';
 import {rotasLicenca} from './licenca.ts';
 import {rotasEscala} from './escala.ts';
 import {rotasTelemetria} from './telemetria.ts';
+import {rotasRelatorios} from './relatorios.ts';
 import { dispositivoDaRequisicao, rotasPareamento } from './pareamento.ts';
 
 export interface OpcoesApp {
@@ -73,6 +74,7 @@ export async function criarApp({ db, dataDir, rendererDir, logger = false, modoL
   rotasLicenca(app,db,modoLan);
   rotasEscala(app,db);
   rotasTelemetria(app,db,modoLan);
+  rotasRelatorios(app,db);
 
   app.get('/api/backup/lista',async req=>{exigir(db,req,'backup.executar');return {itens:listarBackups(dataDir),pendente:restauracaoPendente(dataDir)};});
   app.post('/api/backup/restaurar',async req=>{
