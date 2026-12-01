@@ -1,0 +1,75 @@
+import { expect, test } from '@playwright/test';
+
+const SENHA = 'banho e tosa 2026';
+
+test('primeiro acesso → tutor e pet → serviço → agendar → entregar', async ({ page }) => {
+  await page.goto('/');
+
+  // Primeiro acesso (sem usuário padrão)
+  await expect(page.getByRole('heading', { name: 'Vamos configurar sua loja' })).toBeVisible();
+  await page.getByLabel('Nome da loja').fill('Pet Feliz');
+  await page.getByLabel('Seu nome').fill('Carla Mendes');
+  await page.getByLabel('Login').fill('carla');
+  await page.getByLabel('Senha', { exact: true }).fill(SENHA);
+  await page.getByLabel('Confirmar senha').fill(SENHA);
+  await page.getByRole('button', { name: 'Criar acesso e entrar' }).click();
+
+  // Agenda vazia orienta
+  await expect(page.getByText('Nenhum atendimento neste dia')).toBeVisible();
+
+  // Serviço com preço por porte
+  await page.getByRole('navigation').getByRole('button', { name: 'Serviços' }).click();
+  await page.getByRole('button', { name: 'Cadastrar serviço' }).click();
+  const dlgServico = page.getByRole('dialog', { name: 'Novo serviço' });
+  await dlgServico.getByLabel('Nome').fill('Banho completo');
+  for (const [porte, preco] of [['Pequeno', '45,00'], ['Médio', '55,00'], ['Grande', '70,00'], ['Gigante', '90,00']]) {
+    await dlgServico.getByLabel(`Preço ${porte}`).fill(preco!);
+  }
+  await dlgServico.getByRole('button', { name: 'Salvar serviço' }).click();
+  await expect(page.getByRole('cell', { name: /Banho completo/ })).toBeVisible();
+
+  // Tutor e pet
+  await page.getByRole('navigation').getByRole('button', { name: 'Tutores' }).click();
+  await page.getByRole('button', { name: 'Cadastrar tutor' }).click();
+  const dlgTutor = page.getByRole('dialog', { name: 'Novo tutor' });
+  await dlgTutor.getByLabel('Nome').fill('Ana Souza');
+  await dlgTutor.getByLabel('WhatsApp / telefone').fill('(11) 98888-7777');
+  await dlgTutor.getByRole('button', { name: 'Salvar tutor' }).click();
+
+  const ficha = page.getByRole('dialog', { name: 'Ficha do tutor' });
+  await ficha.getByRole('button', { name: 'Adicionar pet' }).click();
+  await ficha.getByLabel('Nome do pet').fill('Thor');
+  await ficha.getByLabel(/Porte/).selectOption('G');
+  await ficha.getByLabel('Alergias').fill('Shampoo com perfume');
+  await ficha.getByRole('button', { name: 'Salvar pet' }).click();
+  await expect(ficha.getByText('Thor')).toBeVisible();
+  await ficha.getByRole('button', { name: 'Fechar' }).click();
+  await expect(page.getByRole('cell', { name: 'Thor' })).toBeVisible();
+
+  // Agendar
+  await page.getByRole('navigation').getByRole('button', { name: 'Agenda' }).click();
+  await page.getByRole('button', { name: 'Novo agendamento' }).click();
+  const dlgAg = page.getByRole('dialog', { name: 'Novo agendamento' });
+  await dlgAg.getByLabel('Pet ou tutor').fill('Thor');
+  await dlgAg.getByRole('button', { name: /Thor/ }).click();
+  await dlgAg.getByLabel('Serviço').selectOption({ label: 'Banho completo' });
+  await dlgAg.getByLabel('Horário').fill('10:30');
+  await expect(dlgAg.getByText(/R\$\s?70,00/)).toBeVisible();
+  await dlgAg.getByRole('button', { name: 'Agendar' }).click();
+
+  const cartao = page.getByTestId('agendamento');
+  await expect(cartao).toContainText('Thor');
+  await expect(cartao).toContainText('Alergias: Shampoo com perfume');
+
+  // Fluxo de status até a entrega
+  for (const acao of ['Chegou', 'Iniciar banho', 'Pronto']) {
+    await cartao.getByRole('button', { name: acao, exact: true }).click();
+  }
+  await expect(cartao.getByText('Pronto', { exact: true })).toBeVisible();
+  await expect(cartao.getByRole('link', { name: 'Avisar tutor' })).toHaveAttribute('href', /wa\.me\/5511988887777/);
+  await page.screenshot({ path: 'test-results/agenda-pronto.png' });
+  await cartao.getByRole('button', { name: 'Entregar' }).click();
+  await expect(cartao.getByText('Entregue', { exact: true })).toBeVisible();
+
+  await page.screenshot({ path: 'test-results/agenda-entregue.png', fullPage: true });
+});
