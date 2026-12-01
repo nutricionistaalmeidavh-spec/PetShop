@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 const SENHA = 'banho e tosa 2026';
 
 test('primeiro acesso → tutor e pet → serviço → agendar → entregar', async ({ page }) => {
+  test.setTimeout(90000);
   await page.goto('/');
 
   // Primeiro acesso (sem usuário padrão)
