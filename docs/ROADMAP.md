@@ -81,3 +81,5 @@ Complemento: painel por status, registros fotográficos (JPEG/PNG, tamanho e qua
 Complemento: restauração programada pelo administrador com validação da mesma empresa, integridade SQLite e backup anterior; aplica no próximo início e invalida sessões/dispositivos. Pipeline Windows NSIS separado com smoke do executável, verificação de atualizações sem download/instalação automática e backup pré-update. Publicação e homologação física permanecem separadas.
 
 Complemento: modelos editáveis de WhatsApp (pet pronto, lembrete e retorno), identidade de empresa/unidade retornada após autenticação e teste de restauração cruzada rejeitada. Cada instalação é um tenant isolado por banco; não há compartilhamento multitenant em um banco único. Falha de certificado/rede não impede operação local.
+
+QA adicional: teste Playwright em Chromium com viewport móvel, servidor HTTPS real, certificado de teste validado por Node e revogação no navegador. O instalador usa builder em caminho curto para evitar limitação do NSIS no Windows.

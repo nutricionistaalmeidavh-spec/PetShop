@@ -26,7 +26,14 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm build
       - run: node apps/desktop/scripts/stage-windows.mjs
-      - run: pnpm dlx electron-builder@26.0.12 --projectDir .stage/desktop --win nsis --x64 --publish never
+      - name: Empacotar NSIS com caminho curto (evita limite de caminho do makensis)
+        shell: pwsh
+        run: |
+          $builder = Join-Path $env:RUNNER_TEMP "eb"
+          npm install --prefix $builder --no-audit --no-fund electron-builder@26.0.12
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "$builder\node_modules\.bin\electron-builder.cmd" --projectDir .stage/desktop --win nsis --x64 --publish never
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Smoke do executável empacotado
         shell: pwsh
         run: |
