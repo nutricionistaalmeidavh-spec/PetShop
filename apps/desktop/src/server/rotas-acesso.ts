@@ -47,15 +47,24 @@ export function rotasAcesso(app: FastifyInstance, db: Db) {
     return { ok: true };
   });
 
+  const tentativas = new Map<string, { n: number; ate: number }>();
   app.post('/api/login', async (req, rep) => {
     const { login, senha } = validar(loginSchema, req.body);
+    const agoraMs = Date.now();
+    for (const [k,v] of tentativas) if(v.ate<=agoraMs) tentativas.delete(k);
+    const chave=req.ip+':'+login.toLowerCase();
+    const falhas=tentativas.get(chave);
+    if(falhas && falhas.n>=5) throw new ErroHttp(429,'Muitas tentativas. Tente em 15 minutos.');
     const u = db.prepare('SELECT id, senha_hash FROM usuario WHERE login = ? AND ativo = 1').get(login) as
       | { id: number; senha_hash: string }
       | undefined;
     if (!u || !conferirSenha(senha, u.senha_hash)) {
+      if(tentativas.size>=10000 && !falhas) throw new ErroHttp(429,'Muitas tentativas.');
+      tentativas.set(chave,{n:(falhas?.n??0)+1,ate:falhas?.ate??agoraMs+900000});
       auditar(db, null, 'login_falhou', 'usuario', null, { login });
       throw new ErroHttp(401, 'Usuário ou senha incorretos.');
     }
+    tentativas.delete(chave);
     abrirSessao(u.id, rep);
     auditar(db, u.id, 'login', 'usuario', u.id);
     return { ok: true };
@@ -86,7 +95,7 @@ export function rotasAcesso(app: FastifyInstance, db: Db) {
       const id = Number(r.lastInsertRowid);
       auditar(db, autor.id, 'criar', 'usuario', id, { login: dados.login, perfil: dados.perfil });
       return { id };
-    });
+    }, { autor: autor.id, dados });
   });
 
   app.get('/api/auditoria', async (req) => {

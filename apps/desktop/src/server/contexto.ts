@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 import { temPermissao, type Perfil, type Permissao } from '@petshop/domain';
@@ -62,21 +63,22 @@ export function auditar(
  * Executa um comando de escrita uma única vez por commandId.
  * Repetir o mesmo commandId (clique duplo, reenvio do outbox) devolve a mesma resposta.
  */
-export function idempotente<T>(db: Db, commandId: string, rota: string, fn: () => T): T {
+export function idempotente<T>(db: Db, commandId: string, rota: string, fn: () => T, contexto: { autor: number; dados: unknown }): T {
   return transacao(db, () => {
-    const anterior = db.prepare('SELECT rota, resposta FROM comando WHERE command_id = ?').get(commandId) as
-      | { rota: string; resposta: string }
+    const hash = createHash('sha256').update(JSON.stringify(contexto.dados)).digest('hex');
+    const anterior = db.prepare('SELECT rota,resposta,autor_id,payload_hash FROM comando WHERE command_id = ?').get(commandId) as
+      | { rota: string; resposta: string; autor_id: number | null; payload_hash: string | null }
       | undefined;
     if (anterior) {
-      if (anterior.rota !== rota) throw new ErroHttp(409, 'Identificador de comando já usado em outra ação.');
+      if (anterior.rota !== rota || anterior.autor_id !== contexto.autor || anterior.payload_hash !== hash) throw new ErroHttp(409, 'Identificador de comando já usado em outra ação.');
       return JSON.parse(anterior.resposta) as T;
     }
     const resposta = fn();
-    db.prepare('INSERT INTO comando (command_id, rota, resposta, em) VALUES (?, ?, ?, ?)').run(
+    db.prepare('INSERT INTO comando (command_id, rota, resposta, em, autor_id, payload_hash) VALUES (?, ?, ?, ?, ?, ?)').run(
       commandId,
       rota,
       JSON.stringify(resposta),
-      agora()
+      agora(), contexto.autor, hash
     );
     return resposta;
   });

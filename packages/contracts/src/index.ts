@@ -73,6 +73,8 @@ export type ServicoInput = z.infer<typeof servicoSchema>;
 export const agendamentoSchema = comandoBase.extend({
   petId: z.number().int().positive(),
   servicoId: z.number().int().positive(),
+  servicosAdicionais: z.array(z.number().int().positive()).max(20).default([]),
+  profissionalId: z.number().int().positive().nullable().optional(),
   inicio: z.string().datetime({ offset: true }),
   observacoes: opcional(500)
 });

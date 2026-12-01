@@ -229,6 +229,7 @@ function FichaTutor({ id, podeEscrever, aoMudar }: { id: number; podeEscrever: b
         {t.pets.map((p) => (
           <li key={p.id}>
             <strong>{p.nome}</strong>
+            {podeEscrever&&<Historico petId={p.id}/>}
             <span className="meta">
               {ESPECIE[p.especie]} · {p.raca ?? 'SRD'} · {ROTULO_PORTE[p.porte]}
               {p.pesoGramas ? ` · ${(p.pesoGramas / 1000).toLocaleString('pt-BR')} kg` : ''}
@@ -314,4 +315,9 @@ function NovoPet({ tutorId, aoSalvar, aoCancelar }: { tutorId: number; aoSalvar:
       </div>
     </form>
   );
+}
+
+function Historico({petId}:{petId:number}){
+ const [dados,setDados]=useState<{id:number;inicio:string;servico:string;status:string}[]|null>(null);const [erro,setErro]=useState<unknown>(null);
+ return <div><button type="button" className="link" onClick={()=>{if(dados){setDados(null);return;}void api<{id:number;inicio:string;servico:string;status:string}[]>('GET','/api/pets/'+petId+'/historico').then(setDados,setErro);}}> {dados?'Ocultar histórico':'Ver histórico'}</button><Erro erro={erro}/>{dados&&<ul>{dados.length===0?<li>Sem atendimentos</li>:dados.map(a=><li key={a.id}>{new Date(a.inicio).toLocaleString('pt-BR')} · {a.servico} · {a.status}</li>)}</ul>}</div>;
 }

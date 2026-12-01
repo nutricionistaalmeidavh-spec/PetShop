@@ -67,7 +67,7 @@ export function rotasCadastros(app: FastifyInstance, db: Db) {
       const id = Number(r.lastInsertRowid);
       auditar(db, u.id, 'criar', 'tutor', id);
       return { id };
-    });
+    }, { autor: u.id, dados: d });
   });
 
   // ---------- Pets ----------
@@ -111,7 +111,7 @@ export function rotasCadastros(app: FastifyInstance, db: Db) {
       const id = Number(r.lastInsertRowid);
       auditar(db, u.id, 'criar', 'pet', id);
       return { id };
-    });
+    }, { autor: u.id, dados: d });
   });
 
   // ---------- Serviços ----------
@@ -135,6 +135,6 @@ export function rotasCadastros(app: FastifyInstance, db: Db) {
       const id = Number(r.lastInsertRowid);
       auditar(db, u.id, 'criar', 'servico', id);
       return { id };
-    });
+    }, { autor: u.id, dados: d });
   });
 }
