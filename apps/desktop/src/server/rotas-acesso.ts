@@ -28,7 +28,7 @@ export function rotasAcesso(app: FastifyInstance, db: Db, modoLan=false) {
       precisaSetup: precisaSetup(),
       modoLan,
       loja: loja?.nome ?? null,
-      usuario: usuario ? { ...usuario, permissoes: permissoesDoPerfil(usuario.perfil) } : null
+      usuario: usuario ? { ...usuario, globalId:(db.prepare('SELECT global_id AS id FROM usuario WHERE id=?').get(usuario.id) as {id:string}).id, permissoes: permissoesDoPerfil(usuario.perfil) } : null
     };
   });
 

@@ -18,7 +18,7 @@ interface Estado {
   identidade?:{empresaId:string;unidadeId:string};
   modoLan?:boolean;
   loja: string | null;
-  usuario: { id: number; nome: string; perfil: Perfil; permissoes: Permissao[] } | null;
+  usuario: { id: number; globalId:string; nome: string; perfil: Perfil; permissoes: Permissao[] } | null;
 }
 type Pagina = 'agenda' | 'tutores' | 'servicos' | 'sistema' | 'pdv' | 'estoque' | 'financeiro' | 'gestao' | 'transporte';
 
@@ -28,8 +28,8 @@ export function App() {
   const [pagina, setPagina] = useState<Pagina>('agenda');
   const [ajuda,setAjuda]=useState(false);
   const [filaTick,setFilaTick]=useState(0);
-  const escopo:Escopo|null=estado?.identidade&&estado.usuario?{...estado.identidade,usuarioId:estado.usuario.id}:null;
-  const chave=escopo?escopo.empresaId+':'+escopo.unidadeId+':'+escopo.usuarioId:'';
+  const escopo:Escopo|null=estado?.identidade&&estado.usuario?{...estado.identidade,usuarioId:estado.usuario.id,usuarioGlobalId:estado.usuario.globalId}:null;
+  const chave=escopo?escopo.empresaId+':'+escopo.unidadeId+':'+escopo.usuarioGlobalId:'';
   useEffect(()=>{if(!escopo||!habilitado())return;const s=escopo;const atualizar=()=>setFilaTick(n=>n+1);const sync=()=>void sincronizar(s);window.addEventListener('petshop-fila',atualizar);window.addEventListener('online',sync);const timer=setInterval(sync,5000);sync();return()=>{clearInterval(timer);window.removeEventListener('petshop-fila',atualizar);window.removeEventListener('online',sync);};},[chave]);
 
 

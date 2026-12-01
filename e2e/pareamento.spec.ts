@@ -30,6 +30,13 @@ test('admin gera QR, celular autentica por HTTPS e revogação corta acesso',asy
   const m=JSON.parse(await manifest(lan,readFileSync(cert)));expect(m.display).toBe('standalone');
   const page=await desktop.newPage();await page.goto(url);
   await page.getByLabel('Nome da loja').fill('PetShop QA');await page.getByLabel('Seu nome').fill('Admin QA');await page.getByLabel('Login').fill('admin');await page.getByLabel('Senha',{exact:true}).fill(SENHA);await page.getByLabel('Confirmar senha').fill(SENHA);await page.getByRole('button',{name:'Criar acesso e entrar'}).click();
+  await expect(page.getByRole('heading',{name:'Agenda'})).toBeVisible();
+  const tutor=await (await page.request.post(url+'/api/tutores',{data:{commandId:crypto.randomUUID(),nome:'Tutor QA',telefone:'11988887777'}})).json();
+  const pet=await (await page.request.post(url+'/api/pets',{data:{commandId:crypto.randomUUID(),tutorId:tutor.id,nome:'Pet Offline QA',especie:'cao',porte:'P'}})).json();
+  const tabela=Object.fromEntries(['P','M','G','GG'].map(p=>[p,{precoCentavos:4000,duracaoMin:60}]));
+  const servico=await (await page.request.post(url+'/api/servicos',{data:{commandId:crypto.randomUUID(),nome:'Banho QA',categoria:'banho',tabela}})).json();
+  const inicio=new Date();inicio.setHours(10,0,0,0);
+  const ag=await page.request.post(url+'/api/agenda',{data:{commandId:crypto.randomUUID(),petId:pet.id,servicoId:servico.id,inicio:inicio.toISOString()}});expect(ag.ok()).toBeTruthy();
   await page.getByRole('button',{name:'Equipe',exact:true}).click();
   const resposta=page.waitForResponse(r=>r.url().endsWith('/api/dispositivos/convite')&&r.status()===200);
   await page.getByRole('button',{name:'Gerar QR Code'}).click();
@@ -44,6 +51,11 @@ test('admin gera QR, celular autentica por HTTPS e revogação corta acesso',asy
   await expect(mobile.getByRole('heading',{name:'Entrar'})).toBeVisible();
   await mobile.getByLabel('Login').fill('admin');await mobile.getByLabel('Senha').fill(SENHA);await mobile.getByRole('button',{name:'Entrar',exact:true}).click();
   await expect(mobile.getByRole('heading',{name:'Agenda'})).toBeVisible();
+  const card=mobile.getByTestId('agendamento');await expect(card).toContainText('Pet Offline QA');
+  await celular.setOffline(true);await card.getByRole('button',{name:'Chegou',exact:true}).click();
+  await expect(mobile.getByRole('heading',{name:'Ações aguardando sincronização (1)'})).toBeVisible();
+  await celular.setOffline(false);await expect(mobile.getByRole('heading',{name:'Ações aguardando sincronização (1)'})).not.toBeVisible({timeout:20000});
+  await expect(card.getByRole('button',{name:'Iniciar banho',exact:true})).toBeVisible({timeout:25000});
   await mobile.screenshot({path:'test-results/pareamento-mobile.png',fullPage:true});
   await expect(page.getByText('Celular QA · Autorizado')).toBeVisible({timeout:20000});
   page.once('dialog',d=>void d.accept());

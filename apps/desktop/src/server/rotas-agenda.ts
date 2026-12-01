@@ -149,6 +149,10 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
     const u = exigir(db, req, 'agenda.status');
     const { id } = validar(z.object({ id: z.coerce.number().int().positive() }), req.params);
     const d = validar(statusSchema, req.body);
+    if(req.headers['x-petshop-operador']||req.headers['x-petshop-empresa']||req.headers['x-petshop-unidade']){
+      const esc=db.prepare('SELECT u.global_id AS operador,e.id AS empresa,un.id AS unidade FROM usuario u CROSS JOIN identidade_empresa e JOIN unidade un ON un.empresa_id=e.id WHERE u.id=?').get(u.id) as {operador:string;empresa:string;unidade:string};
+      if(req.headers['x-petshop-operador']!==esc.operador||req.headers['x-petshop-empresa']!==esc.empresa||req.headers['x-petshop-unidade']!==esc.unidade)throw new ErroHttp(403,'Fila pertence a outro operador ou instalação.');
+    }
     return idempotente(db, d.commandId, `agenda.status.${id}`, () => {
       const atual = db.prepare('SELECT status,revision,profissional_id,preco_centavos FROM agendamento WHERE id = ?').get(id) as
         | { status: StatusAgendamento; revision: number; profissional_id:number|null;preco_centavos:number }
