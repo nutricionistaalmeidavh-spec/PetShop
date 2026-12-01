@@ -142,3 +142,37 @@ describe('idempotência e backup', () => {
     expect(r.json.arquivo).toMatch(/petshop-.*\.sqlite$/);
   });
 });
+
+describe('regressões P0/P1', () => {
+  it('rejeita reutilização de comando com conteúdo diferente', async () => {
+    await configurar();
+    const commandId = cmd();
+    expect((await req('POST', '/api/tutores', { commandId, nome: 'Ana', telefone: '11988887777' })).status).toBe(200);
+    expect((await req('POST', '/api/tutores', { commandId, nome: 'Bia', telefone: '11988887777' })).status).toBe(409);
+  });
+  it('limita tentativas consecutivas de login', async () => {
+    await configurar();
+    for (let i = 0; i < 5; i++) {
+      expect((await req('POST', '/api/login', { login: 'admin', senha: 'incorreta' }, '')).status).toBe(401);
+    }
+    expect((await req('POST', '/api/login', { login: 'admin', senha: SENHA }, '')).status).toBe(429);
+  });
+  it('cria ordem no check-in, impede sobreposição do pet e registra histórico', async () => {
+    await configurar();
+    const t = await req('POST', '/api/tutores', { commandId: cmd(), nome: 'Ana', telefone: '11988887777' });
+    const p = await req('POST', '/api/pets', { commandId: cmd(), tutorId: t.json.id, nome: 'Thor', especie: 'cao', porte: 'G' });
+    const s = await req('POST', '/api/servicos', { commandId: cmd(), nome: 'Banho', categoria: 'banho', tabela });
+    const payload = { petId: p.json.id, servicoId: s.json.id, inicio: '2026-12-02T13:00:00Z' };
+    const a = await req('POST', '/api/agenda', { commandId: cmd(), ...payload });
+    expect(a.status).toBe(200);
+    expect((await req('POST', '/api/agenda', { commandId: cmd(), ...payload })).status).toBe(409);
+    const check = await req('POST', '/api/agenda/' + a.json.id + '/status', { commandId: cmd(), para: 'check_in', revision: 1 });
+    expect(check.status).toBe(200);
+    const ordem = await req('GET', '/api/agenda/' + a.json.id + '/atendimento');
+    expect(ordem.status).toBe(200);
+    expect(ordem.json.agendamentoId).toBe(a.json.id);
+    const historico = await req('GET', '/api/pets/' + p.json.id + '/historico');
+    expect(historico.status).toBe(200);
+    expect(historico.json).toHaveLength(1);
+  });
+});
