@@ -169,5 +169,11 @@ CREATE TABLE atendimento_acerto (
  usuario_id INTEGER NOT NULL REFERENCES usuario(id),
  em TEXT NOT NULL
 );
+`},
+  {id:4,nome:'agenda_recorrente_e_etapas',sql:`
+ALTER TABLE agendamento_servico ADD COLUMN categoria TEXT;
+UPDATE agendamento_servico SET categoria=(SELECT categoria FROM servico WHERE id=servico_id);
+ALTER TABLE agendamento ADD COLUMN serie_id TEXT;
+CREATE INDEX agenda_serie ON agendamento(serie_id);
 `}
 ];

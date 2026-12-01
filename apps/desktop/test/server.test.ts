@@ -196,3 +196,21 @@ describe('manutenção de cadastros e backup',()=>{
   expect(db.prepare('SELECT nome FROM pet WHERE id=?').get(p.json.id)).toEqual({nome:'Thor'});
  });
 });
+
+describe('agenda especializada',()=>{
+ it('cria série, soma serviços e não pula a tosa contratada',async()=>{
+  await configurar();
+  const t=await req('POST','/api/tutores',{commandId:cmd(),nome:'Ana',telefone:'11988887777'});
+  const p=await req('POST','/api/pets',{commandId:cmd(),tutorId:t.json.id,nome:'Thor',especie:'cao',porte:'G'});
+  const banho=await req('POST','/api/servicos',{commandId:cmd(),nome:'Banho',categoria:'banho',tabela});
+  const tosa=await req('POST','/api/servicos',{commandId:cmd(),nome:'Tosa',categoria:'tosa',tabela});
+  const a=await req('POST','/api/agenda',{commandId:cmd(),petId:p.json.id,servicoId:banho.json.id,servicosAdicionais:[tosa.json.id],inicio:'2026-12-02T13:00:00Z',recorrencia:{intervaloDias:7,quantidade:3}});
+  expect(a.status).toBe(200);expect(a.json.ids).toHaveLength(3);expect(a.json.precoCentavos).toBe(14000);
+  const id=a.json.id;
+  expect((await req('POST','/api/agenda/'+id+'/reagendar',{commandId:cmd(),revision:1,inicio:'2026-12-02T14:00:00Z',profissionalId:null})).status).toBe(200);
+  expect((await req('POST','/api/agenda/'+id+'/status',{commandId:cmd(),para:'check_in',revision:2})).status).toBe(200);
+  expect((await req('POST','/api/agenda/'+id+'/status',{commandId:cmd(),para:'em_banho',revision:3})).status).toBe(200);
+  expect((await req('POST','/api/agenda/'+id+'/status',{commandId:cmd(),para:'pronto',revision:4})).status).toBe(409);
+  expect((await req('POST','/api/agenda/'+id+'/status',{commandId:cmd(),para:'em_tosa',revision:4})).status).toBe(200);
+ });
+});

@@ -71,3 +71,5 @@ Marque `[x]` somente com código + teste no CI. Homologação em loja real é it
 - Pendentes: backup/restauração, instalador e auto-update, CRUD completo, fotos e assinatura, regras de etapas por serviço, recorrência, pacotes, PWA, painel dedicado e homologação Windows. Itens originais só devem ser marcados após CI e revisão.
 
 Complemento: edição e arquivamento de tutores/pets com preservação do histórico, nascimento e observações, bloqueio de arquivamento com atendimentos ativos; backup diário com verificação SQLite. Restauração ainda pendente.
+
+Complemento: recorrência em lotes de até 12 (semanal, quinzenal, quatro semanas), reagendamento e atribuição antes do check-in, categorias congeladas na contratação e etapas obrigatórias para banho/tosa. Períodos de agenda continuam em lista, não calendário em grade.
