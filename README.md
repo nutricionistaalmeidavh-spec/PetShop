@@ -54,3 +54,5 @@ Electron + React + TypeScript + Vite, SQLite nativo (`node:sqlite`) com migratio
 
 ## Rede local, backup e instalador
 A configuração do certificado e pareamento por QR/PIN está em [apps/pwa/README.md](apps/pwa/README.md). Em Equipe e sistema, o administrador pode programar restauração de backup da mesma empresa; feche todas as instâncias e reabra para aplicar. O fluxo preserva uma cópia dos dados anteriores e invalida sessões e aparelhos. O workflow `Windows installer` produz NSIS e metadados de atualização como artefatos; não publica automaticamente releases. A atualização só baixa e instala após autorizações explícitas; o pacote não é assinado comercialmente.
+
+O núcleo permanece livre, sem licença obrigatória. Para licença comercial opcional, configure a chave pública Ed25519 do emissor e use o identificador da instalação; a assinatura é verificada offline. Consulte o manual e o lock de módulos ArtiSys para os limites dos periféricos e integrações.

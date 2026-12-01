@@ -1,0 +1,2 @@
+import tseslint from 'typescript-eslint';
+export default [{ignores:['**/node_modules/**','**/dist/**','**/.stage/**','**/artifacts/**']},{files:['**/*.ts','**/*.tsx'],languageOptions:{parser:tseslint.parser,parserOptions:{ecmaVersion:'latest',sourceType:'module',ecmaFeatures:{jsx:true}}},rules:{'no-debugger':'error','no-duplicate-case':'error','no-unreachable':'error','no-sparse-arrays':'error','no-unsafe-finally':'error'}}];

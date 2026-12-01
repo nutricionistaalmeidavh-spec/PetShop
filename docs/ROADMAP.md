@@ -94,3 +94,12 @@ Gestão avançada: comissão congelada na entrega, pagamento de comissão, consu
 QA P2/P3: fluxo comercial pelo navegador integrado ao smoke existente (cadastro de ração, lote, caixa, venda fracionada e mista, comprovante, dashboard). Pendências: balança serial, estorno parcial/serviço, reconciliação de adquirentes, etiquetas, importação XLSX/CSV, emissão PDF dedicada, onboarding e auditoria visual. Licenciamento e telemetria não ativados; definição comercial separada.
 
 Importação CSV de produtos/tutores/pets com modelos, prévia, erros por linha, rejeição de duplicatas e confirmação atômica (até 1000 registros). Reutiliza os escritores de cadastro, sem consentimento automático. XLSX permanece pendente; planilhas podem ser salvas como CSV.
+
+## Fechamento P0–P3 consolidado
+- Correções de estoque mínimo zero, acessibilidade, idempotência de UI e origem Electron.
+- Fila operacional LAN persistente por instalação e operador, reconciliação automática de estados não financeiros; outros comandos continuam online. Sem cache de informações pessoais nem promessa de operação completa sem servidor.
+- Guia de início, calendário por dia, exportação/importação XLSX de primeira folha sem fórmulas, etiquetas e impressão de OS/indicadores/PDF via diálogo.
+- Devolução parcial de produtos com retorno aos lotes originais, reembolso de serviços pagos, ajuste de pontos e margem. Fiado com baixas e pacotes precisam de regularização específica; não há refund automático em adquirentes. Comissões de serviço executado não são canceladas pelo reembolso.
+- Leitura serial Web Serial de saída textual kg/g, confirmação manual e seleção de porta. Homologação física e protocolos específicos permanecem pendentes.
+- Verificador opcional ArtiSys Ed25519 offline, vinculado à instalação. Núcleo livre sem trial obrigatório; emissor central/planos ainda não provisionados. Sem telemetria ativa.
+- ESLint de corretude no CI, catálogo ArtiSys verificado. Isolamento atual por banco de instalação; multiempresa compartilhada segue P4. Landing/anúncios dependem de publicação/integração comercial; nenhum deploy de sites externos nesta rodada.
