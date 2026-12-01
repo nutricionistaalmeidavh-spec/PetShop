@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ShoppingCart, Package, Wallet, LayoutDashboard, CalendarDays, LogOut, PawPrint, Scissors, Settings, Users } from 'lucide-react';
+import { Truck, ShoppingCart, Package, Wallet, LayoutDashboard, CalendarDays, LogOut, PawPrint, Scissors, Settings, Users } from 'lucide-react';
 import { ROTULO_PERFIL, type Perfil, type Permissao } from '@petshop/domain';
 import { api,ErroApi } from './api.ts';
 import { Parear } from './pages/Parear.tsx';
@@ -10,6 +10,7 @@ import { Tutores } from './pages/Tutores.tsx';
 import { Servicos } from './pages/Servicos.tsx';
 import { Sistema } from './pages/Sistema.tsx';
 import { Comercial } from './pages/Comercial.tsx';
+import { Gestao, Transporte } from './pages/Gestao.tsx';
 
 interface Estado {
   precisaSetup: boolean;
@@ -17,7 +18,7 @@ interface Estado {
   loja: string | null;
   usuario: { id: number; nome: string; perfil: Perfil; permissoes: Permissao[] } | null;
 }
-type Pagina = 'agenda' | 'tutores' | 'servicos' | 'sistema' | 'pdv' | 'estoque' | 'financeiro';
+type Pagina = 'agenda' | 'tutores' | 'servicos' | 'sistema' | 'pdv' | 'estoque' | 'financeiro' | 'gestao' | 'transporte';
 
 export function App() {
   const [estado, setEstado] = useState<Estado | null>(null);
@@ -38,6 +39,8 @@ export function App() {
 
   const pode = (p: Permissao) => estado.usuario!.permissoes.includes(p);
   const menu: { id: Pagina; rotulo: string; icone: React.ReactNode; visivel: boolean }[] = [
+    { id:'gestao',rotulo:'Visão geral',icone:<LayoutDashboard size={20}/>,visivel:pode('gestao.ler') },
+    { id:'transporte',rotulo:'Táxi dog',icone:<Truck size={20}/>,visivel:pode('erp.vender') },
     { id:'pdv',rotulo:'PDV',icone:<ShoppingCart size={20}/>,visivel:pode('erp.vender') },
     { id:'estoque',rotulo:'Estoque',icone:<Package size={20}/>,visivel:pode('erp.gerenciar') },
     { id:'financeiro',rotulo:'Financeiro',icone:<Wallet size={20}/>,visivel:pode('erp.vender') },
@@ -85,6 +88,8 @@ export function App() {
         </div>
       </nav>
       <main className="conteudo">
+        {pagina==='gestao'&&pode('gestao.ler')&&<Gestao/>}
+        {pagina==='transporte'&&pode('erp.vender')&&<Transporte/>}
         {(['pdv','estoque','financeiro'] as string[]).includes(pagina)&&pode('erp.vender')&&<Comercial key={pagina} pagina={pagina as 'pdv'|'estoque'|'financeiro'} admin={pode('erp.gerenciar')}/>}
         {pagina === 'agenda' && <Agenda podeAgendar={pode('agenda.escrever')} />}
         {pagina === 'tutores' && <Tutores podeEscrever={pode('tutores.escrever')} />}

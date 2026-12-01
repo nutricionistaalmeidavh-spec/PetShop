@@ -303,3 +303,16 @@ describe('gestão avançada',()=>{
   expect((db.prepare("SELECT SUM(valor) AS n FROM financeiro_mov WHERE tipo='servico'").get() as {n:number}).n).toBe(7000);
  });
 });
+
+it('relatórios e exportações usam dados reais e respeitam acesso',async()=>{
+ await configurar();
+ const d=await req('GET','/api/gestao/dashboard?de=2026-01-01T00%3A00%3A00Z&ate=2027-01-01T00%3A00%3A00Z');
+ expect(d.status).toBe(200);expect(d.json.financeiro.entradas).toBe(0);
+ const exportado=await app.inject({method:'GET',url:'/api/gestao/exportar/produtos',headers:{cookie}});
+ expect(exportado.statusCode).toBe(200);expect(exportado.headers['content-type']).toContain('text/csv');
+ await req('POST','/api/usuarios',{commandId:cmd(),nome:'Banhista',login:'banho',senha:SENHA,perfil:'banhista'});
+ const login=await req('POST','/api/login',{login:'banho',senha:SENHA},'');
+ const banhista=extrairCookie(login.setCookie);
+ expect((await req('GET','/api/erp/produtos',undefined,banhista)).status).toBe(403);
+ expect((await req('GET','/api/gestao/crm',undefined,banhista)).status).toBe(403);
+});

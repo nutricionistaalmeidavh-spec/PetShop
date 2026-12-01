@@ -88,3 +88,5 @@ Configuração do certificado, IP e porta também disponível na interface do ad
 
 ## Rodada P2/P3 consolidada (ERP)
 Implementação incremental: produtos, fornecedores, lotes/validade, estoque FEFO em unidades/gramas, compra, PDV misto com atendimento pronto, caixa, fiado e contas, estorno integral de produto, despesas e comprovante não fiscal. Integração dos pagamentos de atendimento e pacote anteriores e futuros ao ledger. Sem TEF nem emissão fiscal; pagamentos são confirmação manual. Interface comercial inicial com leitor HID e digitação de peso. Aguardando CI da rodada.
+
+Gestão avançada: comissão congelada na entrega, pagamento de comissão, consumo de insumos configurado por serviço, fidelidade por recebimento com resgate manual e reversão no estorno, CRM/segmentação, média de recompra, táxi dog por horário e status, dashboard financeiro, estoque e produtividade, exportação CSV. Política inicial: 1 ponto por R$ recebido por operação; comissão sobre preço do serviço, pacote proporcional; não é contabilidade fiscal. Clínicas, hotel, portal externo e IA ficam no P4 consolidado. Sem dependências pagas.
