@@ -256,5 +256,17 @@ ALTER TABLE atendimento_acerto RENAME TO atendimento_acerto_v2;
 CREATE TABLE atendimento_acerto(atendimento_id TEXT PRIMARY KEY REFERENCES atendimento(id),tipo TEXT NOT NULL CHECK(tipo IN ('dinheiro','pix','cartao','conta_tutor','isento','pacote','pdv')),valor_centavos INTEGER NOT NULL CHECK(valor_centavos>=0),usuario_id INTEGER NOT NULL REFERENCES usuario(id),em TEXT NOT NULL);
 INSERT INTO atendimento_acerto SELECT * FROM atendimento_acerto_v2;
 DROP TABLE atendimento_acerto_v2;
+`},
+  {id:9,nome:'gestao_comercial',sql:`
+CREATE TABLE comissao_regra(profissional_id INTEGER PRIMARY KEY REFERENCES usuario(id),bps INTEGER NOT NULL CHECK(bps BETWEEN 0 AND 10000));
+CREATE TABLE comissao(id TEXT PRIMARY KEY,atendimento_id TEXT NOT NULL UNIQUE REFERENCES atendimento(id),profissional_id INTEGER NOT NULL REFERENCES usuario(id),base_centavos INTEGER NOT NULL,bps INTEGER NOT NULL,valor_centavos INTEGER NOT NULL,em TEXT NOT NULL,pago_em TEXT,pago_por INTEGER REFERENCES usuario(id));
+CREATE TABLE servico_insumo(servico_id INTEGER NOT NULL REFERENCES servico(id),produto_id TEXT NOT NULL REFERENCES produto(id),quantidade INTEGER NOT NULL CHECK(quantidade>0),PRIMARY KEY(servico_id,produto_id));
+CREATE TABLE atendimento_custo(atendimento_id TEXT PRIMARY KEY REFERENCES atendimento(id),insumos_centavos INTEGER NOT NULL);
+CREATE TABLE fidelidade_mov(id TEXT PRIMARY KEY,tutor_id INTEGER NOT NULL REFERENCES tutor(id),origem TEXT NOT NULL UNIQUE,pontos INTEGER NOT NULL CHECK(pontos<>0),motivo TEXT NOT NULL,em TEXT NOT NULL,usuario_id INTEGER NOT NULL REFERENCES usuario(id));
+CREATE INDEX fidelidade_tutor ON fidelidade_mov(tutor_id);
+CREATE TABLE transporte(id TEXT PRIMARY KEY,agendamento_id INTEGER NOT NULL REFERENCES agendamento(id),tipo TEXT NOT NULL CHECK(tipo IN ('busca','entrega')),endereco TEXT NOT NULL,horario TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pendente' CHECK(status IN ('pendente','em_rota','concluido','cancelado')),motorista TEXT NOT NULL DEFAULT '',observacoes TEXT NOT NULL DEFAULT '',revision INTEGER NOT NULL DEFAULT 1,UNIQUE(agendamento_id,tipo));
+CREATE INDEX transporte_horario ON transporte(horario);
+ALTER TABLE estoque_mov ADD COLUMN custo_centavos INTEGER;
+ALTER TABLE financeiro_mov ADD COLUMN descricao TEXT;
 `}
 ];

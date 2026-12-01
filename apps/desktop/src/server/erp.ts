@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto';
+import {finalizarGestao,pontos,reverterPontos} from './gestao.ts';
 import type {FastifyInstance,FastifyRequest} from 'fastify';
 import {z} from 'zod';
 import {agora,type Db} from './db.ts';
@@ -24,7 +25,7 @@ function tutorAtivo(db:Db,id:number){if(!db.prepare('SELECT 1 FROM tutor WHERE i
 function produto(db:Db,id:string){const p=db.prepare('SELECT * FROM produto WHERE id=? AND ativo=1').get(id) as Produto|undefined;if(!p)throw naoEncontrado('Produto');return p;}
 export function movimentoFinanceiro(db:Db,autor:number,origem:string,tipo:string,forma:Forma,valor:number,contaId:string|null=null,caixaId:string|null=caixaAberto(db)?.id??null){
  if(valor===0)return;
- db.prepare('INSERT INTO financeiro_mov VALUES(?,?,?,?,?,?,?,?,?)').run(uuid(),caixaId,contaId,origem,tipo,forma,valor,autor,agora());
+ db.prepare('INSERT INTO financeiro_mov(id,caixa_id,conta_id,origem,tipo,forma,valor,usuario_id,em) VALUES(?,?,?,?,?,?,?,?,?)').run(uuid(),caixaId,contaId,origem,tipo,forma,valor,autor,agora());
 }
 function criarConta(db:Db,tipo:'receber'|'pagar',origem:string,descricao:string,valor:number,tutorId:number|null=null,fornecedorId:string|null=null,vencimento:string|null=null){
  if(valor<=0)return null;const id=uuid();
@@ -33,16 +34,17 @@ function criarConta(db:Db,tipo:'receber'|'pagar',origem:string,descricao:string,
 export function registrarAcerto(db:Db,autor:number,atendimentoId:string,agendamentoId:number,tipo:string,valor:number){
  if(tipo==='conta_tutor'){
  const p=db.prepare('SELECT p.tutor_id FROM agendamento a JOIN pet p ON p.id=a.pet_id WHERE a.id=?').get(agendamentoId) as {tutor_id:number};criarConta(db,'receber','atendimento:'+atendimentoId,'Serviço a receber',valor,p.tutor_id);
- }else if(tipo==='dinheiro'||tipo==='pix'||tipo==='cartao')movimentoFinanceiro(db,autor,'atendimento:'+atendimentoId,'servico',tipo,valor);
+ }else if(tipo==='dinheiro'||tipo==='pix'||tipo==='cartao'){movimentoFinanceiro(db,autor,'atendimento:'+atendimentoId,'servico',tipo,valor);const p=db.prepare('SELECT p.tutor_id FROM agendamento a JOIN pet p ON p.id=a.pet_id WHERE a.id=?').get(agendamentoId) as {tutor_id:number};pontos(db,p.tutor_id,'atendimento:'+atendimentoId,valor,autor);}
+ finalizarGestao(db,atendimentoId,agendamentoId,autor,tipo,valor);
 }
 function saldoCaixa(db:Db,c:Caixa){const r=db.prepare("SELECT COALESCE(SUM(valor),0) AS n FROM financeiro_mov WHERE caixa_id=? AND forma='dinheiro'").get(c.id) as {n:number};return c.abertura+r.n;}
-function estoqueMov(db:Db,loteId:string,quantidade:number,tipo:string,origem:string,autor:number,motivo:string|null=null){db.prepare('INSERT INTO estoque_mov VALUES(?,?,?,?,?,?,?,?)').run(uuid(),loteId,quantidade,tipo,origem,motivo,autor,agora());}
+function estoqueMov(db:Db,loteId:string,quantidade:number,tipo:string,origem:string,autor:number,motivo:string|null=null,custo:number|null=null){db.prepare('INSERT INTO estoque_mov(id,lote_id,quantidade,tipo,origem,motivo,usuario_id,em,custo_centavos) VALUES(?,?,?,?,?,?,?,?,?)').run(uuid(),loteId,quantidade,tipo,origem,motivo,autor,agora(),custo);}
 export function consumirEstoque(db:Db,produtoId:string,quantidade:number,tipo:string,origem:string,autor:number,motivo:string|null=null,permitirVencido=false){
  produto(db,produtoId);
  const lotes=db.prepare(`SELECT l.id,l.quantidade AS inicial,l.custo_centavos AS custo,COALESCE(SUM(m.quantidade),0) AS saldo FROM lote l JOIN estoque_mov m ON m.lote_id=l.id WHERE l.produto_id=? AND (? OR l.validade IS NULL OR l.validade>=?) GROUP BY l.id HAVING saldo>0 ORDER BY l.validade IS NULL,l.validade,l.em,l.id`).all(produtoId,permitirVencido?1:0,hoje()) as {id:string;inicial:number;custo:number;saldo:number}[];
  if(lotes.reduce((a,l)=>a+l.saldo,0)<quantidade)throw new ErroHttp(409,'Estoque disponível insuficiente.');
  let falta=quantidade,custo=0;
- for(const l of lotes){if(!falta)break;const n=Math.min(falta,l.saldo);estoqueMov(db,l.id,-n,tipo,origem,autor,motivo);custo+=Math.round(l.custo*(l.inicial-l.saldo+n)/l.inicial)-Math.round(l.custo*(l.inicial-l.saldo)/l.inicial);falta-=n;}
+ for(const l of lotes){if(!falta)break;const n=Math.min(falta,l.saldo);const parcial=Math.round(l.custo*(l.inicial-l.saldo+n)/l.inicial)-Math.round(l.custo*(l.inicial-l.saldo)/l.inicial);estoqueMov(db,l.id,-n,tipo,origem,autor,motivo,parcial);custo+=parcial;falta-=n;}
  return custo;
 }
 const entrada=z.object({produtoId:id,quantidade:qtd,custoCentavos:dinheiro,lote:texto,validade:data.nullable().optional()});
@@ -78,9 +80,10 @@ export function rotasErp(app:FastifyInstance,db:Db){
  const fiado=d.pagamentos.filter(p=>p.forma==='fiado').reduce((n,p)=>n+p.valorCentavos,0);if(fiado&&!tutorId)throw new ErroHttp(400,'Fiado exige tutor identificado.');
  db.prepare('INSERT INTO venda(id,tutor_id,caixa_id,atendimento_id,total,em,usuario_id) VALUES(?,?,?,?,?,?,?)').run(id,tutorId,c.id,at?.id??null,total,agora(),u);
  for(const l of linhas){db.prepare('INSERT INTO venda_item VALUES(?,?,?,?,?,?,?)').run(uuid(),id,l.p.id,l.p.nome,l.quantidade,l.p.preco_centavos,l.total);consumirEstoque(db,l.p.id,l.quantidade,'venda',id,u);}
- if(at){db.prepare('INSERT INTO venda_item VALUES(?,?,?,?,?,?,?)').run(uuid(),id,null,'Atendimento #'+d.agendamentoId,1,at.preco_centavos,at.preco_centavos);db.prepare("INSERT INTO atendimento_acerto VALUES(?,'pdv',?,?,?)").run(at.id,at.preco_centavos,u,agora());db.prepare("UPDATE atendimento SET check_out=?,revision=revision+1 WHERE id=?").run(agora(),at.id);db.prepare("UPDATE agendamento SET status='entregue',revision=revision+1 WHERE id=?").run(d.agendamentoId!);db.prepare("INSERT INTO agendamento_status(agendamento_id,de,para,usuario_id,em) VALUES(?,'pronto','entregue',?,?)").run(d.agendamentoId!,u,agora());}
+ if(at){finalizarGestao(db,at.id,d.agendamentoId!,u,'pdv',at.preco_centavos);db.prepare('INSERT INTO venda_item VALUES(?,?,?,?,?,?,?)').run(uuid(),id,null,'Atendimento #'+d.agendamentoId,1,at.preco_centavos,at.preco_centavos);db.prepare("INSERT INTO atendimento_acerto VALUES(?,'pdv',?,?,?)").run(at.id,at.preco_centavos,u,agora());db.prepare("UPDATE atendimento SET check_out=?,revision=revision+1 WHERE id=?").run(agora(),at.id);db.prepare("UPDATE agendamento SET status='entregue',revision=revision+1 WHERE id=?").run(d.agendamentoId!);db.prepare("INSERT INTO agendamento_status(agendamento_id,de,para,usuario_id,em) VALUES(?,'pronto','entregue',?,?)").run(d.agendamentoId!,u,agora());}
  for(const pg of d.pagamentos)if(pg.forma!=='fiado')movimentoFinanceiro(db,u,id,'venda',pg.forma,pg.valorCentavos);
  if(fiado)criarConta(db,'receber',id,'Venda a prazo',fiado,tutorId);
+ pontos(db,tutorId,'venda:'+id,total-fiado,u);
  auditar(db,u,'venda','venda',null,{id});return {id,totalCentavos:total};
  }));
  app.post('/api/erp/vendas/:id/estornar',async req=>{const {id}=validar(params,req.params);return write(req,z.object({commandId,motivo:texto}),'erp.estorno.'+id,(d,u)=>{
@@ -90,11 +93,12 @@ export function rotasErp(app:FastifyInstance,db:Db){
  if(pagamentos.filter(p=>p.forma==='dinheiro').reduce((n,p)=>n+p.valor,0)>saldoCaixa(db,c))throw new ErroHttp(409,'Dinheiro insuficiente para devolver.');
  const movs=db.prepare("SELECT lote_id,quantidade FROM estoque_mov WHERE origem=? AND tipo='venda'").all(id) as {lote_id:string;quantidade:number}[];for(const m of movs)estoqueMov(db,m.lote_id,-m.quantidade,'estorno',id,u,d.motivo);
  for(const p of pagamentos)movimentoFinanceiro(db,u,id,'estorno',p.forma,-p.valor);
+ reverterPontos(db,'venda:'+id,u);
  db.prepare('UPDATE conta SET cancelado_em=? WHERE origem=?').run(agora(),id);db.prepare('UPDATE venda SET estornado_em=?,motivo_estorno=? WHERE id=?').run(agora(),d.motivo,id);auditar(db,u,'estorno','venda',null,{id,motivo:d.motivo});return {ok:true};
  },true);});
- app.get('/api/erp/contas',async req=>{exigir(db,req,'erp.vender');return db.prepare(`SELECT c.*,t.nome AS tutor,f.nome AS fornecedor,CASE WHEN c.cancelado_em IS NOT NULL THEN 0 ELSE c.valor-COALESCE((SELECT SUM(ABS(m.valor)) FROM financeiro_mov m WHERE m.conta_id=c.id),0) END AS saldo FROM conta c LEFT JOIN tutor t ON t.id=c.tutor_id LEFT JOIN fornecedor f ON f.id=c.fornecedor_id ORDER BY c.em DESC LIMIT 1000`).all();});
+ app.get('/api/erp/contas',async req=>{const u=exigir(db,req,'erp.vender');return db.prepare(`SELECT c.*,t.nome AS tutor,f.nome AS fornecedor,CASE WHEN c.cancelado_em IS NOT NULL THEN 0 ELSE c.valor-COALESCE((SELECT SUM(ABS(m.valor)) FROM financeiro_mov m WHERE m.conta_id=c.id),0) END AS saldo FROM conta c LEFT JOIN tutor t ON t.id=c.tutor_id LEFT JOIN fornecedor f ON f.id=c.fornecedor_id WHERE (?='admin' OR c.tipo='receber') ORDER BY c.em DESC LIMIT 1000`).all(u.perfil);});
  app.post('/api/erp/contas',async req=>write(req,z.object({commandId,tipo:z.enum(['receber','pagar']),descricao:texto,valorCentavos:positivo,vencimento:data.optional(),tutorId:z.number().int().positive().optional(),fornecedorId:id.optional()}),'erp.conta',(d)=>{if(d.tutorId)tutorAtivo(db,d.tutorId);if(d.fornecedorId&&!db.prepare('SELECT 1 FROM fornecedor WHERE id=?').get(d.fornecedorId))throw naoEncontrado('Fornecedor');const origem=uuid();return {id:criarConta(db,d.tipo,origem,d.descricao,d.valorCentavos,d.tutorId??null,d.fornecedorId??null,d.vencimento??null)};},true));
- app.post('/api/erp/contas/:id/baixar',async req=>{const {id}=validar(params,req.params);return write(req,z.object({commandId,valorCentavos:positivo,forma}),'erp.baixa.'+id,(d,u)=>{const c=db.prepare('SELECT tipo,valor,cancelado_em FROM conta WHERE id=?').get(id) as {tipo:string;valor:number;cancelado_em:string|null}|undefined;if(!c||c.cancelado_em)throw naoEncontrado('Conta ativa');if(c.tipo==='pagar'&&!db.prepare("SELECT 1 FROM usuario WHERE id=? AND perfil='admin'").get(u))throw new ErroHttp(403,'Somente administrador pode pagar contas.');const r=db.prepare('SELECT COALESCE(SUM(ABS(valor)),0) AS n FROM financeiro_mov WHERE conta_id=?').get(id) as {n:number};if(d.valorCentavos>c.valor-r.n)throw new ErroHttp(409,'Valor excede saldo.');if(d.forma==='dinheiro'){const caixa=exigirCaixa(db);if(c.tipo==='pagar'&&d.valorCentavos>saldoCaixa(db,caixa))throw new ErroHttp(409,'Dinheiro insuficiente.');}movimentoFinanceiro(db,u,id,'baixa',d.forma,d.valorCentavos*(c.tipo==='pagar'?-1:1),id);return {saldo:c.valor-r.n-d.valorCentavos};});});
+ app.post('/api/erp/contas/:id/baixar',async req=>{const {id}=validar(params,req.params);return write(req,z.object({commandId,valorCentavos:positivo,forma}),'erp.baixa.'+id,(d,u)=>{const c=db.prepare('SELECT tipo,valor,cancelado_em,tutor_id FROM conta WHERE id=?').get(id) as {tipo:string;valor:number;cancelado_em:string|null;tutor_id:number|null}|undefined;if(!c||c.cancelado_em)throw naoEncontrado('Conta ativa');if(c.tipo==='pagar'&&!db.prepare("SELECT 1 FROM usuario WHERE id=? AND perfil='admin'").get(u))throw new ErroHttp(403,'Somente administrador pode pagar contas.');const r=db.prepare('SELECT COALESCE(SUM(ABS(valor)),0) AS n FROM financeiro_mov WHERE conta_id=?').get(id) as {n:number};if(d.valorCentavos>c.valor-r.n)throw new ErroHttp(409,'Valor excede saldo.');if(d.forma==='dinheiro'){const caixa=exigirCaixa(db);if(c.tipo==='pagar'&&d.valorCentavos>saldoCaixa(db,caixa))throw new ErroHttp(409,'Dinheiro insuficiente.');}movimentoFinanceiro(db,u,id,'baixa',d.forma,d.valorCentavos*(c.tipo==='pagar'?-1:1),id);if(c.tipo==='receber')pontos(db,c.tutor_id,'baixa:'+d.commandId,d.valorCentavos,u);return {saldo:c.valor-r.n-d.valorCentavos};});});
  app.get('/api/erp/financeiro',async req=>{exigir(db,req,'erp.gerenciar');return db.prepare('SELECT * FROM financeiro_mov ORDER BY em DESC LIMIT 1000').all();});
- app.post('/api/erp/despesas',async req=>write(req,z.object({commandId,descricao:texto,valorCentavos:positivo,forma}),'erp.despesa',(d,u)=>{if(d.forma==='dinheiro'&&d.valorCentavos>saldoCaixa(db,exigirCaixa(db)))throw new ErroHttp(409,'Dinheiro insuficiente.');const id=uuid();movimentoFinanceiro(db,u,id,'despesa',d.forma,-d.valorCentavos);auditar(db,u,'despesa','financeiro',null,{id,descricao:d.descricao});return {id};},true));
+ app.post('/api/erp/despesas',async req=>write(req,z.object({commandId,descricao:texto,valorCentavos:positivo,forma}),'erp.despesa',(d,u)=>{if(d.forma==='dinheiro'&&d.valorCentavos>saldoCaixa(db,exigirCaixa(db)))throw new ErroHttp(409,'Dinheiro insuficiente.');const id=uuid();movimentoFinanceiro(db,u,id,'despesa',d.forma,-d.valorCentavos);db.prepare('UPDATE financeiro_mov SET descricao=? WHERE origem=?').run(d.descricao,id);auditar(db,u,'despesa','financeiro',null,{id,descricao:d.descricao});return {id};},true));
 }
