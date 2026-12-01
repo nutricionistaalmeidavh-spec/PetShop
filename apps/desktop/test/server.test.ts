@@ -263,7 +263,7 @@ describe('ERP comercial',()=>{
   const v=await req('POST','/api/erp/vendas',payload);expect(v.status).toBe(200);expect(v.json.totalCentavos).toBe(1200);
   expect((await req('POST','/api/erp/vendas',payload)).json.id).toBe(v.json.id);
   expect((await req('GET','/api/erp/produtos')).json[0].saldo).toBe(1500);
-  expect((await req('POST','/api/erp/vendas',{...payload,commandId:cmd(),itens:[{produtoId,quantidade:3000}]})).status).toBe(409);
+  expect((await req('POST','/api/erp/vendas',{...payload,commandId:cmd(),itens:[{produtoId,quantidade:3000}],pagamentos:[{forma:'pix',valorCentavos:7200}]})).status).toBe(409);
   expect((await req('POST','/api/erp/vendas/'+v.json.id+'/estornar',{commandId:cmd(),motivo:'Devolução integral'})).status).toBe(200);
   expect((await req('GET','/api/erp/produtos')).json[0].saldo).toBe(2000);
   expect((await req('POST','/api/erp/vendas/'+v.json.id+'/estornar',{commandId:cmd(),motivo:'Duplicado'})).status).toBe(409);
@@ -282,5 +282,24 @@ describe('ERP comercial',()=>{
   expect((await req('POST','/api/erp/contas/'+conta.id+'/baixar',baixa)).status).toBe(200);
   expect((await req('POST','/api/erp/contas/'+conta.id+'/baixar',baixa)).status).toBe(200);
   expect((await req('GET','/api/erp/contas')).json.find((x:{id:string})=>x.id===conta.id).saldo).toBe(600);
+ });
+});
+
+describe('gestão avançada',()=>{
+ it('gera comissão congelada e fidelidade sem duplicar o recebimento do atendimento',async()=>{
+  await configurar();
+  const t=await req('POST','/api/tutores',{commandId:cmd(),nome:'Ana',telefone:'11988887777'});
+  const p=await req('POST','/api/pets',{commandId:cmd(),tutorId:t.json.id,nome:'Thor',especie:'cao',porte:'G'});
+  const s=await req('POST','/api/servicos',{commandId:cmd(),nome:'Banho',categoria:'banho',tabela});
+  expect((await req('POST','/api/gestao/comissoes/config',{commandId:cmd(),profissionalId:1,bps:1500})).status).toBe(200);
+  const a=await req('POST','/api/agenda',{commandId:cmd(),petId:p.json.id,servicoId:s.json.id,profissionalId:1,inicio:'2026-12-03T13:00:00Z'});
+  for(const [para,revision] of [['check_in',1],['em_banho',2],['pronto',3],['entregue',4]] as const)expect((await req('POST','/api/agenda/'+a.json.id+'/status',{commandId:cmd(),para,revision,...(para==='entregue'?{acerto:'pix'}:{})})).status).toBe(200);
+  const lista=await req('GET','/api/gestao/comissoes');
+  expect(lista.json[0].valorCentavos).toBe(1050);
+  await req('POST','/api/gestao/comissoes/config',{commandId:cmd(),profissionalId:1,bps:2500});
+  expect((await req('GET','/api/gestao/comissoes')).json[0].valorCentavos).toBe(1050);
+  const crm=await req('GET','/api/gestao/crm');
+  expect(crm.json[0].pontos).toBe(70);
+  expect((db.prepare("SELECT SUM(valor) AS n FROM financeiro_mov WHERE tipo='servico'").get() as {n:number}).n).toBe(7000);
  });
 });
