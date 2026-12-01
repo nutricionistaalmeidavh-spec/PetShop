@@ -1,5 +1,5 @@
 import {useDados,Paginador} from '../useDados.tsx';
-import {useCallback,useEffect,useState} from 'react';
+import {useState} from 'react';
 import {api} from '../api.ts';
 import {xlsxParaCsv} from '../planilha.ts';
 import {Campo,Erro,useEnvio} from '../ui.tsx';

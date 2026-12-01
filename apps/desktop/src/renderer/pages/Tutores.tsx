@@ -1,3 +1,4 @@
+import {useDados,Paginador} from '../useDados.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Plus, Search, Users } from 'lucide-react';
 import { PORTES, ROTULO_PORTE } from '@petshop/domain';
@@ -327,8 +328,12 @@ function NovoPet({ tutorId, aoSalvar, aoCancelar, inicial }: { tutorId: number; 
 }
 
 function Historico({petId}:{petId:number}){
- const [dados,setDados]=useState<{id:number;inicio:string;servico:string;status:string}[]|null>(null);const [erro,setErro]=useState<unknown>(null);
- return <div><button type="button" className="link" onClick={()=>{if(dados){setDados(null);return;}void api<{id:number;inicio:string;servico:string;status:string}[]>('GET','/api/pets/'+petId+'/historico').then(setDados,setErro);}}> {dados?'Ocultar histórico':'Ver histórico'}</button><Erro erro={erro}/>{dados&&<ul>{dados.length===0?<li>Sem atendimentos</li>:dados.map(a=><li key={a.id}>{new Date(a.inicio).toLocaleString('pt-BR')} · {a.servico} · {a.status}</li>)}</ul>}</div>;
+ const [aberto,setAberto]=useState(false);
+ return <div><button type="button" className="link" onClick={()=>setAberto(!aberto)}>{aberto?'Ocultar histórico':'Ver histórico'}</button>{aberto&&<HistoricoLista petId={petId}/>}</div>;
+}
+function HistoricoLista({petId}:{petId:number}){
+ const lista=useDados<{id:number;inicio:string;servico:string;status:string}[]>('/api/pets/'+petId+'/historico',[]);
+ return <><Erro erro={lista.erro}/><Paginador lista={lista}/><ul>{lista.dados.length===0&&!lista.carregando?<li>Sem atendimentos</li>:lista.dados.map(a=><li key={a.id}>{new Date(a.inicio).toLocaleString('pt-BR')} · {a.servico} · {a.status}</li>)}</ul></>;
 }
 
 function Arquivar({caminho,nome,aoSalvar}:{caminho:string;nome:string;aoSalvar:()=>void}){

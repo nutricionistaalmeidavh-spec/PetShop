@@ -79,3 +79,10 @@ Este documento consolida o roadmap após o merge P0–P3 do PR #2 (385e8c0). Mar
 - Licença Ed25519 opcional, verificada offline com chave pública do emissor, sem bloqueio do núcleo. Configuração do emissor comercial não provisionada.
 - Estatísticas locais opt-in, sem transmissão externa, desativadas por padrão, com exclusão das contagens ao desativar. Expurgo por janela de 90 dias na coleta.
 - [CI com lint e teste de reconexão](https://github.com/nutricionistaalmeidavh-spec/PetShop/actions/runs/46747142132) e [NSIS](https://github.com/nutricionistaalmeidavh-spec/PetShop/actions/runs/46747142383) aprovados antes da inclusão das escalas e opt-in; validação do head deve ser consultada no PR #3.
+
+## Saneamento técnico
+
+- Colunas explícitas em INSERTs e migrações; teste automatizado contra regressão.
+- QR por qrcode, XLSX por ExcelJS, validação de arquivos preservada.
+- Listas paginadas com total, busca no servidor e índices; indicadores com recorte explícito.
+- ESLint e Prettier integrados ao workspace e CI, com formatação isolada.

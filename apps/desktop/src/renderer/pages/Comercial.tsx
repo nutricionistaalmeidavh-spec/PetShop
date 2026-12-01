@@ -1,5 +1,5 @@
 import {useDados,Paginador} from '../useDados.tsx';
-import {useState,useEffect,useCallback,useRef} from 'react';
+import {useState,useEffect,useRef} from 'react';
 import {api} from '../api.ts';
 import {lerPesoSerial} from '../balanca.ts';
 import {ReembolsoValores,valoresVazios,pagamentosReembolso,somaReembolso} from '../ReembolsoValores.tsx';
