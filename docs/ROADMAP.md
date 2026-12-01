@@ -85,3 +85,6 @@ Complemento: modelos editáveis de WhatsApp (pet pronto, lembrete e retorno), id
 QA adicional: teste Playwright em Chromium com viewport móvel, servidor HTTPS real, certificado de teste validado por Node e revogação no navegador. O instalador usa builder em caminho curto para evitar limitação do NSIS no Windows.
 
 Configuração do certificado, IP e porta também disponível na interface do administrador; ativação/desativação após reiniciar. Chave privada permanece no diretório local e não é retornada pela API.
+
+## Rodada P2/P3 consolidada (ERP)
+Implementação incremental: produtos, fornecedores, lotes/validade, estoque FEFO em unidades/gramas, compra, PDV misto com atendimento pronto, caixa, fiado e contas, estorno integral de produto, despesas e comprovante não fiscal. Integração dos pagamentos de atendimento e pacote anteriores e futuros ao ledger. Sem TEF nem emissão fiscal; pagamentos são confirmação manual. Interface comercial inicial com leitor HID e digitação de peso. Aguardando CI da rodada.
