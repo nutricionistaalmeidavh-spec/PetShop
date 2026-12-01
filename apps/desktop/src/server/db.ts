@@ -14,7 +14,9 @@ export function abrirBanco(arquivo: string): Db {
 }
 
 export function migrar(db: Db): void {
-  db.exec('CREATE TABLE IF NOT EXISTS schema_migrations (id INTEGER PRIMARY KEY, nome TEXT NOT NULL, aplicada_em TEXT NOT NULL)');
+  db.exec(
+    'CREATE TABLE IF NOT EXISTS schema_migrations (id INTEGER PRIMARY KEY, nome TEXT NOT NULL, aplicada_em TEXT NOT NULL)'
+  );
   const aplicadas = new Set(
     (db.prepare('SELECT id FROM schema_migrations').all() as { id: number }[]).map((r) => r.id)
   );
@@ -22,7 +24,11 @@ export function migrar(db: Db): void {
     if (aplicadas.has(m.id)) continue;
     transacao(db, () => {
       db.exec(m.sql);
-      db.prepare('INSERT INTO schema_migrations (id, nome, aplicada_em) VALUES (?, ?, ?)').run(m.id, m.nome, agora());
+      db.prepare('INSERT INTO schema_migrations (id, nome, aplicada_em) VALUES (?, ?, ?)').run(
+        m.id,
+        m.nome,
+        agora()
+      );
     });
   }
 }

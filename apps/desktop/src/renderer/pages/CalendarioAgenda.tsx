@@ -1,26 +1,191 @@
-import {ROTULO_STATUS,type StatusAgendamento} from '@petshop/domain';
-import {dataChave,eventosDia,colunasDia} from '../calendario.ts';
-type Evento={id:number;inicio:string;fim:string;pet:string;servico:string;profissional?:string|null;status:StatusAgendamento};
-const hora=(iso:string)=>new Date(iso).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
-const label=(d:string)=>new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'});
-const fmtMin=(n:number)=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
-function EventoBotao({evento:e,aoAbrir,style}:{evento:Evento;aoAbrir:(id:number)=>void;style?:React.CSSProperties}){
- return <button type="button" style={style} className={'cal-evento status-'+e.status} onClick={()=>aoAbrir(e.id)} title={hora(e.inicio)+'–'+hora(e.fim)+' · '+e.pet+' · '+e.servico+' · '+(e.profissional??'Sem atribuição')+' · '+ROTULO_STATUS[e.status]} aria-label={hora(e.inicio)+' '+e.pet+' '+ROTULO_STATUS[e.status]}><strong>{hora(e.inicio)} {e.pet}</strong><span>{e.servico}</span><small>{e.profissional??'Sem atribuição'} · {ROTULO_STATUS[e.status]}</small></button>;
+import { ROTULO_STATUS, type StatusAgendamento } from '@petshop/domain';
+import { dataChave, eventosDia, colunasDia } from '../calendario.ts';
+type Evento = {
+  id: number;
+  inicio: string;
+  fim: string;
+  pet: string;
+  servico: string;
+  profissional?: string | null;
+  status: StatusAgendamento;
+};
+const hora = (iso: string) =>
+  new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const label = (d: string) =>
+  new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', {
+    weekday: 'short',
+    day: '2-digit',
+    month: '2-digit'
+  });
+const fmtMin = (n: number) =>
+  String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
+function EventoBotao({
+  evento: e,
+  aoAbrir,
+  style
+}: {
+  evento: Evento;
+  aoAbrir: (id: number) => void;
+  style?: React.CSSProperties;
+}) {
+  return (
+    <button
+      type="button"
+      style={style}
+      className={'cal-evento status-' + e.status}
+      onClick={() => aoAbrir(e.id)}
+      title={
+        hora(e.inicio) +
+        '–' +
+        hora(e.fim) +
+        ' · ' +
+        e.pet +
+        ' · ' +
+        e.servico +
+        ' · ' +
+        (e.profissional ?? 'Sem atribuição') +
+        ' · ' +
+        ROTULO_STATUS[e.status]
+      }
+      aria-label={hora(e.inicio) + ' ' + e.pet + ' ' + ROTULO_STATUS[e.status]}
+    >
+      <strong>
+        {hora(e.inicio)} {e.pet}
+      </strong>
+      <span>{e.servico}</span>
+      <small>
+        {e.profissional ?? 'Sem atribuição'} · {ROTULO_STATUS[e.status]}
+      </small>
+    </button>
+  );
 }
-export function CalendarioAgenda({dias,eventos,mensal,mes,aoAbrir,aoDia,aoNovo}:{dias:string[];eventos:Evento[];mensal:boolean;mes:string;aoAbrir:(id:number)=>void;aoDia:(dia:string)=>void;aoNovo?:(dia:string,horario:string)=>void}){
- const hoje=dataChave(new Date());
- if(mensal)return <div className="cal-scroll"><section className="cal-mes" aria-label="Grade mensal da agenda">{['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map(x=><div key={x} className="cal-dia-titulo">{x}</div>)}{dias.map(d=>{
-  const es=eventosDia(eventos,d);return <section key={d} className={'cal-celula'+(d.slice(0,7)!==mes?' cal-fora':'')+(d===hoje?' cal-hoje':'')} aria-label={label(d)}>
-  <div className="cal-dia-topo"><button className="link" aria-label={'Abrir dia '+d} onClick={()=>aoDia(d)}>{Number(d.slice(-2))}</button>{aoNovo&&<button type="button" className="link" aria-label={'Agendar em '+d} onClick={()=>aoNovo(d,'09:00')}>+</button>}</div>
-  {es.slice(0,3).map(e=><EventoBotao key={e.id} evento={e} aoAbrir={aoAbrir}/>)}{es.length>3&&<button className="link" onClick={()=>aoDia(d)}>+ {es.length-3} atendimento(s)</button>}
-  </section>;
- })}</section></div>;
- const colunas=dias.map(d=>colunasDia(eventos,d));
- const todos=colunas.flatMap(x=>x.itens),ini=Math.max(0,Math.min(7,Math.floor(Math.min(...todos.map(x=>x.inicio),420)/60))),fim=Math.min(24,Math.max(20,Math.ceil(Math.max(...todos.map(x=>x.fim),1200)/60)));
- const horas=Array.from({length:fim-ini},(_,i)=>(ini+i)*60),altura=(fim-ini)*64;
- return <div className="cal-scroll"><section className="cal-semana" aria-label="Grade semanal por horário">
- <div className="cal-dia-titulo">Hora</div>{dias.map(d=><div className={'cal-dia-titulo'+(d===hoje?' cal-hoje':'')} key={d}><button className="link" onClick={()=>aoDia(d)}>{label(d)}</button>{aoNovo&&<button className="link" aria-label={'Agendar em '+d} onClick={()=>aoNovo(d,'09:00')}>+</button>}</div>)}
- <div className="cal-horas" style={{height:altura}}>{horas.map(h=><div key={h} style={{height:64}}>{fmtMin(h)}</div>)}</div>
- {dias.map((d,index)=><div key={d} className={'cal-coluna'+(d===hoje?' cal-hoje':'')} style={{height:altura}}>{horas.map(h=><div key={h} className="cal-slot" style={{height:64}}>{aoNovo&&<button aria-label={'Agendar em '+d+' às '+fmtMin(h)} className="cal-slot-btn" onClick={()=>aoNovo(d,fmtMin(h))}>+</button>}</div>)}{colunas[index]!.itens.map(x=><EventoBotao key={x.evento.id} evento={x.evento} aoAbrir={aoAbrir} style={{position:'absolute',top:(x.inicio/60-ini)*64,height:Math.max(14,(x.fim-x.inicio)/60*64),left:(100*x.faixa/colunas[index]!.faixas)+'%',width:(100/colunas[index]!.faixas)+'%'}}/>)}</div>)}
- </section></div>;
+export function CalendarioAgenda({
+  dias,
+  eventos,
+  mensal,
+  mes,
+  aoAbrir,
+  aoDia,
+  aoNovo
+}: {
+  dias: string[];
+  eventos: Evento[];
+  mensal: boolean;
+  mes: string;
+  aoAbrir: (id: number) => void;
+  aoDia: (dia: string) => void;
+  aoNovo?: (dia: string, horario: string) => void;
+}) {
+  const hoje = dataChave(new Date());
+  if (mensal)
+    return (
+      <div className="cal-scroll">
+        <section className="cal-mes" aria-label="Grade mensal da agenda">
+          {['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((x) => (
+            <div key={x} className="cal-dia-titulo">
+              {x}
+            </div>
+          ))}
+          {dias.map((d) => {
+            const es = eventosDia(eventos, d);
+            return (
+              <section
+                key={d}
+                className={
+                  'cal-celula' + (d.slice(0, 7) !== mes ? ' cal-fora' : '') + (d === hoje ? ' cal-hoje' : '')
+                }
+                aria-label={label(d)}
+              >
+                <div className="cal-dia-topo">
+                  <button className="link" aria-label={'Abrir dia ' + d} onClick={() => aoDia(d)}>
+                    {Number(d.slice(-2))}
+                  </button>
+                  {aoNovo && (
+                    <button
+                      type="button"
+                      className="link"
+                      aria-label={'Agendar em ' + d}
+                      onClick={() => aoNovo(d, '09:00')}
+                    >
+                      +
+                    </button>
+                  )}
+                </div>
+                {es.slice(0, 3).map((e) => (
+                  <EventoBotao key={e.id} evento={e} aoAbrir={aoAbrir} />
+                ))}
+                {es.length > 3 && (
+                  <button className="link" onClick={() => aoDia(d)}>
+                    + {es.length - 3} atendimento(s)
+                  </button>
+                )}
+              </section>
+            );
+          })}
+        </section>
+      </div>
+    );
+  const colunas = dias.map((d) => colunasDia(eventos, d));
+  const todos = colunas.flatMap((x) => x.itens),
+    ini = Math.max(0, Math.min(7, Math.floor(Math.min(...todos.map((x) => x.inicio), 420) / 60))),
+    fim = Math.min(24, Math.max(20, Math.ceil(Math.max(...todos.map((x) => x.fim), 1200) / 60)));
+  const horas = Array.from({ length: fim - ini }, (_, i) => (ini + i) * 60),
+    altura = (fim - ini) * 64;
+  return (
+    <div className="cal-scroll">
+      <section className="cal-semana" aria-label="Grade semanal por horário">
+        <div className="cal-dia-titulo">Hora</div>
+        {dias.map((d) => (
+          <div className={'cal-dia-titulo' + (d === hoje ? ' cal-hoje' : '')} key={d}>
+            <button className="link" onClick={() => aoDia(d)}>
+              {label(d)}
+            </button>
+            {aoNovo && (
+              <button className="link" aria-label={'Agendar em ' + d} onClick={() => aoNovo(d, '09:00')}>
+                +
+              </button>
+            )}
+          </div>
+        ))}
+        <div className="cal-horas" style={{ height: altura }}>
+          {horas.map((h) => (
+            <div key={h} style={{ height: 64 }}>
+              {fmtMin(h)}
+            </div>
+          ))}
+        </div>
+        {dias.map((d, index) => (
+          <div key={d} className={'cal-coluna' + (d === hoje ? ' cal-hoje' : '')} style={{ height: altura }}>
+            {horas.map((h) => (
+              <div key={h} className="cal-slot" style={{ height: 64 }}>
+                {aoNovo && (
+                  <button
+                    aria-label={'Agendar em ' + d + ' às ' + fmtMin(h)}
+                    className="cal-slot-btn"
+                    onClick={() => aoNovo(d, fmtMin(h))}
+                  >
+                    +
+                  </button>
+                )}
+              </div>
+            ))}
+            {colunas[index]!.itens.map((x) => (
+              <EventoBotao
+                key={x.evento.id}
+                evento={x.evento}
+                aoAbrir={aoAbrir}
+                style={{
+                  position: 'absolute',
+                  top: (x.inicio / 60 - ini) * 64,
+                  height: Math.max(14, ((x.fim - x.inicio) / 60) * 64),
+                  left: (100 * x.faixa) / colunas[index]!.faixas + '%',
+                  width: 100 / colunas[index]!.faixas + '%'
+                }}
+              />
+            ))}
+          </div>
+        ))}
+      </section>
+    </div>
+  );
 }

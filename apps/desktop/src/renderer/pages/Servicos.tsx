@@ -44,7 +44,13 @@ export function Servicos({ podeGerenciar }: { podeGerenciar: boolean }) {
           icone={<Scissors size={32} />}
           titulo="Nenhum serviço cadastrado"
           texto="Cadastre banho, tosa e outros serviços com preço e duração por porte."
-          acao={podeGerenciar ? <button className="primario" onClick={() => setNovo(true)}>Cadastrar serviço</button> : undefined}
+          acao={
+            podeGerenciar ? (
+              <button className="primario" onClick={() => setNovo(true)}>
+                Cadastrar serviço
+              </button>
+            ) : undefined
+          }
         />
       )}
       {!!itens?.length && (
@@ -105,11 +111,15 @@ function NovoServico({ aoSalvar }: { aoSalvar: () => void }) {
       nome,
       categoria,
       tabela: Object.fromEntries(
-        PORTES.map((p) => [p, { precoCentavos: reaisParaCentavos(linhas[p].preco), duracaoMin: Number(linhas[p].duracao) }])
+        PORTES.map((p) => [
+          p,
+          { precoCentavos: reaisParaCentavos(linhas[p].preco), duracaoMin: Number(linhas[p].duracao) }
+        ])
       )
     })
   );
-  const set = (p: Porte, k: 'preco' | 'duracao', v: string) => setLinhas({ ...linhas, [p]: { ...linhas[p], [k]: v } });
+  const set = (p: Porte, k: 'preco' | 'duracao', v: string) =>
+    setLinhas({ ...linhas, [p]: { ...linhas[p], [k]: v } });
 
   return (
     <form

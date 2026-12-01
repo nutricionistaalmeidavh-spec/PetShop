@@ -1,4 +1,4 @@
-import {useDados,Paginador} from '../useDados.tsx';
+import { useDados, Paginador } from '../useDados.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Plus, Search, Users } from 'lucide-react';
 import { PORTES, ROTULO_PORTE } from '@petshop/domain';
@@ -22,8 +22,8 @@ interface Pet {
   pesoGramas: number | null;
   temperamento: string | null;
   alergias: string | null;
-  nascimento?: string|null;
-  observacoes?: string|null;
+  nascimento?: string | null;
+  observacoes?: string | null;
 }
 interface TutorDetalhe extends TutorLinha {
   observacoes: string | null;
@@ -33,10 +33,20 @@ interface TutorDetalhe extends TutorLinha {
 
 const POR_PAGINA = 25;
 export const formatarTelefone = (t: string) =>
-  t.length === 11 ? `(${t.slice(0, 2)}) ${t.slice(2, 7)}-${t.slice(7)}` : t.length === 10 ? `(${t.slice(0, 2)}) ${t.slice(2, 6)}-${t.slice(6)}` : t;
+  t.length === 11
+    ? `(${t.slice(0, 2)}) ${t.slice(2, 7)}-${t.slice(7)}`
+    : t.length === 10
+      ? `(${t.slice(0, 2)}) ${t.slice(2, 6)}-${t.slice(6)}`
+      : t;
 const ESPECIE: Record<string, string> = { cao: 'Cão', gato: 'Gato', outro: 'Outro' };
 
-export function Tutores({ podeEscrever,podeReembolsar=false }: { podeEscrever: boolean;podeReembolsar?:boolean }) {
+export function Tutores({
+  podeEscrever,
+  podeReembolsar = false
+}: {
+  podeEscrever: boolean;
+  podeReembolsar?: boolean;
+}) {
   const [busca, setBusca] = useState('');
   const [pagina, setPagina] = useState(1);
   const [dados, setDados] = useState<{ itens: TutorLinha[]; total: number } | null>(null);
@@ -47,7 +57,12 @@ export function Tutores({ podeEscrever,podeReembolsar=false }: { podeEscrever: b
   const carregar = useCallback(async () => {
     setErro(null);
     try {
-      setDados(await api('GET', `/api/tutores?busca=${encodeURIComponent(busca)}&pagina=${pagina}&porPagina=${POR_PAGINA}`));
+      setDados(
+        await api(
+          'GET',
+          `/api/tutores?busca=${encodeURIComponent(busca)}&pagina=${pagina}&porPagina=${POR_PAGINA}`
+        )
+      );
     } catch (e) {
       setErro(e);
     }
@@ -89,7 +104,13 @@ export function Tutores({ podeEscrever,podeReembolsar=false }: { podeEscrever: b
           icone={<Users size={32} />}
           titulo={busca ? 'Nada encontrado' : 'Nenhum tutor cadastrado'}
           texto={busca ? 'Tente outro nome ou telefone.' : 'Cadastre o primeiro tutor e os pets dele.'}
-          acao={!busca && podeEscrever ? <button className="primario" onClick={() => setNovo(true)}>Cadastrar tutor</button> : undefined}
+          acao={
+            !busca && podeEscrever ? (
+              <button className="primario" onClick={() => setNovo(true)}>
+                Cadastrar tutor
+              </button>
+            ) : undefined
+          }
         />
       )}
       {!!dados?.itens.length && (
@@ -142,15 +163,43 @@ export function Tutores({ podeEscrever,podeReembolsar=false }: { podeEscrever: b
         />
       </Dialogo>
       <Dialogo titulo="Ficha do tutor" aberto={aberto !== null} aoFechar={() => setAberto(null)}>
-        {aberto !== null && <FichaTutor id={aberto} podeEscrever={podeEscrever} podeReembolsar={podeReembolsar} aoMudar={carregar} aoArquivar={()=>{setAberto(null);void carregar();}} />}
+        {aberto !== null && (
+          <FichaTutor
+            id={aberto}
+            podeEscrever={podeEscrever}
+            podeReembolsar={podeReembolsar}
+            aoMudar={carregar}
+            aoArquivar={() => {
+              setAberto(null);
+              void carregar();
+            }}
+          />
+        )}
       </Dialogo>
     </section>
   );
 }
 
-function NovoTutor({ aoSalvar, inicial }: { aoSalvar: (id: number) => void; inicial?: Omit<TutorDetalhe,'pets'> }) {
-  const [f, setF] = useState({ nome: inicial?.nome??'', telefone: inicial?.telefone??'', email: inicial?.email??'', observacoes: inicial?.observacoes??'', consentimentoWhatsapp: !!inicial?.consentimentoWhatsappEm });
-  const envio = useEnvio((commandId) => api<{ id: number }>('POST', inicial?'/api/tutores/'+inicial.id+'/editar':'/api/tutores', { commandId, ...f }));
+function NovoTutor({
+  aoSalvar,
+  inicial
+}: {
+  aoSalvar: (id: number) => void;
+  inicial?: Omit<TutorDetalhe, 'pets'>;
+}) {
+  const [f, setF] = useState({
+    nome: inicial?.nome ?? '',
+    telefone: inicial?.telefone ?? '',
+    email: inicial?.email ?? '',
+    observacoes: inicial?.observacoes ?? '',
+    consentimentoWhatsapp: !!inicial?.consentimentoWhatsappEm
+  });
+  const envio = useEnvio((commandId) =>
+    api<{ id: number }>('POST', inicial ? '/api/tutores/' + inicial.id + '/editar' : '/api/tutores', {
+      commandId,
+      ...f
+    })
+  );
   return (
     <form
       onSubmit={async (e) => {
@@ -163,7 +212,12 @@ function NovoTutor({ aoSalvar, inicial }: { aoSalvar: (id: number) => void; inic
         <input required value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} autoFocus />
       </Campo>
       <Campo rotulo="WhatsApp / telefone" dica="Com DDD">
-        <input required inputMode="tel" value={f.telefone} onChange={(e) => setF({ ...f, telefone: e.target.value })} />
+        <input
+          required
+          inputMode="tel"
+          value={f.telefone}
+          onChange={(e) => setF({ ...f, telefone: e.target.value })}
+        />
       </Campo>
       <Campo rotulo="E-mail (opcional)">
         <input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
@@ -189,12 +243,24 @@ function NovoTutor({ aoSalvar, inicial }: { aoSalvar: (id: number) => void; inic
   );
 }
 
-function FichaTutor({ id, podeEscrever,podeReembolsar, aoMudar, aoArquivar }: { id: number; podeEscrever: boolean;podeReembolsar:boolean; aoMudar: () => void; aoArquivar:()=>void }) {
+function FichaTutor({
+  id,
+  podeEscrever,
+  podeReembolsar,
+  aoMudar,
+  aoArquivar
+}: {
+  id: number;
+  podeEscrever: boolean;
+  podeReembolsar: boolean;
+  aoMudar: () => void;
+  aoArquivar: () => void;
+}) {
   const [t, setT] = useState<(Omit<TutorDetalhe, 'pets'> & { pets: Pet[] }) | null>(null);
   const [erro, setErro] = useState<unknown>(null);
   const [novoPet, setNovoPet] = useState(false);
-  const [editarTutor,setEditarTutor]=useState(false);
-  const [editarPet,setEditarPet]=useState<number|null>(null);
+  const [editarTutor, setEditarTutor] = useState(false);
+  const [editarPet, setEditarPet] = useState<number | null>(null);
   const carregar = useCallback(() => api('GET', `/api/tutores/${id}`).then(setT, setErro), [id]);
   useEffect(() => {
     void carregar();
@@ -205,8 +271,28 @@ function FichaTutor({ id, podeEscrever,podeReembolsar, aoMudar, aoArquivar }: { 
   return (
     <div className="ficha">
       <h3>{t.nome}</h3>
-      {podeEscrever&&<div className="acoes"><button type="button" className="secundario" onClick={()=>setEditarTutor(!editarTutor)}>Editar tutor</button><Arquivar caminho={'/api/tutores/'+id+'/arquivar'} nome={t.nome+' e seus pets'} aoSalvar={aoArquivar}/></div>}
-      {editarTutor&&<NovoTutor inicial={t} aoSalvar={()=>{setEditarTutor(false);void carregar();aoMudar();}}/>}
+      {podeEscrever && (
+        <div className="acoes">
+          <button type="button" className="secundario" onClick={() => setEditarTutor(!editarTutor)}>
+            Editar tutor
+          </button>
+          <Arquivar
+            caminho={'/api/tutores/' + id + '/arquivar'}
+            nome={t.nome + ' e seus pets'}
+            aoSalvar={aoArquivar}
+          />
+        </div>
+      )}
+      {editarTutor && (
+        <NovoTutor
+          inicial={t}
+          aoSalvar={() => {
+            setEditarTutor(false);
+            void carregar();
+            aoMudar();
+          }}
+        />
+      )}
       <p className="meta">
         {formatarTelefone(t.telefone)}
         {t.email && ` · ${t.email}`}
@@ -237,14 +323,45 @@ function FichaTutor({ id, podeEscrever,podeReembolsar, aoMudar, aoArquivar }: { 
         {t.pets.map((p) => (
           <li key={p.id}>
             <strong>{p.nome}</strong>
-            {podeEscrever&&<><Historico petId={p.id}/><Pacotes petId={p.id} podeReembolsar={podeReembolsar}/><div className="acoes"><button className="link" onClick={()=>setEditarPet(editarPet===p.id?null:p.id)}>Editar pet</button><Arquivar caminho={'/api/pets/'+p.id+'/arquivar'} nome={p.nome} aoSalvar={()=>{void carregar();aoMudar();}}/></div>{editarPet===p.id&&<NovoPet inicial={p} tutorId={id} aoCancelar={()=>setEditarPet(null)} aoSalvar={()=>{setEditarPet(null);void carregar();aoMudar();}}/>}</>}
+            {podeEscrever && (
+              <>
+                <Historico petId={p.id} />
+                <Pacotes petId={p.id} podeReembolsar={podeReembolsar} />
+                <div className="acoes">
+                  <button className="link" onClick={() => setEditarPet(editarPet === p.id ? null : p.id)}>
+                    Editar pet
+                  </button>
+                  <Arquivar
+                    caminho={'/api/pets/' + p.id + '/arquivar'}
+                    nome={p.nome}
+                    aoSalvar={() => {
+                      void carregar();
+                      aoMudar();
+                    }}
+                  />
+                </div>
+                {editarPet === p.id && (
+                  <NovoPet
+                    inicial={p}
+                    tutorId={id}
+                    aoCancelar={() => setEditarPet(null)}
+                    aoSalvar={() => {
+                      setEditarPet(null);
+                      void carregar();
+                      aoMudar();
+                    }}
+                  />
+                )}
+              </>
+            )}
             <span className="meta">
               {ESPECIE[p.especie]} · {p.raca ?? 'SRD'} · {ROTULO_PORTE[p.porte]}
               {p.pesoGramas ? ` · ${(p.pesoGramas / 1000).toLocaleString('pt-BR')} kg` : ''}
             </span>
             {(p.alergias || p.temperamento) && (
               <span className="aviso-pet">
-                <AlertTriangle size={14} aria-hidden /> {[p.alergias && `Alergias: ${p.alergias}`, p.temperamento].filter(Boolean).join(' · ')}
+                <AlertTriangle size={14} aria-hidden />{' '}
+                {[p.alergias && `Alergias: ${p.alergias}`, p.temperamento].filter(Boolean).join(' · ')}
               </span>
             )}
           </li>
@@ -254,12 +371,33 @@ function FichaTutor({ id, podeEscrever,podeReembolsar, aoMudar, aoArquivar }: { 
   );
 }
 
-function NovoPet({ tutorId, aoSalvar, aoCancelar, inicial }: { tutorId: number; aoSalvar: () => void; aoCancelar: () => void; inicial?:Pet }) {
-  const [f, setF] = useState({ nome: inicial?.nome??'', especie: inicial?.especie??'cao', raca: inicial?.raca??'', porte: inicial?.porte??'M', peso: inicial?.pesoGramas?String(inicial.pesoGramas/1000):'', temperamento: inicial?.temperamento??'', alergias: inicial?.alergias??'', nascimento:inicial?.nascimento??'', observacoes:inicial?.observacoes??'' });
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
+function NovoPet({
+  tutorId,
+  aoSalvar,
+  aoCancelar,
+  inicial
+}: {
+  tutorId: number;
+  aoSalvar: () => void;
+  aoCancelar: () => void;
+  inicial?: Pet;
+}) {
+  const [f, setF] = useState({
+    nome: inicial?.nome ?? '',
+    especie: inicial?.especie ?? 'cao',
+    raca: inicial?.raca ?? '',
+    porte: inicial?.porte ?? 'M',
+    peso: inicial?.pesoGramas ? String(inicial.pesoGramas / 1000) : '',
+    temperamento: inicial?.temperamento ?? '',
+    alergias: inicial?.alergias ?? '',
+    nascimento: inicial?.nascimento ?? '',
+    observacoes: inicial?.observacoes ?? ''
+  });
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+    setF({ ...f, [k]: e.target.value });
   const envio = useEnvio((commandId) => {
     const kg = Number(f.peso.replace(',', '.'));
-    return api('POST', inicial?'/api/pets/'+inicial.id+'/editar':'/api/pets', {
+    return api('POST', inicial ? '/api/pets/' + inicial.id + '/editar' : '/api/pets', {
       commandId,
       tutorId,
       nome: f.nome,
@@ -268,7 +406,9 @@ function NovoPet({ tutorId, aoSalvar, aoCancelar, inicial }: { tutorId: number; 
       porte: f.porte,
       pesoGramas: f.peso && kg > 0 ? Math.round(kg * 1000) : null,
       temperamento: f.temperamento,
-      alergias: f.alergias, nascimento:f.nascimento||null, observacoes:f.observacoes
+      alergias: f.alergias,
+      nascimento: f.nascimento || null,
+      observacoes: f.observacoes
     });
   });
   return (
@@ -306,11 +446,19 @@ function NovoPet({ tutorId, aoSalvar, aoCancelar, inicial }: { tutorId: number; 
           <input inputMode="decimal" value={f.peso} onChange={set('peso')} />
         </Campo>
         <Campo rotulo="Temperamento">
-          <input value={f.temperamento} onChange={set('temperamento')} placeholder="Ex.: medroso com secador" />
+          <input
+            value={f.temperamento}
+            onChange={set('temperamento')}
+            placeholder="Ex.: medroso com secador"
+          />
         </Campo>
       </div>
-      <Campo rotulo="Nascimento"><input type="date" value={f.nascimento} onChange={set('nascimento')}/></Campo>
-      <Campo rotulo="Observações"><input value={f.observacoes} onChange={set('observacoes')}/></Campo>
+      <Campo rotulo="Nascimento">
+        <input type="date" value={f.nascimento} onChange={set('nascimento')} />
+      </Campo>
+      <Campo rotulo="Observações">
+        <input value={f.observacoes} onChange={set('observacoes')} />
+      </Campo>
       <Campo rotulo="Alergias">
         <input value={f.alergias} onChange={set('alergias')} />
       </Campo>
@@ -327,16 +475,68 @@ function NovoPet({ tutorId, aoSalvar, aoCancelar, inicial }: { tutorId: number; 
   );
 }
 
-function Historico({petId}:{petId:number}){
- const [aberto,setAberto]=useState(false);
- return <div><button type="button" className="link" onClick={()=>setAberto(!aberto)}>{aberto?'Ocultar histórico':'Ver histórico'}</button>{aberto&&<HistoricoLista petId={petId}/>}</div>;
+function Historico({ petId }: { petId: number }) {
+  const [aberto, setAberto] = useState(false);
+  return (
+    <div>
+      <button type="button" className="link" onClick={() => setAberto(!aberto)}>
+        {aberto ? 'Ocultar histórico' : 'Ver histórico'}
+      </button>
+      {aberto && <HistoricoLista petId={petId} />}
+    </div>
+  );
 }
-function HistoricoLista({petId}:{petId:number}){
- const lista=useDados<{id:number;inicio:string;servico:string;status:string}[]>('/api/pets/'+petId+'/historico',[]);
- return <><Erro erro={lista.erro}/><Paginador lista={lista}/><ul>{lista.dados.length===0&&!lista.carregando?<li>Sem atendimentos</li>:lista.dados.map(a=><li key={a.id}>{new Date(a.inicio).toLocaleString('pt-BR')} · {a.servico} · {a.status}</li>)}</ul></>;
+function HistoricoLista({ petId }: { petId: number }) {
+  const lista = useDados<{ id: number; inicio: string; servico: string; status: string }[]>(
+    '/api/pets/' + petId + '/historico',
+    []
+  );
+  return (
+    <>
+      <Erro erro={lista.erro} />
+      <Paginador lista={lista} />
+      <ul>
+        {lista.dados.length === 0 && !lista.carregando ? (
+          <li>Sem atendimentos</li>
+        ) : (
+          lista.dados.map((a) => (
+            <li key={a.id}>
+              {new Date(a.inicio).toLocaleString('pt-BR')} · {a.servico} · {a.status}
+            </li>
+          ))
+        )}
+      </ul>
+    </>
+  );
 }
 
-function Arquivar({caminho,nome,aoSalvar}:{caminho:string;nome:string;aoSalvar:()=>void}){
- const [confirmar,setConfirmar]=useState(false);const envio=useEnvio(commandId=>api('POST',caminho,{commandId}));
- return <div><button type="button" className="link" onClick={()=>setConfirmar(!confirmar)}>Arquivar</button>{confirmar&&<div className="alerta"><p>Arquivar {nome}? Os registros históricos serão preservados.</p><button type="button" className="perigo" disabled={envio.enviando} onClick={async()=>{if(await envio.enviar())aoSalvar();}}>Confirmar arquivamento</button><button type="button" className="link" onClick={()=>setConfirmar(false)}>Cancelar</button><Erro erro={envio.erro}/></div>}</div>;
+function Arquivar({ caminho, nome, aoSalvar }: { caminho: string; nome: string; aoSalvar: () => void }) {
+  const [confirmar, setConfirmar] = useState(false);
+  const envio = useEnvio((commandId) => api('POST', caminho, { commandId }));
+  return (
+    <div>
+      <button type="button" className="link" onClick={() => setConfirmar(!confirmar)}>
+        Arquivar
+      </button>
+      {confirmar && (
+        <div className="alerta">
+          <p>Arquivar {nome}? Os registros históricos serão preservados.</p>
+          <button
+            type="button"
+            className="perigo"
+            disabled={envio.enviando}
+            onClick={async () => {
+              if (await envio.enviar()) aoSalvar();
+            }}
+          >
+            Confirmar arquivamento
+          </button>
+          <button type="button" className="link" onClick={() => setConfirmar(false)}>
+            Cancelar
+          </button>
+          <Erro erro={envio.erro} />
+        </div>
+      )}
+    </div>
+  );
 }

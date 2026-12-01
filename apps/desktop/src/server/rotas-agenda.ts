@@ -1,9 +1,9 @@
-import {paginaLista} from './paginacao.ts';
+import { paginaLista } from './paginacao.ts';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { registrarAcerto } from './erp.ts';
-import {validarDisponibilidade} from './escala.ts';
+import { validarDisponibilidade } from './escala.ts';
 import { consumirPacote } from './rotas-operacao.ts';
 import { agendamentoSchema, statusSchema } from '@petshop/contracts';
 import {
@@ -40,158 +40,322 @@ const SELECT_AGENDAMENTO = `
   JOIN servico s ON s.id = a.servico_id LEFT JOIN usuario u ON u.id=a.profissional_id`;
 
 type Linha = { status: StatusAgendamento; aceitaWhatsapp: number } & Record<string, unknown>;
-function proximosPorServico(status:StatusAgendamento,categorias:string){
- const cat=categorias.split(',');
- const banho=cat.some(c=>['banho','banho_tosa','hidratacao'].includes(c));
- const tosa=cat.some(c=>['tosa','banho_tosa'].includes(c));
- return proximosStatus(status).filter(p=>{
-  if(status==='check_in' && (banho||tosa))return p==='cancelado'||(banho?p==='em_banho':p==='em_tosa');
-  if(status==='em_banho')return tosa?p==='em_tosa':p==='pronto';
-  return true;
- });
+function proximosPorServico(status: StatusAgendamento, categorias: string) {
+  const cat = categorias.split(',');
+  const banho = cat.some((c) => ['banho', 'banho_tosa', 'hidratacao'].includes(c));
+  const tosa = cat.some((c) => ['tosa', 'banho_tosa'].includes(c));
+  return proximosStatus(status).filter((p) => {
+    if (status === 'check_in' && (banho || tosa))
+      return p === 'cancelado' || (banho ? p === 'em_banho' : p === 'em_tosa');
+    if (status === 'em_banho') return tosa ? p === 'em_tosa' : p === 'pronto';
+    return true;
+  });
 }
-const comProximos = (r: Linha) => ({ ...r, aceitaWhatsapp: !!r.aceitaWhatsapp, proximos: proximosPorServico(r.status,String(r.categorias??'')) });
+const comProximos = (r: Linha) => ({
+  ...r,
+  aceitaWhatsapp: !!r.aceitaWhatsapp,
+  proximos: proximosPorServico(r.status, String(r.categorias ?? ''))
+});
 
 export function rotasAgenda(app: FastifyInstance, db: Db) {
-  const idSchema=z.object({id:z.coerce.number().int().positive()});
-  app.get('/api/profissionais',async req=>{
-    exigir(db,req,'agenda.escrever');
-    return db.prepare("SELECT id,nome FROM usuario WHERE ativo=1 AND perfil IN ('admin','banhista') ORDER BY nome").all();
+  const idSchema = z.object({ id: z.coerce.number().int().positive() });
+  app.get('/api/profissionais', async (req) => {
+    exigir(db, req, 'agenda.escrever');
+    return db
+      .prepare("SELECT id,nome FROM usuario WHERE ativo=1 AND perfil IN ('admin','banhista') ORDER BY nome")
+      .all();
   });
-  app.get('/api/agenda/:id/atendimento',async req=>{
-    const u=exigir(db,req,'agenda.ler');
-    const {id}=validar(idSchema,req.params);
-    const row=db.prepare("SELECT t.id,t.agendamento_id AS agendamentoId,t.check_in AS checkIn,t.check_out AS checkOut,t.checklist_entrada AS checklistEntrada,t.checklist_saida AS checklistSaida,t.observacoes,t.revision FROM atendimento t JOIN agendamento a ON a.id=t.agendamento_id WHERE a.id=? AND (?!='banhista' OR a.profissional_id=?)").get(id,u.perfil,u.id);
-    if(!row) throw naoEncontrado('Atendimento');
+  app.get('/api/agenda/:id/atendimento', async (req) => {
+    const u = exigir(db, req, 'agenda.ler');
+    const { id } = validar(idSchema, req.params);
+    const row = db
+      .prepare(
+        "SELECT t.id,t.agendamento_id AS agendamentoId,t.check_in AS checkIn,t.check_out AS checkOut,t.checklist_entrada AS checklistEntrada,t.checklist_saida AS checklistSaida,t.observacoes,t.revision FROM atendimento t JOIN agendamento a ON a.id=t.agendamento_id WHERE a.id=? AND (?!='banhista' OR a.profissional_id=?)"
+      )
+      .get(id, u.perfil, u.id);
+    if (!row) throw naoEncontrado('Atendimento');
     return row;
   });
-  app.get('/api/pets/:id/historico',async(req,rep)=>{
-    exigir(db,req,'agenda.escrever');
-    const {id}=validar(idSchema,req.params);
-    return paginaLista(db,req,rep,SELECT_AGENDAMENTO+' WHERE a.pet_id=? ORDER BY a.inicio DESC,a.id DESC',[id]);
+  app.get('/api/pets/:id/historico', async (req, rep) => {
+    exigir(db, req, 'agenda.escrever');
+    const { id } = validar(idSchema, req.params);
+    return paginaLista(
+      db,
+      req,
+      rep,
+      SELECT_AGENDAMENTO + ' WHERE a.pet_id=? ORDER BY a.inicio DESC,a.id DESC',
+      [id]
+    );
   });
-  app.post('/api/agenda/:id/checklist',async req=>{
-    const u=exigir(db,req,'agenda.status');
-    const {id}=validar(idSchema,req.params);
-    const d=validar(z.object({commandId:z.string().uuid(),revision:z.number().int().positive(),entrada:z.string().max(2000).nullable(),saida:z.string().max(2000).nullable(),observacoes:z.string().max(2000).nullable()}),req.body);
-    return idempotente(db,d.commandId,'agenda.checklist.'+id,()=>{
-      const at=db.prepare('SELECT t.revision,a.profissional_id,a.status FROM atendimento t JOIN agendamento a ON a.id=t.agendamento_id WHERE a.id=?').get(id) as {revision:number;profissional_id:number|null;status:string}|undefined;
-      if(!at) throw naoEncontrado('Atendimento');
-      if(u.perfil==='banhista' && at.profissional_id!==u.id) throw new ErroHttp(403,'Atendimento não atribuído.');
-      if(['entregue','cancelado'].includes(at.status)||at.revision!==d.revision) throw new ErroHttp(409,'Atendimento encerrado ou alterado.');
-      db.prepare('UPDATE atendimento SET checklist_entrada=?,checklist_saida=?,observacoes=?,revision=revision+1 WHERE agendamento_id=?').run(d.entrada,d.saida,d.observacoes,id);
-      auditar(db,u.id,'checklist','agendamento',id);
-      return {revision:at.revision+1};
-    },{autor:u.id,dados:d});
+  app.post('/api/agenda/:id/checklist', async (req) => {
+    const u = exigir(db, req, 'agenda.status');
+    const { id } = validar(idSchema, req.params);
+    const d = validar(
+      z.object({
+        commandId: z.string().uuid(),
+        revision: z.number().int().positive(),
+        entrada: z.string().max(2000).nullable(),
+        saida: z.string().max(2000).nullable(),
+        observacoes: z.string().max(2000).nullable()
+      }),
+      req.body
+    );
+    return idempotente(
+      db,
+      d.commandId,
+      'agenda.checklist.' + id,
+      () => {
+        const at = db
+          .prepare(
+            'SELECT t.revision,a.profissional_id,a.status FROM atendimento t JOIN agendamento a ON a.id=t.agendamento_id WHERE a.id=?'
+          )
+          .get(id) as { revision: number; profissional_id: number | null; status: string } | undefined;
+        if (!at) throw naoEncontrado('Atendimento');
+        if (u.perfil === 'banhista' && at.profissional_id !== u.id)
+          throw new ErroHttp(403, 'Atendimento não atribuído.');
+        if (['entregue', 'cancelado'].includes(at.status) || at.revision !== d.revision)
+          throw new ErroHttp(409, 'Atendimento encerrado ou alterado.');
+        db.prepare(
+          'UPDATE atendimento SET checklist_entrada=?,checklist_saida=?,observacoes=?,revision=revision+1 WHERE agendamento_id=?'
+        ).run(d.entrada, d.saida, d.observacoes, id);
+        auditar(db, u.id, 'checklist', 'agendamento', id);
+        return { revision: at.revision + 1 };
+      },
+      { autor: u.id, dados: d }
+    );
   });
   app.get('/api/agenda', async (req) => {
-    const u=exigir(db, req, 'agenda.ler');
+    const u = exigir(db, req, 'agenda.ler');
     const { de, ate } = validar(periodoSchema, req.query);
     const rows = db
-      .prepare(`${SELECT_AGENDAMENTO} WHERE a.fim > ? AND a.inicio < ? AND (?!='banhista' OR a.profissional_id=?) ORDER BY a.inicio, a.id`)
-      .all(new Date(de).toISOString(),new Date(ate).toISOString(),u.perfil,u.id) as Linha[];
+      .prepare(
+        `${SELECT_AGENDAMENTO} WHERE a.fim > ? AND a.inicio < ? AND (?!='banhista' OR a.profissional_id=?) ORDER BY a.inicio, a.id`
+      )
+      .all(new Date(de).toISOString(), new Date(ate).toISOString(), u.perfil, u.id) as Linha[];
     return rows.map(comProximos);
   });
 
   app.post('/api/agenda', async (req) => {
     const u = exigir(db, req, 'agenda.escrever');
     const d = validar(agendamentoSchema, req.body);
-    return idempotente(db, d.commandId, 'agenda.criar', () => {
-      const pet = db.prepare('SELECT porte FROM pet WHERE id = ? AND arquivado_em IS NULL AND EXISTS (SELECT 1 FROM tutor t WHERE t.id=pet.tutor_id AND t.arquivado_em IS NULL)').get(d.petId) as
-        | { porte: Porte }
-        | undefined;
-      if (!pet) throw naoEncontrado('Pet');
-      const linhas=[...new Set([d.servicoId,...d.servicosAdicionais])].map(id=>{
-        const s=db.prepare('SELECT tabela,categoria FROM servico WHERE id=? AND ativo=1').get(id) as {tabela:string;categoria:string}|undefined;
-        if(!s) throw naoEncontrado('Serviço');
-        return {id,categoria:s.categoria,...precoParaPorte(JSON.parse(s.tabela) as TabelaPorPorte,pet.porte)};
-      });
-      const precoCentavos=linhas.reduce((n,l)=>n+l.precoCentavos,0);
-      const duracaoMin=linhas.reduce((n,l)=>n+l.duracaoMin,0);
-      if(d.profissionalId && !db.prepare("SELECT 1 FROM usuario WHERE id=? AND ativo=1 AND perfil IN ('admin','banhista')").get(d.profissionalId)) throw naoEncontrado('Profissional');
-      const serieId=d.recorrencia?randomUUID():null;
-      const criados:{id:number;fim:string}[]=[];
-      for(let i=0;i<(d.recorrencia?.quantidade??1);i++){
-      const inicio = new Date(new Date(d.inicio).getTime()+i*(d.recorrencia?.intervaloDias??0)*86400000);
-      const fim = new Date(inicio.getTime() + duracaoMin * 60_000);
-      validarDisponibilidade(db,d.profissionalId,inicio.toISOString(),fim.toISOString());
-      if(db.prepare("SELECT 1 FROM agendamento WHERE status NOT IN ('cancelado','faltou','entregue') AND inicio < ? AND fim > ? AND (pet_id=? OR profissional_id=?)").get(fim.toISOString(),inicio.toISOString(),d.petId,d.profissionalId??null)) throw new ErroHttp(409,'Horário ocupado para o pet ou profissional.');
-      const r = db
-        .prepare(
-          `INSERT INTO agendamento (pet_id, servico_id, inicio, fim, preco_centavos, status, observacoes, criado_por, criado_em, profissional_id,serie_id)
-           VALUES (?, ?, ?, ?, ?, 'agendado', ?, ?, ?, ?, ?)`
+    return idempotente(
+      db,
+      d.commandId,
+      'agenda.criar',
+      () => {
+        const pet = db
+          .prepare(
+            'SELECT porte FROM pet WHERE id = ? AND arquivado_em IS NULL AND EXISTS (SELECT 1 FROM tutor t WHERE t.id=pet.tutor_id AND t.arquivado_em IS NULL)'
+          )
+          .get(d.petId) as { porte: Porte } | undefined;
+        if (!pet) throw naoEncontrado('Pet');
+        const linhas = [...new Set([d.servicoId, ...d.servicosAdicionais])].map((id) => {
+          const s = db.prepare('SELECT tabela,categoria FROM servico WHERE id=? AND ativo=1').get(id) as
+            | { tabela: string; categoria: string }
+            | undefined;
+          if (!s) throw naoEncontrado('Serviço');
+          return {
+            id,
+            categoria: s.categoria,
+            ...precoParaPorte(JSON.parse(s.tabela) as TabelaPorPorte, pet.porte)
+          };
+        });
+        const precoCentavos = linhas.reduce((n, l) => n + l.precoCentavos, 0);
+        const duracaoMin = linhas.reduce((n, l) => n + l.duracaoMin, 0);
+        if (
+          d.profissionalId &&
+          !db
+            .prepare("SELECT 1 FROM usuario WHERE id=? AND ativo=1 AND perfil IN ('admin','banhista')")
+            .get(d.profissionalId)
         )
-        .run(d.petId, d.servicoId, inicio.toISOString(), fim.toISOString(), precoCentavos, d.observacoes, u.id, agora(),d.profissionalId??null,serieId);
-      const id = Number(r.lastInsertRowid);
-      for(const l of linhas) db.prepare('INSERT INTO agendamento_servico(agendamento_id,servico_id,preco_centavos,duracao_min,categoria) VALUES (?,?,?,?,?)').run(id,l.id,l.precoCentavos,l.duracaoMin,l.categoria);
-      db.prepare(
-        "INSERT INTO agendamento_status (agendamento_id, de, para, usuario_id, em) VALUES (?, NULL, 'agendado', ?, ?)"
-      ).run(id, u.id, agora());
-      auditar(db, u.id, 'criar', 'agendamento', id);
-      criados.push({id,fim:fim.toISOString()});
-      }
-      return {...criados[0]!,precoCentavos,ids:criados.map(c=>c.id),serieId};
-    }, { autor: u.id, dados: d });
+          throw naoEncontrado('Profissional');
+        const serieId = d.recorrencia ? randomUUID() : null;
+        const criados: { id: number; fim: string }[] = [];
+        for (let i = 0; i < (d.recorrencia?.quantidade ?? 1); i++) {
+          const inicio = new Date(
+            new Date(d.inicio).getTime() + i * (d.recorrencia?.intervaloDias ?? 0) * 86400000
+          );
+          const fim = new Date(inicio.getTime() + duracaoMin * 60_000);
+          validarDisponibilidade(db, d.profissionalId, inicio.toISOString(), fim.toISOString());
+          if (
+            db
+              .prepare(
+                "SELECT 1 FROM agendamento WHERE status NOT IN ('cancelado','faltou','entregue') AND inicio < ? AND fim > ? AND (pet_id=? OR profissional_id=?)"
+              )
+              .get(fim.toISOString(), inicio.toISOString(), d.petId, d.profissionalId ?? null)
+          )
+            throw new ErroHttp(409, 'Horário ocupado para o pet ou profissional.');
+          const r = db
+            .prepare(
+              `INSERT INTO agendamento (pet_id, servico_id, inicio, fim, preco_centavos, status, observacoes, criado_por, criado_em, profissional_id,serie_id)
+           VALUES (?, ?, ?, ?, ?, 'agendado', ?, ?, ?, ?, ?)`
+            )
+            .run(
+              d.petId,
+              d.servicoId,
+              inicio.toISOString(),
+              fim.toISOString(),
+              precoCentavos,
+              d.observacoes,
+              u.id,
+              agora(),
+              d.profissionalId ?? null,
+              serieId
+            );
+          const id = Number(r.lastInsertRowid);
+          for (const l of linhas)
+            db.prepare(
+              'INSERT INTO agendamento_servico(agendamento_id,servico_id,preco_centavos,duracao_min,categoria) VALUES (?,?,?,?,?)'
+            ).run(id, l.id, l.precoCentavos, l.duracaoMin, l.categoria);
+          db.prepare(
+            "INSERT INTO agendamento_status (agendamento_id, de, para, usuario_id, em) VALUES (?, NULL, 'agendado', ?, ?)"
+          ).run(id, u.id, agora());
+          auditar(db, u.id, 'criar', 'agendamento', id);
+          criados.push({ id, fim: fim.toISOString() });
+        }
+        return { ...criados[0]!, precoCentavos, ids: criados.map((c) => c.id), serieId };
+      },
+      { autor: u.id, dados: d }
+    );
   });
 
-  app.post('/api/agenda/:id/reagendar',async req=>{
-    const u=exigir(db,req,'agenda.escrever');const {id}=validar(idSchema,req.params);
-    const d=validar(z.object({commandId:z.string().uuid(),revision:z.number().int().positive(),inicio:z.string().datetime({offset:true}),profissionalId:z.number().int().positive().nullable()}),req.body);
-    return idempotente(db,d.commandId,'agenda.reagendar.'+id,()=>{
-      const a=db.prepare('SELECT pet_id,inicio,fim,status,revision FROM agendamento WHERE id=?').get(id) as {pet_id:number;inicio:string;fim:string;status:string;revision:number}|undefined;
-      if(!a)throw naoEncontrado('Agendamento');
-      if(!['agendado','confirmado'].includes(a.status)||a.revision!==d.revision)throw new ErroHttp(409,'Agendamento iniciado ou alterado.');
-      if(d.profissionalId&&!db.prepare("SELECT 1 FROM usuario WHERE id=? AND ativo=1 AND perfil IN ('admin','banhista')").get(d.profissionalId))throw naoEncontrado('Profissional');
-      const inicio=new Date(d.inicio).toISOString();const fim=new Date(new Date(inicio).getTime()+new Date(a.fim).getTime()-new Date(a.inicio).getTime()).toISOString();
-      if(db.prepare("SELECT 1 FROM agendamento WHERE id<>? AND status NOT IN ('cancelado','faltou','entregue') AND inicio<? AND fim>? AND (pet_id=? OR profissional_id=?)").get(id,fim,inicio,a.pet_id,d.profissionalId))throw new ErroHttp(409,'Horário ocupado.');
-      validarDisponibilidade(db,d.profissionalId,inicio,fim);
-      db.prepare('UPDATE agendamento SET inicio=?,fim=?,profissional_id=?,revision=revision+1 WHERE id=?').run(inicio,fim,d.profissionalId,id);
-      auditar(db,u.id,'reagendar','agendamento',id,{anterior:a.inicio,novo:inicio});
-      return comProximos(db.prepare(SELECT_AGENDAMENTO+' WHERE a.id=?').get(id) as Linha);
-    },{autor:u.id,dados:d});
+  app.post('/api/agenda/:id/reagendar', async (req) => {
+    const u = exigir(db, req, 'agenda.escrever');
+    const { id } = validar(idSchema, req.params);
+    const d = validar(
+      z.object({
+        commandId: z.string().uuid(),
+        revision: z.number().int().positive(),
+        inicio: z.string().datetime({ offset: true }),
+        profissionalId: z.number().int().positive().nullable()
+      }),
+      req.body
+    );
+    return idempotente(
+      db,
+      d.commandId,
+      'agenda.reagendar.' + id,
+      () => {
+        const a = db
+          .prepare('SELECT pet_id,inicio,fim,status,revision FROM agendamento WHERE id=?')
+          .get(id) as
+          | { pet_id: number; inicio: string; fim: string; status: string; revision: number }
+          | undefined;
+        if (!a) throw naoEncontrado('Agendamento');
+        if (!['agendado', 'confirmado'].includes(a.status) || a.revision !== d.revision)
+          throw new ErroHttp(409, 'Agendamento iniciado ou alterado.');
+        if (
+          d.profissionalId &&
+          !db
+            .prepare("SELECT 1 FROM usuario WHERE id=? AND ativo=1 AND perfil IN ('admin','banhista')")
+            .get(d.profissionalId)
+        )
+          throw naoEncontrado('Profissional');
+        const inicio = new Date(d.inicio).toISOString();
+        const fim = new Date(
+          new Date(inicio).getTime() + new Date(a.fim).getTime() - new Date(a.inicio).getTime()
+        ).toISOString();
+        if (
+          db
+            .prepare(
+              "SELECT 1 FROM agendamento WHERE id<>? AND status NOT IN ('cancelado','faltou','entregue') AND inicio<? AND fim>? AND (pet_id=? OR profissional_id=?)"
+            )
+            .get(id, fim, inicio, a.pet_id, d.profissionalId)
+        )
+          throw new ErroHttp(409, 'Horário ocupado.');
+        validarDisponibilidade(db, d.profissionalId, inicio, fim);
+        db.prepare(
+          'UPDATE agendamento SET inicio=?,fim=?,profissional_id=?,revision=revision+1 WHERE id=?'
+        ).run(inicio, fim, d.profissionalId, id);
+        auditar(db, u.id, 'reagendar', 'agendamento', id, { anterior: a.inicio, novo: inicio });
+        return comProximos(db.prepare(SELECT_AGENDAMENTO + ' WHERE a.id=?').get(id) as Linha);
+      },
+      { autor: u.id, dados: d }
+    );
   });
   app.post('/api/agenda/:id/status', async (req) => {
     const u = exigir(db, req, 'agenda.status');
     const { id } = validar(z.object({ id: z.coerce.number().int().positive() }), req.params);
     const d = validar(statusSchema, req.body);
-    if(req.headers['x-petshop-operador']||req.headers['x-petshop-empresa']||req.headers['x-petshop-unidade']){
-      const esc=db.prepare('SELECT u.global_id AS operador,e.id AS empresa,un.id AS unidade FROM usuario u CROSS JOIN identidade_empresa e JOIN unidade un ON un.empresa_id=e.id WHERE u.id=?').get(u.id) as {operador:string;empresa:string;unidade:string};
-      if(req.headers['x-petshop-operador']!==esc.operador||req.headers['x-petshop-empresa']!==esc.empresa||req.headers['x-petshop-unidade']!==esc.unidade)throw new ErroHttp(403,'Fila pertence a outro operador ou instalação.');
+    if (
+      req.headers['x-petshop-operador'] ||
+      req.headers['x-petshop-empresa'] ||
+      req.headers['x-petshop-unidade']
+    ) {
+      const esc = db
+        .prepare(
+          'SELECT u.global_id AS operador,e.id AS empresa,un.id AS unidade FROM usuario u CROSS JOIN identidade_empresa e JOIN unidade un ON un.empresa_id=e.id WHERE u.id=?'
+        )
+        .get(u.id) as { operador: string; empresa: string; unidade: string };
+      if (
+        req.headers['x-petshop-operador'] !== esc.operador ||
+        req.headers['x-petshop-empresa'] !== esc.empresa ||
+        req.headers['x-petshop-unidade'] !== esc.unidade
+      )
+        throw new ErroHttp(403, 'Fila pertence a outro operador ou instalação.');
     }
-    return idempotente(db, d.commandId, `agenda.status.${id}`, () => {
-      const atual = db.prepare('SELECT status,revision,profissional_id,preco_centavos FROM agendamento WHERE id = ?').get(id) as
-        | { status: StatusAgendamento; revision: number; profissional_id:number|null;preco_centavos:number }
-        | undefined;
-      if (!atual) throw naoEncontrado('Agendamento');
-      if(u.perfil==='banhista' && atual.profissional_id!==u.id) throw new ErroHttp(403,'Atendimento não atribuído a você.');
-      if (atual.revision !== d.revision) {
-        throw new ErroHttp(409, 'Este agendamento foi alterado em outro aparelho. A agenda foi atualizada.');
-      }
-      const cat=db.prepare("SELECT GROUP_CONCAT(categoria,',') AS cat FROM agendamento_servico WHERE agendamento_id=?").get(id) as {cat:string|null};
-      if(!proximosPorServico(atual.status,cat.cat??'').includes(d.para))throw new ErroHttp(409,'Etapa incompatível com os serviços contratados.');
-      try {
-        validarTransicao({ de: atual.status, para: d.para, motivo: d.motivo });
-      } catch (e) {
-        throw new ErroHttp(e instanceof TransicaoInvalidaError ? 409 : 400, (e as Error).message);
-      }
-      if(d.para==='check_in') db.prepare('INSERT INTO atendimento(agendamento_id,check_in) VALUES (?,?)').run(id,agora());
-      if(d.para==='entregue'){
-        if(u.perfil==='banhista') throw new ErroHttp(403,'A recepção deve registrar a entrega.');
-        if(!d.acerto || (d.acerto==='isento' && atual.preco_centavos!==0)) throw new ErroHttp(409,'Informe o acerto financeiro antes da entrega.');
-        const at=db.prepare('SELECT id FROM atendimento WHERE agendamento_id=?').get(id) as {id:string}|undefined;
-        if(!at) throw new ErroHttp(409,'Atendimento não iniciado.');
-        if(d.acerto==='pacote')consumirPacote(db,d.pacoteId,id,at.id,u.id);
-        db.prepare('INSERT INTO atendimento_acerto(atendimento_id,tipo,valor_centavos,usuario_id,em) VALUES (?,?,?,?,?)').run(at.id,d.acerto,d.acerto==='pacote'?0:atual.preco_centavos,u.id,agora());
-        registrarAcerto(db,u.id,at.id,id,d.acerto,atual.preco_centavos);
-        db.prepare('UPDATE atendimento SET check_out=?,revision=revision+1 WHERE id=?').run(agora(),at.id);
-      }
-      db.prepare('UPDATE agendamento SET status = ?, revision = revision + 1 WHERE id = ?').run(d.para, id);
-      db.prepare(
-        'INSERT INTO agendamento_status (agendamento_id, de, para, motivo, usuario_id, em) VALUES (?, ?, ?, ?, ?, ?)'
-      ).run(id, atual.status, d.para, d.motivo, u.id, agora());
-      auditar(db, u.id, 'status', 'agendamento', id, { de: atual.status, para: d.para });
-      const linha = db.prepare(`${SELECT_AGENDAMENTO} WHERE a.id = ?`).get(id) as Linha;
-      return comProximos(linha);
-    }, { autor: u.id, dados: d });
+    return idempotente(
+      db,
+      d.commandId,
+      `agenda.status.${id}`,
+      () => {
+        const atual = db
+          .prepare('SELECT status,revision,profissional_id,preco_centavos FROM agendamento WHERE id = ?')
+          .get(id) as
+          | {
+              status: StatusAgendamento;
+              revision: number;
+              profissional_id: number | null;
+              preco_centavos: number;
+            }
+          | undefined;
+        if (!atual) throw naoEncontrado('Agendamento');
+        if (u.perfil === 'banhista' && atual.profissional_id !== u.id)
+          throw new ErroHttp(403, 'Atendimento não atribuído a você.');
+        if (atual.revision !== d.revision) {
+          throw new ErroHttp(
+            409,
+            'Este agendamento foi alterado em outro aparelho. A agenda foi atualizada.'
+          );
+        }
+        const cat = db
+          .prepare(
+            "SELECT GROUP_CONCAT(categoria,',') AS cat FROM agendamento_servico WHERE agendamento_id=?"
+          )
+          .get(id) as { cat: string | null };
+        if (!proximosPorServico(atual.status, cat.cat ?? '').includes(d.para))
+          throw new ErroHttp(409, 'Etapa incompatível com os serviços contratados.');
+        try {
+          validarTransicao({ de: atual.status, para: d.para, motivo: d.motivo });
+        } catch (e) {
+          throw new ErroHttp(e instanceof TransicaoInvalidaError ? 409 : 400, (e as Error).message);
+        }
+        if (d.para === 'check_in')
+          db.prepare('INSERT INTO atendimento(agendamento_id,check_in) VALUES (?,?)').run(id, agora());
+        if (d.para === 'entregue') {
+          if (u.perfil === 'banhista') throw new ErroHttp(403, 'A recepção deve registrar a entrega.');
+          if (!d.acerto || (d.acerto === 'isento' && atual.preco_centavos !== 0))
+            throw new ErroHttp(409, 'Informe o acerto financeiro antes da entrega.');
+          const at = db.prepare('SELECT id FROM atendimento WHERE agendamento_id=?').get(id) as
+            | { id: string }
+            | undefined;
+          if (!at) throw new ErroHttp(409, 'Atendimento não iniciado.');
+          if (d.acerto === 'pacote') consumirPacote(db, d.pacoteId, id, at.id, u.id);
+          db.prepare(
+            'INSERT INTO atendimento_acerto(atendimento_id,tipo,valor_centavos,usuario_id,em) VALUES (?,?,?,?,?)'
+          ).run(at.id, d.acerto, d.acerto === 'pacote' ? 0 : atual.preco_centavos, u.id, agora());
+          registrarAcerto(db, u.id, at.id, id, d.acerto, atual.preco_centavos);
+          db.prepare('UPDATE atendimento SET check_out=?,revision=revision+1 WHERE id=?').run(agora(), at.id);
+        }
+        db.prepare('UPDATE agendamento SET status = ?, revision = revision + 1 WHERE id = ?').run(d.para, id);
+        db.prepare(
+          'INSERT INTO agendamento_status (agendamento_id, de, para, motivo, usuario_id, em) VALUES (?, ?, ?, ?, ?, ?)'
+        ).run(id, atual.status, d.para, d.motivo, u.id, agora());
+        auditar(db, u.id, 'status', 'agendamento', id, { de: atual.status, para: d.para });
+        const linha = db.prepare(`${SELECT_AGENDAMENTO} WHERE a.id = ?`).get(id) as Linha;
+        return comProximos(linha);
+      },
+      { autor: u.id, dados: d }
+    );
   });
 }

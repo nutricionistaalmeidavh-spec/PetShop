@@ -9,7 +9,8 @@ export function PrimeiroAcesso({ aoConcluir }: { aoConcluir: () => void }) {
   const problemas = f.senha ? problemasDaSenha(f.senha) : [];
   const confere = f.senha === f.confirmar;
   const envio = useEnvio(() => api('POST', '/api/setup', f));
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setF({ ...f, [k]: e.target.value });
 
   return (
     <div className="tela-acesso">
@@ -37,7 +38,13 @@ export function PrimeiroAcesso({ aoConcluir }: { aoConcluir: () => void }) {
           <input required value={f.login} onChange={set('login')} autoComplete="username" />
         </Campo>
         <Campo rotulo="Senha" dica="Mínimo de 12 caracteres, com letras e números. Pode ser uma frase.">
-          <input type="password" required value={f.senha} onChange={set('senha')} autoComplete="new-password" />
+          <input
+            type="password"
+            required
+            value={f.senha}
+            onChange={set('senha')}
+            autoComplete="new-password"
+          />
         </Campo>
         {problemas.length > 0 && (
           <ul className="problemas" aria-live="polite">
@@ -47,7 +54,13 @@ export function PrimeiroAcesso({ aoConcluir }: { aoConcluir: () => void }) {
           </ul>
         )}
         <Campo rotulo="Confirmar senha">
-          <input type="password" required value={f.confirmar} onChange={set('confirmar')} autoComplete="new-password" />
+          <input
+            type="password"
+            required
+            value={f.confirmar}
+            onChange={set('confirmar')}
+            autoComplete="new-password"
+          />
         </Campo>
         {f.confirmar && !confere && <p className="problemas">As senhas não conferem.</p>}
         <Erro erro={envio.erro} />
@@ -78,10 +91,22 @@ export function Login({ loja, aoEntrar }: { loja: string | null; aoEntrar: () =>
         </div>
         <h1>Entrar</h1>
         <Campo rotulo="Login">
-          <input required value={login} onChange={(e) => setLogin(e.target.value)} autoFocus autoComplete="username" />
+          <input
+            required
+            value={login}
+            onChange={(e) => setLogin(e.target.value)}
+            autoFocus
+            autoComplete="username"
+          />
         </Campo>
         <Campo rotulo="Senha">
-          <input type="password" required value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="current-password" />
+          <input
+            type="password"
+            required
+            value={senha}
+            onChange={(e) => setSenha(e.target.value)}
+            autoComplete="current-password"
+          />
         </Campo>
         <Erro erro={envio.erro} />
         <button className="primario" disabled={envio.enviando}>
