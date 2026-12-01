@@ -103,8 +103,8 @@ export function gerarPdf({
     const row = registros[i]!,
       wrapped = colunas.map((c, j) => linhas(row[j], Math.max(5, Math.floor((c.largura - 8) / 5.4)))),
       height = Math.max(...wrapped.map((a) => a.length)) * 12 + 10;
-    let offset = 0,
-      maxLines = Math.max(...wrapped.map((a) => a.length));
+    let offset = 0;
+    const maxLines = Math.max(...wrapped.map((a) => a.length));
     while (offset < maxLines) {
       if (y < 74) begin();
       const take = Math.min(maxLines - offset, Math.floor((y - 58 - 10) / 12));

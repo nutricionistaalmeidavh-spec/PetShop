@@ -75,9 +75,10 @@ export async function iniciarServidor(
       app.log.error(e, 'Falha no backup automático');
     }
   };
-  let timer: ReturnType<typeof setInterval> | undefined;
+  const timer = setInterval(tentarBackup, 60 * 60 * 1000);
+  timer.unref();
   app.addHook('onClose', async () => {
-    if (timer) clearInterval(timer);
+    clearInterval(timer);
     await lan?.close();
     db.close();
   });
@@ -88,8 +89,6 @@ export async function iniciarServidor(
     throw e;
   }
   tentarBackup();
-  timer = setInterval(tentarBackup, 60 * 60 * 1000);
-  timer.unref();
   const address = app.server.address();
   const actualPort = typeof address === 'object' && address ? address.port : port;
   return { app, db, url: 'http://' + (host === '::1' ? '[::1]' : host) + ':' + actualPort, lanUrl };
