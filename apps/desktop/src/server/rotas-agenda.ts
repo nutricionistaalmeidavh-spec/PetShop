@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { registrarAcerto } from './erp.ts';
+import {validarDisponibilidade} from './escala.ts';
 import { consumirPacote } from './rotas-operacao.ts';
 import { agendamentoSchema, statusSchema } from '@petshop/contracts';
 import {
@@ -111,6 +112,7 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
       for(let i=0;i<(d.recorrencia?.quantidade??1);i++){
       const inicio = new Date(new Date(d.inicio).getTime()+i*(d.recorrencia?.intervaloDias??0)*86400000);
       const fim = new Date(inicio.getTime() + duracaoMin * 60_000);
+      validarDisponibilidade(db,d.profissionalId,inicio.toISOString(),fim.toISOString());
       if(db.prepare("SELECT 1 FROM agendamento WHERE status NOT IN ('cancelado','faltou','entregue') AND inicio < ? AND fim > ? AND (pet_id=? OR profissional_id=?)").get(fim.toISOString(),inicio.toISOString(),d.petId,d.profissionalId??null)) throw new ErroHttp(409,'Horário ocupado para o pet ou profissional.');
       const r = db
         .prepare(
@@ -140,6 +142,7 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
       if(d.profissionalId&&!db.prepare("SELECT 1 FROM usuario WHERE id=? AND ativo=1 AND perfil IN ('admin','banhista')").get(d.profissionalId))throw naoEncontrado('Profissional');
       const inicio=new Date(d.inicio).toISOString();const fim=new Date(new Date(inicio).getTime()+new Date(a.fim).getTime()-new Date(a.inicio).getTime()).toISOString();
       if(db.prepare("SELECT 1 FROM agendamento WHERE id<>? AND status NOT IN ('cancelado','faltou','entregue') AND inicio<? AND fim>? AND (pet_id=? OR profissional_id=?)").get(id,fim,inicio,a.pet_id,d.profissionalId))throw new ErroHttp(409,'Horário ocupado.');
+      validarDisponibilidade(db,d.profissionalId,inicio,fim);
       db.prepare('UPDATE agendamento SET inicio=?,fim=?,profissional_id=?,revision=revision+1 WHERE id=?').run(inicio,fim,d.profissionalId,id);
       auditar(db,u.id,'reagendar','agendamento',id,{anterior:a.inicio,novo:inicio});
       return comProximos(db.prepare(SELECT_AGENDAMENTO+' WHERE a.id=?').get(id) as Linha);
@@ -149,6 +152,10 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
     const u = exigir(db, req, 'agenda.status');
     const { id } = validar(z.object({ id: z.coerce.number().int().positive() }), req.params);
     const d = validar(statusSchema, req.body);
+    if(req.headers['x-petshop-operador']||req.headers['x-petshop-empresa']||req.headers['x-petshop-unidade']){
+      const esc=db.prepare('SELECT u.global_id AS operador,e.id AS empresa,un.id AS unidade FROM usuario u CROSS JOIN identidade_empresa e JOIN unidade un ON un.empresa_id=e.id WHERE u.id=?').get(u.id) as {operador:string;empresa:string;unidade:string};
+      if(req.headers['x-petshop-operador']!==esc.operador||req.headers['x-petshop-empresa']!==esc.empresa||req.headers['x-petshop-unidade']!==esc.unidade)throw new ErroHttp(403,'Fila pertence a outro operador ou instalação.');
+    }
     return idempotente(db, d.commandId, `agenda.status.${id}`, () => {
       const atual = db.prepare('SELECT status,revision,profissional_id,preco_centavos FROM agendamento WHERE id = ?').get(id) as
         | { status: StatusAgendamento; revision: number; profissional_id:number|null;preco_centavos:number }

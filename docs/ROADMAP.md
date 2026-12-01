@@ -14,8 +14,9 @@ Este documento consolida o roadmap após o merge P0–P3 do PR #2 (385e8c0). Mar
 - [x] Backup manual/automático, restauração validada da mesma empresa, cópia anterior à restauração.
 - [x] Pipeline NSIS Windows e smoke do executável empacotado.
 - [ ] Homologar instalação/atualização real no Windows, incluindo preservação de dados e consentimento de download/instalação (auto-update implementado, ainda não homologado).
-- [ ] ESLint no CI e revisão de acessibilidade/consistência dos componentes existentes.
-- [ ] Consolidar reuso do catálogo ArtiSys (módulos confirmados, versões pinadas e registro de consumo). Avaliar shadcn/Radix somente se necessário, sem reescrita gratuita.
+- [x] ESLint de corretude no CI; correções de rótulos acessíveis e prevenção de cliques duplos.
+- [ ] Auditoria abrangente de acessibilidade e consistência visual.
+- [x] Catálogo ArtiSys conferido e versões registradas em `artisys-modules.lock.json`; verificador de licença vendorizado e parser serial adaptado. Demais módulos avaliados, sem reescrita gratuita.
 
 ## P1 — Operação de banho e tosa
 
@@ -24,8 +25,10 @@ Este documento consolida o roadmap após o merge P0–P3 do PR #2 (385e8c0). Mar
 - [x] Painel operacional, pacotes pré-pagos, baixa de sessões e expiração.
 - [x] PWA LAN HTTPS com QR/PIN, convite de uso único, login individual e revogação.
 - [x] Modelos WhatsApp para pet pronto, lembrete e retorno (envio confirmado pelo operador).
-- [ ] Aperfeiçoar grade semanal/mensal, horários de trabalho, bloqueios e capacidade por profissional; calendário por dia e filtros já implementados.
-- [ ] Homologar sincronização móvel em rede instável e testes de conflito; fila local de mudanças operacionais já implementada, limitada a sessão aberta. Operações financeiras exigem conexão.
+- [x] Escala semanal opcional com turnos, validação de novos horários e indicador de ocupação pela escala atual.
+- [ ] Grade semanal/mensal completa e exceções de calendário; calendário por dia e filtros disponíveis.
+- [x] Fila local de estados operacionais vinculada à instalação e ao operador, com teste E2E de reconexão.
+- [ ] Homologação em rede física instável e cenários ampliados de conflito; fila limitada à sessão aberta, financeiro exige conexão.
 - [ ] Homologar PWA e pareamento em Android/iOS reais com certificado confiável.
 
 ## P2 — ERP comercial
@@ -36,10 +39,12 @@ Este documento consolida o roadmap após o merge P0–P3 do PR #2 (385e8c0). Mar
 - [x] Fiado, contas a pagar/receber, baixas, despesas e fluxo financeiro.
 - [x] Estorno integral de produtos, devoluções parciais por lote e reembolso de serviço pago.
 - [x] CSV e XLSX com modelos, prévia, erros por linha, rejeição de duplicatas e importação transacional.
-- [ ] Homologar balança serial (digitação manual permanece disponível).
+- [x] Leitura serial opcional de saída textual kg/g, escolha de porta e confirmação do peso.
+- [ ] Homologar modelos físicos e protocolos específicos; digitação manual permanece disponível.
 - [ ] Completar regularização de reembolso de fiado/pacotes e conciliação de adquirentes conforme escopo de pagamento.
 - [ ] Homologar impressão 58/80 mm, comprovantes e etiquetas em periféricos reais (impressão pelo sistema já implementada); avaliar driver térmico dedicado.
-- [ ] Relatórios PDF dedicados; impressão/salvar PDF pelo navegador disponível.
+- [x] Impressão da ordem de serviço e dos indicadores, com opção de salvar PDF pelo diálogo.
+- [ ] Geração de relatórios PDF dedicados além da impressão.
 
 ## P3 — Gestão avançada e qualidade
 
@@ -47,8 +52,9 @@ Este documento consolida o roadmap após o merge P0–P3 do PR #2 (385e8c0). Mar
 - [x] Comissões por profissional com percentual congelado e registro de pagamento.
 - [x] Consumo de insumos por serviço, CRM, inatividade, fidelidade e previsão de recompra por histórico.
 - [x] Táxi dog vinculado aos atendimentos.
-- [ ] Revisão do guia inicial e documentação operacional (guia e manual preliminar implementados).
-- [ ] Auditoria visual completa, testes de acessibilidade e fluxos de regressão ampliados, inclusive sincronização e restauração.
+- [x] Guia inicial e manual operacional atualizados com limites dos fluxos.
+- [x] Regressões automatizadas ampliadas (restauração, sincronização móvel, ERP, XLSX, devoluções, escala e opt-in).
+- [ ] Auditoria visual e acessibilidade abrangentes em dispositivos físicos.
 - [ ] Homologação de versão estável, sem exigir publicação comercial, landing ou anúncio.
 
 ## P4 — Expansões técnicas futuras
@@ -65,3 +71,9 @@ Este documento consolida o roadmap após o merge P0–P3 do PR #2 (385e8c0). Mar
 - [CI aprovado: 42 testes e 2 E2E, typecheck e build](https://github.com/nutricionistaalmeidavh-spec/PetShop/actions/runs/46745978151).
 - [NSIS e smoke Windows aprovados](https://github.com/nutricionistaalmeidavh-spec/PetShop/actions/runs/46745978171).
 - Limites: fila offline restrita a estados operacionais; XLSX lê a primeira folha e rejeita fórmulas; assinatura manuscrita não é assinatura digital certificada; pagamentos são registros manuais. Nenhuma homologação física deve ser inferida dos testes automatizados.
+
+## Complementos do PR #3
+
+- Licença Ed25519 opcional, verificada offline com chave pública do emissor, sem bloqueio do núcleo. Configuração do emissor comercial não provisionada.
+- Estatísticas locais opt-in, sem transmissão externa, desativadas por padrão, com exclusão das contagens ao desativar. Expurgo por janela de 90 dias na coleta.
+- [CI com lint e teste de reconexão](https://github.com/nutricionistaalmeidavh-spec/PetShop/actions/runs/46747142132) e [NSIS](https://github.com/nutricionistaalmeidavh-spec/PetShop/actions/runs/46747142383) aprovados antes da inclusão das escalas e opt-in; validação do head deve ser consultada no PR #3.

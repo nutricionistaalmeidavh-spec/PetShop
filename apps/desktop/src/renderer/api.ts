@@ -8,13 +8,13 @@ export class ErroApi extends Error {
   }
 }
 
-export async function api<T = any>(metodo: 'GET' | 'POST', url: string, corpo?: unknown): Promise<T> {
+export async function api<T = any>(metodo: 'GET' | 'POST', url: string, corpo?: unknown,extras?:Record<string,string>): Promise<T> {
   let r: Response;
   try {
     r = await fetch(url, {
       method: metodo,
       credentials: 'same-origin',
-      headers: corpo !== undefined ? { 'content-type': 'application/json' } : {},
+      headers: { ...(corpo !== undefined ? { 'content-type': 'application/json' } : {}),...extras },
       body: corpo !== undefined ? JSON.stringify(corpo) : undefined
     });
   } catch {

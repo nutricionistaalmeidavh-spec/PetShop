@@ -16,6 +16,9 @@ import { rotasErp } from './erp.ts';
 import {rotasDevolucoes} from './devolucoes.ts';
 import { rotasGestao } from './gestao.ts';
 import { rotasImportacao } from './importacao.ts';
+import {rotasLicenca} from './licenca.ts';
+import {rotasEscala} from './escala.ts';
+import {rotasTelemetria} from './telemetria.ts';
 import { dispositivoDaRequisicao, rotasPareamento } from './pareamento.ts';
 
 export interface OpcoesApp {
@@ -67,6 +70,9 @@ export async function criarApp({ db, dataDir, rendererDir, logger = false, modoL
   rotasDevolucoes(app,db);
   rotasGestao(app,db);
   rotasImportacao(app,db);
+  rotasLicenca(app,db,modoLan);
+  rotasEscala(app,db);
+  rotasTelemetria(app,db,modoLan);
 
   app.get('/api/backup/lista',async req=>{exigir(db,req,'backup.executar');return {itens:listarBackups(dataDir),pendente:restauracaoPendente(dataDir)};});
   app.post('/api/backup/restaurar',async req=>{

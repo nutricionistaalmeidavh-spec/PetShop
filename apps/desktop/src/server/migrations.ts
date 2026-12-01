@@ -277,5 +277,15 @@ CREATE TABLE devolucao_item(id TEXT PRIMARY KEY,devolucao_id TEXT NOT NULL REFER
 CREATE INDEX devolucao_item_venda ON devolucao_item(venda_item_id);
 CREATE TABLE devolucao_lote(id TEXT PRIMARY KEY,devolucao_id TEXT NOT NULL REFERENCES devolucao(id),movimento_id TEXT NOT NULL REFERENCES estoque_mov(id),quantidade INTEGER NOT NULL CHECK(quantidade>0),custo_centavos INTEGER NOT NULL CHECK(custo_centavos>=0));
 CREATE INDEX devolucao_lote_mov ON devolucao_lote(movimento_id);
+`},
+  {id:11,nome:'licenca_opcional',sql:`
+CREATE TABLE licenca_local(id INTEGER PRIMARY KEY CHECK(id=1),token TEXT NOT NULL,em TEXT NOT NULL,usuario_id INTEGER NOT NULL REFERENCES usuario(id));
+`},
+  {id:12,nome:'escala_telemetria_local',sql:`
+CREATE TABLE profissional_escala(profissional_id INTEGER PRIMARY KEY REFERENCES usuario(id));
+CREATE TABLE profissional_horario(profissional_id INTEGER NOT NULL REFERENCES profissional_escala(profissional_id) ON DELETE CASCADE,dia INTEGER NOT NULL CHECK(dia BETWEEN 0 AND 6),inicio INTEGER NOT NULL CHECK(inicio>=0),fim INTEGER NOT NULL CHECK(fim<=1440 AND fim>inicio),PRIMARY KEY(profissional_id,dia,inicio));
+CREATE TABLE telemetria_config(id INTEGER PRIMARY KEY CHECK(id=1),habilitada INTEGER NOT NULL CHECK(habilitada IN(0,1)));
+INSERT INTO telemetria_config VALUES(1,0);
+CREATE TABLE telemetria_dia(dia TEXT NOT NULL,evento TEXT NOT NULL,quantidade INTEGER NOT NULL CHECK(quantidade>0),PRIMARY KEY(dia,evento));
 `}
 ];
