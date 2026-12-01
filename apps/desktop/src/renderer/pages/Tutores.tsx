@@ -1,0 +1,317 @@
+import { useCallback, useEffect, useState } from 'react';
+import { AlertTriangle, Plus, Search, Users } from 'lucide-react';
+import { PORTES, ROTULO_PORTE } from '@petshop/domain';
+import { api } from '../api.ts';
+import { Campo, Dialogo, Erro, useEnvio, Vazio } from '../ui.tsx';
+
+interface TutorLinha {
+  id: number;
+  nome: string;
+  telefone: string;
+  email: string | null;
+  pets: string | null;
+}
+interface Pet {
+  id: number;
+  nome: string;
+  especie: string;
+  raca: string | null;
+  porte: 'P' | 'M' | 'G' | 'GG';
+  pesoGramas: number | null;
+  temperamento: string | null;
+  alergias: string | null;
+}
+interface TutorDetalhe extends TutorLinha {
+  observacoes: string | null;
+  consentimentoWhatsappEm: string | null;
+  pets: never;
+}
+
+const POR_PAGINA = 25;
+export const formatarTelefone = (t: string) =>
+  t.length === 11 ? `(${t.slice(0, 2)}) ${t.slice(2, 7)}-${t.slice(7)}` : t.length === 10 ? `(${t.slice(0, 2)}) ${t.slice(2, 6)}-${t.slice(6)}` : t;
+const ESPECIE: Record<string, string> = { cao: 'Cão', gato: 'Gato', outro: 'Outro' };
+
+export function Tutores({ podeEscrever }: { podeEscrever: boolean }) {
+  const [busca, setBusca] = useState('');
+  const [pagina, setPagina] = useState(1);
+  const [dados, setDados] = useState<{ itens: TutorLinha[]; total: number } | null>(null);
+  const [erro, setErro] = useState<unknown>(null);
+  const [novo, setNovo] = useState(false);
+  const [aberto, setAberto] = useState<number | null>(null);
+
+  const carregar = useCallback(async () => {
+    setErro(null);
+    try {
+      setDados(await api('GET', `/api/tutores?busca=${encodeURIComponent(busca)}&pagina=${pagina}&porPagina=${POR_PAGINA}`));
+    } catch (e) {
+      setErro(e);
+    }
+  }, [busca, pagina]);
+
+  useEffect(() => {
+    const t = setTimeout(carregar, 200);
+    return () => clearTimeout(t);
+  }, [carregar]);
+
+  const paginas = dados ? Math.max(1, Math.ceil(dados.total / POR_PAGINA)) : 1;
+
+  return (
+    <section className="pagina">
+      <header className="pagina-topo">
+        <h1>Tutores e pets</h1>
+        {podeEscrever && (
+          <button className="primario" onClick={() => setNovo(true)}>
+            <Plus size={18} /> Novo tutor
+          </button>
+        )}
+      </header>
+      <div className="busca">
+        <Search size={16} aria-hidden />
+        <input
+          aria-label="Buscar"
+          placeholder="Buscar por tutor, pet ou telefone"
+          value={busca}
+          onChange={(e) => {
+            setBusca(e.target.value);
+            setPagina(1);
+          }}
+        />
+      </div>
+      <Erro erro={erro} />
+      {dados === null && !erro && <p className="carregando">Carregando…</p>}
+      {dados?.total === 0 && (
+        <Vazio
+          icone={<Users size={32} />}
+          titulo={busca ? 'Nada encontrado' : 'Nenhum tutor cadastrado'}
+          texto={busca ? 'Tente outro nome ou telefone.' : 'Cadastre o primeiro tutor e os pets dele.'}
+          acao={!busca && podeEscrever ? <button className="primario" onClick={() => setNovo(true)}>Cadastrar tutor</button> : undefined}
+        />
+      )}
+      {!!dados?.itens.length && (
+        <div className="tabela-rolagem">
+          <table className="tabela">
+            <thead>
+              <tr>
+                <th>Tutor</th>
+                <th>Telefone</th>
+                <th>Pets</th>
+              </tr>
+            </thead>
+            <tbody>
+              {dados.itens.map((t) => (
+                <tr key={t.id} onClick={() => setAberto(t.id)} className="clicavel">
+                  <td>
+                    <button className="link" onClick={() => setAberto(t.id)}>
+                      {t.nome}
+                    </button>
+                  </td>
+                  <td>{formatarTelefone(t.telefone)}</td>
+                  <td>{t.pets ?? <span className="meta">Nenhum</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {paginas > 1 && (
+        <div className="paginacao">
+          <button className="secundario" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>
+            Anterior
+          </button>
+          <span>
+            Página {pagina} de {paginas} · {dados?.total} tutores
+          </span>
+          <button className="secundario" disabled={pagina >= paginas} onClick={() => setPagina(pagina + 1)}>
+            Próxima
+          </button>
+        </div>
+      )}
+
+      <Dialogo titulo="Novo tutor" aberto={novo} aoFechar={() => setNovo(false)}>
+        <NovoTutor
+          aoSalvar={(id) => {
+            setNovo(false);
+            void carregar();
+            setAberto(id);
+          }}
+        />
+      </Dialogo>
+      <Dialogo titulo="Ficha do tutor" aberto={aberto !== null} aoFechar={() => setAberto(null)}>
+        {aberto !== null && <FichaTutor id={aberto} podeEscrever={podeEscrever} aoMudar={carregar} />}
+      </Dialogo>
+    </section>
+  );
+}
+
+function NovoTutor({ aoSalvar }: { aoSalvar: (id: number) => void }) {
+  const [f, setF] = useState({ nome: '', telefone: '', email: '', observacoes: '', consentimentoWhatsapp: true });
+  const envio = useEnvio((commandId) => api<{ id: number }>('POST', '/api/tutores', { commandId, ...f }));
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const r = await envio.enviar();
+        if (r) aoSalvar(r.id);
+      }}
+    >
+      <Campo rotulo="Nome">
+        <input required value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} autoFocus />
+      </Campo>
+      <Campo rotulo="WhatsApp / telefone" dica="Com DDD">
+        <input required inputMode="tel" value={f.telefone} onChange={(e) => setF({ ...f, telefone: e.target.value })} />
+      </Campo>
+      <Campo rotulo="E-mail (opcional)">
+        <input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
+      </Campo>
+      <Campo rotulo="Observações">
+        <input value={f.observacoes} onChange={(e) => setF({ ...f, observacoes: e.target.value })} />
+      </Campo>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={f.consentimentoWhatsapp}
+          onChange={(e) => setF({ ...f, consentimentoWhatsapp: e.target.checked })}
+        />
+        Tutor aceita receber avisos pelo WhatsApp
+      </label>
+      <Erro erro={envio.erro} />
+      <div className="rodape-form">
+        <button className="primario" disabled={envio.enviando}>
+          {envio.enviando ? 'Salvando…' : 'Salvar tutor'}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function FichaTutor({ id, podeEscrever, aoMudar }: { id: number; podeEscrever: boolean; aoMudar: () => void }) {
+  const [t, setT] = useState<(Omit<TutorDetalhe, 'pets'> & { pets: Pet[] }) | null>(null);
+  const [erro, setErro] = useState<unknown>(null);
+  const [novoPet, setNovoPet] = useState(false);
+  const carregar = useCallback(() => api('GET', `/api/tutores/${id}`).then(setT, setErro), [id]);
+  useEffect(() => {
+    void carregar();
+  }, [carregar]);
+
+  if (erro) return <Erro erro={erro} />;
+  if (!t) return <p className="carregando">Carregando…</p>;
+  return (
+    <div className="ficha">
+      <h3>{t.nome}</h3>
+      <p className="meta">
+        {formatarTelefone(t.telefone)}
+        {t.email && ` · ${t.email}`}
+        {t.consentimentoWhatsappEm ? ' · aceita WhatsApp' : ' · sem consentimento de WhatsApp'}
+      </p>
+      {t.observacoes && <p>{t.observacoes}</p>}
+      <div className="subtitulo">
+        <h4>Pets</h4>
+        {podeEscrever && !novoPet && (
+          <button className="secundario" onClick={() => setNovoPet(true)}>
+            <Plus size={16} /> Adicionar pet
+          </button>
+        )}
+      </div>
+      {novoPet && (
+        <NovoPet
+          tutorId={id}
+          aoCancelar={() => setNovoPet(false)}
+          aoSalvar={() => {
+            setNovoPet(false);
+            void carregar();
+            aoMudar();
+          }}
+        />
+      )}
+      {t.pets.length === 0 && !novoPet && <p className="meta">Nenhum pet cadastrado ainda.</p>}
+      <ul className="lista-pets">
+        {t.pets.map((p) => (
+          <li key={p.id}>
+            <strong>{p.nome}</strong>
+            <span className="meta">
+              {ESPECIE[p.especie]} · {p.raca ?? 'SRD'} · {ROTULO_PORTE[p.porte]}
+              {p.pesoGramas ? ` · ${(p.pesoGramas / 1000).toLocaleString('pt-BR')} kg` : ''}
+            </span>
+            {(p.alergias || p.temperamento) && (
+              <span className="aviso-pet">
+                <AlertTriangle size={14} aria-hidden /> {[p.alergias && `Alergias: ${p.alergias}`, p.temperamento].filter(Boolean).join(' · ')}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function NovoPet({ tutorId, aoSalvar, aoCancelar }: { tutorId: number; aoSalvar: () => void; aoCancelar: () => void }) {
+  const [f, setF] = useState({ nome: '', especie: 'cao', raca: '', porte: 'M', peso: '', temperamento: '', alergias: '' });
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
+  const envio = useEnvio((commandId) => {
+    const kg = Number(f.peso.replace(',', '.'));
+    return api('POST', '/api/pets', {
+      commandId,
+      tutorId,
+      nome: f.nome,
+      especie: f.especie,
+      raca: f.raca,
+      porte: f.porte,
+      pesoGramas: f.peso && kg > 0 ? Math.round(kg * 1000) : null,
+      temperamento: f.temperamento,
+      alergias: f.alergias
+    });
+  });
+  return (
+    <form
+      className="sub-form"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (await envio.enviar()) aoSalvar();
+      }}
+    >
+      <div className="grade-2">
+        <Campo rotulo="Nome do pet">
+          <input required value={f.nome} onChange={set('nome')} autoFocus />
+        </Campo>
+        <Campo rotulo="Espécie">
+          <select value={f.especie} onChange={set('especie')}>
+            <option value="cao">Cão</option>
+            <option value="gato">Gato</option>
+            <option value="outro">Outro</option>
+          </select>
+        </Campo>
+        <Campo rotulo="Raça">
+          <input value={f.raca} onChange={set('raca')} placeholder="SRD" />
+        </Campo>
+        <Campo rotulo="Porte" dica="Define preço e duração">
+          <select value={f.porte} onChange={set('porte')}>
+            {PORTES.map((p) => (
+              <option key={p} value={p}>
+                {ROTULO_PORTE[p]}
+              </option>
+            ))}
+          </select>
+        </Campo>
+        <Campo rotulo="Peso (kg)">
+          <input inputMode="decimal" value={f.peso} onChange={set('peso')} />
+        </Campo>
+        <Campo rotulo="Temperamento">
+          <input value={f.temperamento} onChange={set('temperamento')} placeholder="Ex.: medroso com secador" />
+        </Campo>
+      </div>
+      <Campo rotulo="Alergias">
+        <input value={f.alergias} onChange={set('alergias')} />
+      </Campo>
+      <Erro erro={envio.erro} />
+      <div className="rodape-form">
+        <button type="button" className="link" onClick={aoCancelar}>
+          Cancelar
+        </button>
+        <button className="primario" disabled={envio.enviando}>
+          {envio.enviando ? 'Salvando…' : 'Salvar pet'}
+        </button>
+      </div>
+    </form>
+  );
+}

@@ -1,0 +1,144 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { FastifyInstance } from 'fastify';
+import { abrirBanco, type Db } from '../src/server/db.ts';
+import { criarApp } from '../src/server/app.ts';
+
+const SENHA = 'banho e tosa 2026';
+const tabela = {
+  P: { precoCentavos: 4500, duracaoMin: 60 },
+  M: { precoCentavos: 5500, duracaoMin: 75 },
+  G: { precoCentavos: 7000, duracaoMin: 90 },
+  GG: { precoCentavos: 9000, duracaoMin: 120 }
+};
+
+let app: FastifyInstance;
+let db: Db;
+let cookie = '';
+
+async function req(method: 'GET' | 'POST', url: string, body?: unknown, c = cookie) {
+  const r = await app.inject({ method, url, payload: body as object, headers: c ? { cookie: c } : {} });
+  return { status: r.statusCode, json: r.json(), setCookie: r.headers['set-cookie'] };
+}
+const cmd = () => crypto.randomUUID();
+const extrairCookie = (sc: unknown) => String(Array.isArray(sc) ? sc[0] : sc).split(';')[0]!;
+
+beforeEach(async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'petshop-'));
+  db = abrirBanco(join(dir, 'petshop.sqlite'));
+  app = await criarApp({ db, dataDir: dir });
+  cookie = '';
+});
+
+async function configurar() {
+  const r = await req('POST', '/api/setup', { nome: 'Dona', login: 'admin', senha: SENHA, nomeLoja: 'Pet Teste' });
+  expect(r.status).toBe(200);
+  cookie = extrairCookie(r.setCookie);
+}
+
+describe('primeiro acesso e login', () => {
+  it('não tem usuário padrão e exige senha forte', async () => {
+    expect((await req('GET', '/api/estado')).json.precisaSetup).toBe(true);
+    const fraca = await req('POST', '/api/setup', { nome: 'X', login: 'admin', senha: '123', nomeLoja: 'Loja' });
+    expect(fraca.status).toBe(400);
+  });
+
+  it('configura uma única vez', async () => {
+    await configurar();
+    const de_novo = await req('POST', '/api/setup', { nome: 'Y', login: 'outro', senha: SENHA, nomeLoja: 'L' });
+    expect(de_novo.status).toBe(409);
+  });
+
+  it('recusa senha errada e aceita a certa', async () => {
+    await configurar();
+    expect((await req('POST', '/api/login', { login: 'admin', senha: 'errada errada 1' }, '')).status).toBe(401);
+    expect((await req('POST', '/api/login', { login: 'ADMIN', senha: SENHA }, '')).status).toBe(200);
+  });
+
+  it('bloqueia a API sem sessão', async () => {
+    await configurar();
+    expect((await req('GET', '/api/tutores', undefined, '')).status).toBe(401);
+  });
+});
+
+describe('perfis no backend', () => {
+  it('banhista não cadastra tutor nem cria usuário', async () => {
+    await configurar();
+    await req('POST', '/api/usuarios', { commandId: cmd(), nome: 'Banhista', login: 'joao', senha: SENHA, perfil: 'banhista' });
+    const login = await req('POST', '/api/login', { login: 'joao', senha: SENHA }, '');
+    const banhista = extrairCookie(login.setCookie);
+    const r = await req('POST', '/api/tutores', { commandId: cmd(), nome: 'Ana', telefone: '11988887777' }, banhista);
+    expect(r.status).toBe(403);
+    expect((await req('GET', '/api/usuarios', undefined, banhista)).status).toBe(403);
+  });
+});
+
+describe('fluxo de banho e tosa', () => {
+  it('cadastra, agenda, avança status e entrega', async () => {
+    await configurar();
+    const tutor = await req('POST', '/api/tutores', { commandId: cmd(), nome: 'Ana Souza', telefone: '(11) 98888-7777' });
+    expect(tutor.status).toBe(200);
+    const pet = await req('POST', '/api/pets', {
+      commandId: cmd(),
+      tutorId: tutor.json.id,
+      nome: 'Thor',
+      especie: 'cao',
+      porte: 'G'
+    });
+    const servico = await req('POST', '/api/servicos', { commandId: cmd(), nome: 'Banho', categoria: 'banho', tabela });
+    const ag = await req('POST', '/api/agenda', {
+      commandId: cmd(),
+      petId: pet.json.id,
+      servicoId: servico.json.id,
+      inicio: '2026-12-02T13:00:00.000Z'
+    });
+    expect(ag.json.precoCentavos).toBe(7000);
+    expect(ag.json.fim).toBe('2026-12-02T14:30:00.000Z');
+
+    let revision = 1;
+    for (const para of ['check_in', 'em_banho', 'pronto', 'entregue']) {
+      const r = await req('POST', `/api/agenda/${ag.json.id}/status`, { commandId: cmd(), para, revision });
+      expect(r.status, para).toBe(200);
+      revision = r.json.revision;
+    }
+
+    const dia = await req('GET', '/api/agenda?de=2026-12-02T03:00:00.000Z&ate=2026-12-03T03:00:00.000Z');
+    expect(dia.json).toHaveLength(1);
+    expect(dia.json[0].status).toBe('entregue');
+    expect(dia.json[0].proximos).toEqual([]);
+
+    const busca = await req('GET', '/api/tutores?busca=thor');
+    expect(busca.json.total).toBe(1);
+  });
+
+  it('recusa transição inválida e revisão desatualizada', async () => {
+    await configurar();
+    const t = await req('POST', '/api/tutores', { commandId: cmd(), nome: 'B', telefone: '11999990000' });
+    const p = await req('POST', '/api/pets', { commandId: cmd(), tutorId: t.json.id, nome: 'Mel', especie: 'gato', porte: 'P' });
+    const s = await req('POST', '/api/servicos', { commandId: cmd(), nome: 'Banho', categoria: 'banho', tabela });
+    const a = await req('POST', '/api/agenda', { commandId: cmd(), petId: p.json.id, servicoId: s.json.id, inicio: '2026-12-02T13:00:00Z' });
+    expect((await req('POST', `/api/agenda/${a.json.id}/status`, { commandId: cmd(), para: 'entregue', revision: 1 })).status).toBe(409);
+    await req('POST', `/api/agenda/${a.json.id}/status`, { commandId: cmd(), para: 'check_in', revision: 1 });
+    expect((await req('POST', `/api/agenda/${a.json.id}/status`, { commandId: cmd(), para: 'em_banho', revision: 1 })).status).toBe(409);
+  });
+});
+
+describe('idempotência e backup', () => {
+  it('mesmo commandId não duplica cadastro', async () => {
+    await configurar();
+    const id = cmd();
+    const a = await req('POST', '/api/tutores', { commandId: id, nome: 'Ana', telefone: '11988887777' });
+    const b = await req('POST', '/api/tutores', { commandId: id, nome: 'Ana', telefone: '11988887777' });
+    expect(a.json.id).toBe(b.json.id);
+    expect((await req('GET', '/api/tutores')).json.total).toBe(1);
+  });
+
+  it('gera backup do banco', async () => {
+    await configurar();
+    const r = await req('POST', '/api/backup');
+    expect(r.status).toBe(200);
+    expect(r.json.arquivo).toMatch(/petshop-.*\.sqlite$/);
+  });
+});

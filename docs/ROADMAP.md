@@ -3,19 +3,28 @@
 Marque `[x]` somente com código + teste no CI. Homologação em loja real é item separado.
 
 ## P0 Fundação
-- [ ] Monorepo pnpm: `apps/desktop`, `apps/pwa`, `packages/contracts`, `packages/domain`
-- [ ] CI GitHub Actions: lint, typecheck, test, build
-- [ ] Electron endurecido (contextIsolation, sandbox, preload com allowlist)
-- [ ] SQLite (`node:sqlite`) com migrations versionadas e aditivas
-- [ ] Primeiro acesso seguro: cria administrador só em localhost, senha 12+, sem usuário padrão
-- [ ] Login, perfis (RBAC no backend), auditoria de ações
-- [ ] Backup automático/manual e restauração; backup antes de cada atualização
-- [ ] Cadastro de tutores e pets (com busca, paginação, índices)
-- [ ] Cadastro de serviços com preço/duração por porte
-- [ ] Agenda de banho e tosa (dia/semana) com máquina de estados e check-in
+- [x] Monorepo pnpm: `apps/desktop`, `apps/pwa`, `packages/contracts`, `packages/domain`
+- [x] CI GitHub Actions: typecheck, test, build, E2E
+- [ ] Lint (ESLint) no CI
+- [x] Electron endurecido (contextIsolation, sandbox, sem nodeIntegration, navegação restrita ao servidor local, instância única)
+- [ ] Instalador NSIS (electron-builder) + electron-updater
+- [ ] Homologar o app Electron no Windows
+- [x] SQLite (`node:sqlite`) com migrations versionadas e aditivas
+- [x] Primeiro acesso seguro: cria administrador só em localhost, senha 12+, sem usuário padrão
+- [x] Login, perfis (RBAC no backend), auditoria de ações
+- [ ] Limite de tentativas de login
+- [x] Backup manual (cópia consistente do banco)
+- [ ] Backup automático, restauração e backup antes de cada atualização
+- [x] Cadastro de tutores e pets (com busca, paginação, índices)
+- [ ] Editar e arquivar tutor e pet
+- [x] Cadastro de serviços com preço/duração por porte
+- [x] Agenda do dia com máquina de estados, check-in, cancelamento com motivo e aviso por WhatsApp
+- [ ] Visão de semana e por profissional
 - [ ] Importação CSV/XLSX de tutores/pets/produtos com prévia e erro por linha; exportação CSV/XLSX/PDF
-- [ ] Onboarding opcional e estados vazios que orientam
-- [ ] Playwright smoke: primeiro acesso → cadastrar tutor e pet → agendar banho → entregar
+- [x] Estados vazios que orientam
+- [ ] Onboarding/tour opcional
+- [ ] Adotar shadcn/ui + Radix nos componentes (hoje CSS próprio com os tokens do DESIGN.md)
+- [x] Playwright smoke: primeiro acesso → cadastrar tutor e pet → agendar banho → entregar
 
 ## P1 Operação
 - [ ] PDV: produtos + serviços do atendimento na mesma venda; atalhos F2/F3/F6/F8; leitor de código de barras

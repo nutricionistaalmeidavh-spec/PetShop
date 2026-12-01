@@ -1,0 +1,21 @@
+{
+  "name": "petshop-artisys",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "dev": "pnpm --filter @petshop/desktop dev",
+    "typecheck": "tsc -p packages/domain && tsc -p packages/contracts && tsc -p apps/desktop",
+    "test": "vitest run",
+    "build": "pnpm --filter @petshop/desktop build",
+    "e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.2.0"
+  }
+}

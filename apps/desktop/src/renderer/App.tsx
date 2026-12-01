@@ -1,0 +1,87 @@
+import { useCallback, useEffect, useState } from 'react';
+import { CalendarDays, LogOut, PawPrint, Scissors, Settings, Users } from 'lucide-react';
+import { ROTULO_PERFIL, type Perfil, type Permissao } from '@petshop/domain';
+import { api } from './api.ts';
+import { Erro } from './ui.tsx';
+import { Login, PrimeiroAcesso } from './pages/Acesso.tsx';
+import { Agenda } from './pages/Agenda.tsx';
+import { Tutores } from './pages/Tutores.tsx';
+import { Servicos } from './pages/Servicos.tsx';
+import { Sistema } from './pages/Sistema.tsx';
+
+interface Estado {
+  precisaSetup: boolean;
+  loja: string | null;
+  usuario: { id: number; nome: string; perfil: Perfil; permissoes: Permissao[] } | null;
+}
+type Pagina = 'agenda' | 'tutores' | 'servicos' | 'sistema';
+
+export function App() {
+  const [estado, setEstado] = useState<Estado | null>(null);
+  const [erro, setErro] = useState<unknown>(null);
+  const [pagina, setPagina] = useState<Pagina>('agenda');
+
+  const carregar = useCallback(() => api<Estado>('GET', '/api/estado').then(setEstado, setErro), []);
+  useEffect(() => {
+    void carregar();
+  }, [carregar]);
+
+  if (erro) return <div className="tela-acesso"><Erro erro={erro} /></div>;
+  if (!estado) return <div className="tela-acesso"><p className="carregando">Abrindo…</p></div>;
+  if (estado.precisaSetup) return <PrimeiroAcesso aoConcluir={carregar} />;
+  if (!estado.usuario) return <Login loja={estado.loja} aoEntrar={carregar} />;
+
+  const pode = (p: Permissao) => estado.usuario!.permissoes.includes(p);
+  const menu: { id: Pagina; rotulo: string; icone: React.ReactNode; visivel: boolean }[] = [
+    { id: 'agenda', rotulo: 'Agenda', icone: <CalendarDays size={20} />, visivel: pode('agenda.ler') },
+    { id: 'tutores', rotulo: 'Tutores', icone: <Users size={20} />, visivel: pode('tutores.ler') },
+    { id: 'servicos', rotulo: 'Serviços', icone: <Scissors size={20} />, visivel: pode('agenda.ler') },
+    { id: 'sistema', rotulo: 'Equipe', icone: <Settings size={20} />, visivel: pode('usuarios.gerenciar') }
+  ];
+
+  return (
+    <div className="app">
+      <nav className="menu" aria-label="Menu principal">
+        <div className="marca">
+          <PawPrint size={22} aria-hidden />
+          <span>{estado.loja}</span>
+        </div>
+        <ul>
+          {menu
+            .filter((m) => m.visivel)
+            .map((m) => (
+              <li key={m.id}>
+                <button className={pagina === m.id ? 'ativo' : ''} aria-current={pagina === m.id ? 'page' : undefined} onClick={() => setPagina(m.id)}>
+                  {m.icone}
+                  <span>{m.rotulo}</span>
+                </button>
+              </li>
+            ))}
+        </ul>
+        <div className="usuario">
+          <div>
+            <strong>{estado.usuario.nome}</strong>
+            <small>{ROTULO_PERFIL[estado.usuario.perfil]}</small>
+          </div>
+          <button
+            className="icone"
+            aria-label="Sair"
+            title="Sair"
+            onClick={async () => {
+              await api('POST', '/api/logout');
+              void carregar();
+            }}
+          >
+            <LogOut size={18} />
+          </button>
+        </div>
+      </nav>
+      <main className="conteudo">
+        {pagina === 'agenda' && <Agenda podeAgendar={pode('agenda.escrever')} />}
+        {pagina === 'tutores' && <Tutores podeEscrever={pode('tutores.escrever')} />}
+        {pagina === 'servicos' && <Servicos podeGerenciar={pode('servicos.gerenciar')} />}
+        {pagina === 'sistema' && pode('usuarios.gerenciar') && <Sistema />}
+      </main>
+    </div>
+  );
+}
