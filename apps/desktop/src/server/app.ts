@@ -14,6 +14,7 @@ import { rotasOperacao } from './rotas-operacao.ts';
 import { rotasMensagens } from './rotas-mensagens.ts';
 import { rotasErp } from './erp.ts';
 import { rotasGestao } from './gestao.ts';
+import { rotasImportacao } from './importacao.ts';
 import { dispositivoDaRequisicao, rotasPareamento } from './pareamento.ts';
 
 export interface OpcoesApp {
@@ -63,6 +64,7 @@ export async function criarApp({ db, dataDir, rendererDir, logger = false, modoL
   rotasMensagens(app,db);
   rotasErp(app,db);
   rotasGestao(app,db);
+  rotasImportacao(app,db);
 
   app.get('/api/backup/lista',async req=>{exigir(db,req,'backup.executar');return {itens:listarBackups(dataDir),pendente:restauracaoPendente(dataDir)};});
   app.post('/api/backup/restaurar',async req=>{

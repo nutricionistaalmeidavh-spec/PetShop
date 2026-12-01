@@ -11,3 +11,6 @@ Controle sangria, suprimento, fechamento com valor contado, contas a pagar/receb
 Na visão geral, confira entradas, saídas, agendamentos e margens de produtos. Configure comissão por profissional e consumo de insumo por serviço. Comissão é congelada na entrega e não muda retroativamente. A baixa de insumo configurado exige saldo. Fidelidade: pontos sobre valores recebidos, resgate manual registrado. Recompra usa média de intervalos observados; não é garantia de compra. Táxi dog organiza busca e entrega por horário, sem roteirização automática.
 ## Rede local e backup
 Veja apps/pwa/README.md. Faça backups e teste recuperação. Para restaurar, selecione cópia da mesma instalação, confirme e reinicie. A operação exige novo login e pareamento após restaurar.
+
+## Importação e exportação
+Em Visão geral → Exportações, baixe o modelo CSV. Preencha os dados e selecione o arquivo. Valide a prévia e corrija todos os erros antes de confirmar. Importe tutores antes dos pets; o telefone do tutor precisa identificar um único cadastro ativo. Os produtos usam centavos e quantidades base (gramas ou unidades). A importação não cria saldos de estoque nem opt-in de WhatsApp. Para XLSX, salve a planilha em CSV UTF-8.

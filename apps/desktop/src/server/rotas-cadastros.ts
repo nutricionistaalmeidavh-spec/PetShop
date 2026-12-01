@@ -58,15 +58,7 @@ export function rotasCadastros(app: FastifyInstance, db: Db) {
     const u = exigir(db, req, 'tutores.escrever');
     const d = validar(tutorSchema, req.body);
     return idempotente(db, d.commandId, 'tutores.criar', () => {
-      const r = db
-        .prepare(
-          `INSERT INTO tutor (nome, telefone, email, observacoes, consentimento_whatsapp_em, criado_em)
-           VALUES (?, ?, ?, ?, ?, ?)`
-        )
-        .run(d.nome, d.telefone, d.email, d.observacoes, d.consentimentoWhatsapp ? agora() : null, agora());
-      const id = Number(r.lastInsertRowid);
-      auditar(db, u.id, 'criar', 'tutor', id);
-      return { id };
+      return criarTutor(db,d,u.id);
     }, { autor: u.id, dados: d });
   });
 
@@ -88,29 +80,7 @@ export function rotasCadastros(app: FastifyInstance, db: Db) {
     const u = exigir(db, req, 'tutores.escrever');
     const d = validar(petSchema, req.body);
     return idempotente(db, d.commandId, 'pets.criar', () => {
-      const tutor = db.prepare('SELECT 1 FROM tutor WHERE id = ? AND arquivado_em IS NULL').get(d.tutorId);
-      if (!tutor) throw naoEncontrado('Tutor');
-      const r = db
-        .prepare(
-          `INSERT INTO pet (tutor_id, nome, especie, raca, porte, nascimento, peso_gramas, temperamento, alergias, observacoes, criado_em)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-        )
-        .run(
-          d.tutorId,
-          d.nome,
-          d.especie,
-          d.raca,
-          d.porte,
-          d.nascimento ?? null,
-          d.pesoGramas ?? null,
-          d.temperamento,
-          d.alergias,
-          d.observacoes,
-          agora()
-        );
-      const id = Number(r.lastInsertRowid);
-      auditar(db, u.id, 'criar', 'pet', id);
-      return { id };
+      return criarPet(db,d,u.id);
     }, { autor: u.id, dados: d });
   });
 
@@ -179,4 +149,42 @@ export function rotasCadastros(app: FastifyInstance, db: Db) {
       return { id };
     }, { autor: u.id, dados: d });
   });
+}
+
+export function criarTutor(db:Db,d:z.infer<typeof tutorSchema>,autor:number){
+      const r = db
+        .prepare(
+          `INSERT INTO tutor (nome, telefone, email, observacoes, consentimento_whatsapp_em, criado_em)
+           VALUES (?, ?, ?, ?, ?, ?)`
+        )
+        .run(d.nome, d.telefone, d.email, d.observacoes, d.consentimentoWhatsapp ? agora() : null, agora());
+      const id = Number(r.lastInsertRowid);
+      auditar(db, autor, 'criar', 'tutor', id);
+      return { id };
+}
+
+export function criarPet(db:Db,d:z.infer<typeof petSchema>,autor:number){
+      const tutor = db.prepare('SELECT 1 FROM tutor WHERE id = ? AND arquivado_em IS NULL').get(d.tutorId);
+      if (!tutor) throw naoEncontrado('Tutor');
+      const r = db
+        .prepare(
+          `INSERT INTO pet (tutor_id, nome, especie, raca, porte, nascimento, peso_gramas, temperamento, alergias, observacoes, criado_em)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .run(
+          d.tutorId,
+          d.nome,
+          d.especie,
+          d.raca,
+          d.porte,
+          d.nascimento ?? null,
+          d.pesoGramas ?? null,
+          d.temperamento,
+          d.alergias,
+          d.observacoes,
+          agora()
+        );
+      const id = Number(r.lastInsertRowid);
+      auditar(db, autor, 'criar', 'pet', id);
+      return { id };
 }
