@@ -1,4 +1,4 @@
-// Importação de XLSX de uma folha: leitura ZIP limitada e XML sem entidades/fórmulas.
+// Pré-validação limitada do ZIP; interpretação OOXML delegada ao ExcelJS.
 const MAX=8*1024*1024;
 function erro(msg:string):never{throw new Error(msg);}
 export async function xlsxParaCsv(file:File){
@@ -28,34 +28,39 @@ export async function xlsxParaCsv(file:File){
    data=new Uint8Array(total);let offset=0;for(const c of chunks){data.set(c,offset);offset+=c.length;}
   }else if(f.method!==0)erro('Compressão não suportada.');
   if(data.length!==f.size)erro('Tamanho inválido na planilha.');
+  if(name.endsWith('/')&&data.length===0)return null;
+  if(!/\.(?:xml|rels)$/i.test(name))erro('Planilha com conteúdo binário ou macro não permitido.');
   const text=new TextDecoder().decode(data);if(/<!DOCTYPE|<!ENTITY/i.test(text))erro('XML com entidades externas não é permitido.');
   const doc=new DOMParser().parseFromString(text,'application/xml');if(doc.getElementsByTagName('parsererror').length)erro('XML inválido.');
+  if(Array.from(doc.getElementsByTagNameNS('*','Relationship')).some(r=>r.getAttribute('TargetMode')==='External'))erro('Vínculos externos não são permitidos.');
   return doc;
  }
- const wb=await read('xl/workbook.xml'),rels=await read('xl/_rels/workbook.xml.rels');
- const sheet=wb!.getElementsByTagNameNS('*','sheet')[0];if(!sheet)erro('Planilha vazia.');
- const rid=sheet!.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
- const relationship=Array.from(rels!.getElementsByTagNameNS('*','Relationship')).find(r=>r.getAttribute('Id')===rid);
- let target=relationship?.getAttribute('Target')??'';if(target.startsWith('/'))target=target.slice(1);else target='xl/'+target;
- if(!/^xl\/worksheets\/[A-Za-z0-9_.-]+\.xml$/.test(target)||relationship?.getAttribute('TargetMode')==='External')erro('Folha externa ou não suportada.');
- const ss=await read('xl/sharedStrings.xml',true);
- const strings=ss?Array.from(ss.getElementsByTagNameNS('*','si')).map(si=>Array.from(si.getElementsByTagNameNS('*','t')).map(t=>t.textContent??'').join('')):[];
- const doc=await read(target),rows:string[][]=[];let width=0;
- for(const row of Array.from(doc!.getElementsByTagNameNS('*','row'))){
+ // Não confie somente nos tamanhos declarados no ZIP. Valide cada entrada antes de entregá-la à biblioteca.
+ let totalExpandido=0;
+ for(const [name,entry] of files){totalExpandido+=entry.size;if(totalExpandido>MAX)erro('Planilha excede o limite total descompactado.');await read(name,false);}
+ const {default:ExcelJS}=await import('exceljs');
+ const wb=new ExcelJS.Workbook();
+ try{await wb.xlsx.load(b.buffer as never);}catch{erro('Planilha XLSX inválida ou não suportada.');}
+ const sheet=wb.worksheets[0];if(!sheet)erro('Planilha vazia.');
+ const rows:string[][]=[];let width=0;
+ sheet.eachRow({includeEmpty:false},row=>{
   if(rows.length>=1001)erro('Máximo de 1.000 registros.');
   const values:string[]=[];
-  for(const c of Array.from(row.getElementsByTagNameNS('*','c'))){
-   if(c.getElementsByTagNameNS('*','f').length)erro('Remova fórmulas antes de importar.');
-   const letters=c.getAttribute('r')?.match(/^([A-Z]+)\d+$/)?.[1];if(!letters)erro('Célula sem referência.');
-   let idx=0;for(const x of letters!)idx=idx*26+x.charCodeAt(0)-64;idx--;if(idx<0||idx>=64)erro('Máximo de 64 colunas.');
-   const t=c.getAttribute('t'),val=c.getElementsByTagNameNS('*','v')[0]?.textContent??'';
-   let v=t==='s'?strings[Number(val)]??'':t==='inlineStr'?Array.from(c.getElementsByTagNameNS('*','t')).map(t=>t.textContent??'').join(''):val;
-   if(t==='e')erro('Célula com erro.');
-   if(rows.length&&rows[0]?.[idx]==='nascimento'&&t!=='s'&&t!=='inlineStr'&&/^\d+$/.test(v)){const n=Number(v);if(n>60&&n<100000)v=new Date(Date.UTC(1899,11,30)+n*86400000).toISOString().slice(0,10);}
-   values[idx]=v;
-  }
+  row.eachCell({includeEmpty:false},(cell,col)=>{
+   if(col>64)erro('Máximo de 64 colunas.');
+   const val=cell.value;let v='';
+   if(cell.type===ExcelJS.ValueType.Formula)erro('Remova fórmulas antes de importar.');
+   if(cell.type===ExcelJS.ValueType.Error)erro('Célula com erro.');
+   if(val instanceof Date)v=val.toISOString().slice(0,10);
+   else if(typeof val==='number'||typeof val==='boolean'||typeof val==='string')v=String(val);
+   else if(val&&typeof val==='object'&&'richText' in val)v=val.richText.map(x=>x.text).join('');
+   else if(val&&typeof val==='object'&&'text' in val)v=String(val.text);
+   else if(val!==null&&val!==undefined)erro('Tipo de célula não suportado.');
+   if(rows.length&&rows[0]?.[col-1]==='nascimento'&&typeof val==='number'&&val>60&&val<100000)v=new Date(Date.UTC(1899,11,30)+val*86400000).toISOString().slice(0,10);
+   values[col-1]=v;
+  });
   if(values.some(v=>v!=='')){width=Math.max(width,values.length);rows.push(values);}
- }
+ });
  const out=rows.map(r=>Array.from({length:width},(_,i)=>'"'+(r[i]??'').replaceAll('"','""')+'"').join(';')).join('\n');
  if(out.length>600000)erro('Conteúdo acima do limite.');return out;
 }

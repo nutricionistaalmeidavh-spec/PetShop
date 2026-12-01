@@ -345,9 +345,9 @@ it('exporta planilha XLSX e modelo válidos sem fórmulas',async()=>{
  const x=await app.inject({method:'GET',url:'/api/gestao/exportar/produtos?formato=xlsx',headers:{cookie}});
  expect(x.statusCode).toBe(200);expect(x.headers['content-type']).toContain('spreadsheetml');
  expect(x.rawPayload.subarray(0,4).toString('hex')).toBe('504b0304');
- expect(x.rawPayload.toString()).toContain('t="inlineStr"');expect(x.rawPayload.toString()).not.toContain('<f>');
+ const {default:ExcelJS}=await import('exceljs');const wb=new ExcelJS.Workbook();await wb.xlsx.load(x.rawPayload as never);expect(wb.worksheets[0]?.getCell('A2').value).toBe('=1+1');expect(wb.worksheets[0]?.getCell('A2').type).toBe(ExcelJS.ValueType.String);
  const modelo=await app.inject({method:'GET',url:'/api/gestao/importar/modelo/pets?formato=xlsx',headers:{cookie}});
- expect(modelo.statusCode).toBe(200);expect(modelo.rawPayload.toString()).toContain('tutor_telefone');
+ expect(modelo.statusCode).toBe(200);const modeloWb=new ExcelJS.Workbook();await modeloWb.xlsx.load(modelo.rawPayload as never);expect(modeloWb.worksheets[0]?.getRow(1).values).toContain('tutor_telefone');
 });
 
 describe('devoluções parciais',()=>{

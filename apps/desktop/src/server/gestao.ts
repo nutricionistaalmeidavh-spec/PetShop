@@ -70,5 +70,5 @@ export function rotasGestao(app:FastifyInstance,db:Db){
  const rows=db.prepare(sql).all() as Record<string,unknown>[];
  const {formato}=validar(z.object({formato:z.enum(['csv','xlsx']).default('csv')}),req.query);
  const colunas=db.prepare(sql).columns().map(c=>c.name);
- return formato==='xlsx'?rep.type(MIME_XLSX).header('Content-Disposition','attachment; filename="'+tipo+'.xlsx"').send(xlsx(rows,colunas)):rep.type('text/csv; charset=utf-8').header('Content-Disposition','attachment; filename="'+tipo+'.csv"').send(csv(rows,colunas));});
+ return formato==='xlsx'?rep.type(MIME_XLSX).header('Content-Disposition','attachment; filename="'+tipo+'.xlsx"').send(await xlsx(rows,colunas)):rep.type('text/csv; charset=utf-8').header('Content-Disposition','attachment; filename="'+tipo+'.csv"').send(csv(rows,colunas));});
 }

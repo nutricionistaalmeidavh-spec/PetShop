@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import jsQR from 'jsqr';
 import { matrizQr } from '../src/server/qr.ts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -47,9 +47,14 @@ describe('pareamento LAN',()=>{
  });
 });
 
-it('QR versão 5-L corresponde a vetor independente',()=>{
- const bits=matrizQr('https://192.168.1.10:4781/#parear=0123456789abcdef0123456789abcdef').flat().map(v=>v?'1':'0').join('');
- expect(createHash('sha256').update(bits).digest('hex')).toBe('233d51dc4062d157cd98f0f884c72eaae85c286666473cceda4d604b5bf30bb4');
+function decodificar(texto:string){
+ const m=matrizQr(texto),scale=5,size=(m.length+8)*scale,pixels=new Uint8ClampedArray(size*size*4).fill(255);
+ for(let y=0;y<m.length;y++)for(let x=0;x<m.length;x++)if(m[y]![x])for(let dy=0;dy<scale;dy++)for(let dx=0;dx<scale;dx++){const i=(((y+4)*scale+dy)*size+(x+4)*scale+dx)*4;pixels[i]=pixels[i+1]=pixels[i+2]=0;}
+ return jsQR(pixels,size,size)?.data;
+}
+it('QR de pareamento é decodificado por biblioteca independente',()=>{
+ const url='https://192.168.1.10:4781/#parear=0123456789abcdef0123456789abcdef';
+ expect(decodificar(url)).toBe(url);
 });
 
 it('aplicativo local não aceita host externo e preserva operação se LAN estiver inválida',async()=>{
@@ -67,5 +72,5 @@ it('aplicativo local não aceita host externo e preserva operação se LAN estiv
 
 it('gera QR de URL longa sem o limite artificial de 106 bytes',()=>{
  const texto='https://192.168.1.10:4781/#parear='+ 'a'.repeat(200);
- const m=matrizQr(texto);expect(m.length).toBeGreaterThan(37);expect(m.every(row=>row.length===m.length)).toBe(true);
+ const m=matrizQr(texto);expect(m.length).toBeGreaterThan(37);expect(m.every(row=>row.length===m.length)).toBe(true);expect(decodificar(texto)).toBe(texto);
 });
