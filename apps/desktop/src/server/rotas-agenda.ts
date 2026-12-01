@@ -31,7 +31,8 @@ const SELECT_AGENDAMENTO = `
          a.profissional_id AS profissionalId,u.nome AS profissional,a.global_id AS globalId,a.serie_id AS serieId,
          (SELECT GROUP_CONCAT(asi.categoria,',') FROM agendamento_servico asi WHERE asi.agendamento_id=a.id) AS categorias,
          (SELECT ac.tipo FROM atendimento_acerto ac JOIN atendimento at ON at.id=ac.atendimento_id WHERE at.agendamento_id=a.id) AS acerto,
-         COALESCE((SELECT SUM(d.total) FROM devolucao d JOIN atendimento at ON at.id=d.atendimento_id WHERE at.agendamento_id=a.id),0) AS reembolsadoCentavos
+         COALESCE((SELECT SUM(d.total) FROM devolucao d JOIN atendimento at ON at.id=d.atendimento_id WHERE at.agendamento_id=a.id),0) AS reembolsadoCentavos,
+         COALESCE((SELECT MAX(0,c.valor-COALESCE((SELECT SUM(m.valor) FROM financeiro_mov m WHERE m.conta_id=c.id),0)-COALESCE((SELECT SUM(x.valor) FROM conta_abatimento x WHERE x.conta_id=c.id),0)) FROM conta c JOIN atendimento at ON c.origem='atendimento:'||at.id WHERE at.agendamento_id=a.id AND c.cancelado_em IS NULL),0) AS saldoFiado
   FROM agendamento a
   JOIN pet p ON p.id = a.pet_id
   JOIN tutor t ON t.id = p.tutor_id

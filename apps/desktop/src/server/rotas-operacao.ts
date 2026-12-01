@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import { pontos } from './gestao.ts';
+import {conferirDinheiro,pontosEstorno} from './devolucoes.ts';
 import { movimentoFinanceiro } from './erp.ts';
 import type {FastifyInstance} from 'fastify';
 import {z} from 'zod';
@@ -49,7 +50,8 @@ export function rotasOperacao(app:FastifyInstance,db:Db){
  app.get('/api/pacotes',async req=>{
   exigir(db,req,'agenda.escrever');const {petId}=validar(z.object({petId:z.coerce.number().int().positive()}),req.query);
   return db.prepare(`SELECT p.id,p.servico_id AS servicoId,s.nome AS servico,p.preco_centavos AS precoCentavos,p.forma,p.expira_em AS expiraEm,
-  CASE WHEN p.expira_em<=? THEN 0 ELSE COALESCE(SUM(m.quantidade),0) END AS saldo,COALESCE(SUM(m.quantidade),0) AS saldoHistorico
+  CASE WHEN p.expira_em<=? THEN 0 ELSE COALESCE(SUM(m.quantidade),0)-COALESCE((SELECT SUM(r.quantidade) FROM pacote_reembolso r WHERE r.pacote_id=p.id),0) END AS saldo,COALESCE(SUM(m.quantidade),0)-COALESCE((SELECT SUM(r.quantidade) FROM pacote_reembolso r WHERE r.pacote_id=p.id),0) AS saldoHistorico,
+  COALESCE((SELECT SUM(r.valor) FROM pacote_reembolso r WHERE r.pacote_id=p.id),0) AS reembolsadoCentavos,(SELECT SUM(quantidade) FROM pacote_movimento WHERE pacote_id=p.id AND tipo='credito') AS quantidadeOriginal
   FROM pacote p JOIN servico s ON s.id=p.servico_id LEFT JOIN pacote_movimento m ON m.pacote_id=p.id WHERE p.pet_id=? GROUP BY p.id ORDER BY p.criado_em DESC`).all(agora(),petId);
  });
  app.post('/api/pacotes',async req=>{
@@ -67,12 +69,29 @@ export function rotasOperacao(app:FastifyInstance,db:Db){
    return {id,expiraEm,saldo:d.quantidade};
   },{autor:u.id,dados:d});
  });
+ app.post('/api/pacotes/:id/reembolso',async req=>{
+  const u=exigir(db,req,'erp.gerenciar'),{id}=validar(z.object({id:z.string().uuid()}),req.params);
+  const d=validar(z.object({commandId:z.string().uuid(),quantidade:z.number().int().min(1).max(100),motivo:z.string().trim().min(3).max(160)}),req.body);
+  return idempotente(db,d.commandId,'pacote.reembolso.'+id,()=>{
+   const p=db.prepare(`SELECT p.*, (SELECT SUM(quantidade) FROM pacote_movimento WHERE pacote_id=p.id AND tipo='credito') AS original, (SELECT SUM(quantidade) FROM pacote_movimento WHERE pacote_id=p.id) AS saldo,COALESCE((SELECT SUM(quantidade) FROM pacote_reembolso WHERE pacote_id=p.id),0) AS devolvidas,COALESCE((SELECT SUM(valor) FROM pacote_reembolso WHERE pacote_id=p.id),0) AS valorDevolvido FROM pacote p WHERE p.id=?`).get(id) as {pet_id:number;preco_centavos:number;forma:'pix'|'dinheiro'|'cartao';original:number;saldo:number;devolvidas:number;valorDevolvido:number}|undefined;
+   if(!p)throw naoEncontrado('Pacote');if(d.quantidade>p.saldo-p.devolvidas)throw new ErroHttp(409,'Quantidade supera as sessões não utilizadas.');
+   const valor=Math.round(p.preco_centavos*(p.devolvidas+d.quantidade)/p.original)-p.valorDevolvido;
+   const recebido=(db.prepare("SELECT COALESCE(SUM(valor),0) AS n FROM financeiro_mov WHERE origem=? AND tipo='pacote' AND forma=? AND valor>0").get('pacote:'+id,p.forma) as {n:number}).n;
+   if(valor+p.valorDevolvido>recebido)throw new ErroHttp(409,'Recebimento original insuficiente.');
+   if(p.forma==='dinheiro')conferirDinheiro(db,valor);
+   const novo=randomUUID();db.prepare('INSERT INTO pacote_reembolso VALUES(?,?,?,?,?,?,?)').run(novo,id,d.quantidade,valor,d.motivo,u.id,agora());
+   movimentoFinanceiro(db,u.id,'pacote-reembolso:'+novo,'estorno',p.forma,-valor);
+   pontosEstorno(db,'pacote:'+id,p.valorDevolvido+valor,p.preco_centavos,novo,u.id);
+   auditar(db,u.id,'pacote_reembolso','pet',p.pet_id,{pacoteId:id,id:novo,quantidade:d.quantidade,valor,motivo:d.motivo});
+   return {id:novo,valorCentavos:valor,saldo:p.saldo-p.devolvidas-d.quantidade};
+  },{autor:u.id,dados:d});
+ });
 }
 export function consumirPacote(db:Db,pacoteId:string|undefined,agendamentoId:number,atendimentoId:string,usuarioId:number){
  if(!pacoteId)throw new ErroHttp(400,'Selecione um pacote.');
  const row=db.prepare(`SELECT p.id FROM pacote p JOIN agendamento a ON a.pet_id=p.pet_id JOIN agendamento_servico asi ON asi.agendamento_id=a.id AND asi.servico_id=p.servico_id
  WHERE p.id=? AND a.id=? AND p.expira_em>? AND (SELECT COUNT(*) FROM agendamento_servico WHERE agendamento_id=a.id)=1
- AND (SELECT COALESCE(SUM(quantidade),0) FROM pacote_movimento WHERE pacote_id=p.id)>0`).get(pacoteId,agendamentoId,agora());
+ AND (SELECT COALESCE(SUM(quantidade),0) FROM pacote_movimento WHERE pacote_id=p.id)-COALESCE((SELECT SUM(quantidade) FROM pacote_reembolso WHERE pacote_id=p.id),0)>0`).get(pacoteId,agendamentoId,agora());
  if(!row)throw new ErroHttp(409,'Pacote expirado, incompatível ou sem saldo. O pacote cobre somente o serviço contratado.');
  db.prepare("INSERT INTO pacote_movimento VALUES(?,?,'uso',-1,?,?,?)").run(randomUUID(),pacoteId,atendimentoId,usuarioId,agora());
 }

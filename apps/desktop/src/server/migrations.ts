@@ -287,5 +287,13 @@ CREATE TABLE profissional_horario(profissional_id INTEGER NOT NULL REFERENCES pr
 CREATE TABLE telemetria_config(id INTEGER PRIMARY KEY CHECK(id=1),habilitada INTEGER NOT NULL CHECK(habilitada IN(0,1)));
 INSERT INTO telemetria_config VALUES(1,0);
 CREATE TABLE telemetria_dia(dia TEXT NOT NULL,evento TEXT NOT NULL,quantidade INTEGER NOT NULL CHECK(quantidade>0),PRIMARY KEY(dia,evento));
+`},
+  {id:13,nome:'regularizacao_fiado_pacotes',sql:`
+CREATE TABLE conta_abatimento(id TEXT PRIMARY KEY,conta_id TEXT NOT NULL REFERENCES conta(id),devolucao_id TEXT NOT NULL UNIQUE REFERENCES devolucao(id),valor INTEGER NOT NULL CHECK(valor>0));
+CREATE INDEX conta_abatimento_conta ON conta_abatimento(conta_id);
+CREATE TABLE devolucao_pagamento(id TEXT PRIMARY KEY,devolucao_id TEXT NOT NULL REFERENCES devolucao(id),movimento_id TEXT NOT NULL REFERENCES financeiro_mov(id),valor INTEGER NOT NULL CHECK(valor>0));
+CREATE INDEX devolucao_pagamento_mov ON devolucao_pagamento(movimento_id);
+CREATE TABLE pacote_reembolso(id TEXT PRIMARY KEY,pacote_id TEXT NOT NULL REFERENCES pacote(id),quantidade INTEGER NOT NULL CHECK(quantidade>0),valor INTEGER NOT NULL CHECK(valor>=0),motivo TEXT NOT NULL,usuario_id INTEGER NOT NULL REFERENCES usuario(id),em TEXT NOT NULL);
+CREATE INDEX pacote_reembolso_pacote ON pacote_reembolso(pacote_id);
 `}
 ];
