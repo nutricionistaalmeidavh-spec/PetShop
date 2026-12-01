@@ -1,0 +1,16 @@
+# PetShop ArtiSys — guia operacional (rascunho)
+## Primeiro acesso
+Crie a loja e o administrador. Cadastre usuários individuais, serviços por porte, tutores e pets. Não compartilhe a senha administrativa.
+## Banho e tosa
+Agende os serviços e o profissional. Registre a chegada, confira alergias, preencha a ordem de serviço e as fotos/assinatura quando autorizadas. Marque pronto. Confirme o pagamento, pacote ou fiado na entrega, ou escolha o atendimento pronto no PDV para vender junto com produtos. A entrega não pode ser registrada duas vezes.
+## Estoque e PDV
+Cadastre produtos com unidade ou kg, código de barras, categoria, marca e preço por unidade/kg. A quantidade interna do kg é em gramas. Registre entrada inicial ou compra por lote; custo informado é do lote inteiro. Venda usa primeiro o lote válido que vence antes. Abra caixa, informe fundo de troco, adicione produtos e quantidade, e registre os pagamentos efetivamente recebidos. Leitor HID pode digitar código e Enter. Atalhos F2 busca, F3 quantidade, F6 valor, F8 foco na finalização. O comprovante é não fiscal. A emissão fiscal e integração com adquirente não estão incluídas.
+## Financeiro
+Controle sangria, suprimento, fechamento com valor contado, contas a pagar/receber e despesas. Fiado requer tutor e baixa parcial ou integral. O estorno integral de venda de produto devolve os lotes e reverte os pagamentos; exige autorização de administrador e não cobre venda com serviço entregue ou conta já recebida. Para esses casos, não simule uma devolução: procure o responsável.
+## Gestão
+Na visão geral, confira entradas, saídas, agendamentos e margens de produtos. Configure comissão por profissional e consumo de insumo por serviço. Comissão é congelada na entrega e não muda retroativamente. A baixa de insumo configurado exige saldo. Fidelidade: pontos sobre valores recebidos, resgate manual registrado. Recompra usa média de intervalos observados; não é garantia de compra. Táxi dog organiza busca e entrega por horário, sem roteirização automática.
+## Rede local e backup
+Veja apps/pwa/README.md. Faça backups e teste recuperação. Para restaurar, selecione cópia da mesma instalação, confirme e reinicie. A operação exige novo login e pareamento após restaurar.
+
+## Importação e exportação
+Em Visão geral → Exportações, baixe o modelo CSV. Preencha os dados e selecione o arquivo. Valide a prévia e corrija todos os erros antes de confirmar. Importe tutores antes dos pets; o telefone do tutor precisa identificar um único cadastro ativo. Os produtos usam centavos e quantidades base (gramas ou unidades). A importação não cria saldos de estoque nem opt-in de WhatsApp. Para XLSX, salve a planilha em CSV UTF-8.

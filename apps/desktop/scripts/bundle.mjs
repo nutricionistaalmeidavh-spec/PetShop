@@ -8,7 +8,7 @@ await build({
   platform: 'node',
   format: 'cjs',
   target: 'node22',
-  external: ['electron', 'fastify', '@fastify/*', 'zod'],
+  external: ['electron', 'fastify', '@fastify/*', 'zod', 'electron-updater'],
   sourcemap: true
 });
 console.log('Electron main empacotado em dist/electron/main.cjs');

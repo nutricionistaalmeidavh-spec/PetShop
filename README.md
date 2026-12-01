@@ -51,3 +51,6 @@ UX-CONTRACT.md    Comportamento observável, permissões e acessibilidade
 
 ## Stack (resumo)
 Electron + React + TypeScript + Vite, SQLite nativo (`node:sqlite`) com migrations versionadas, servidor local (Fastify) servindo API e PWA para a LAN, electron-builder (NSIS) + electron-updater. Detalhes em [docs/adr/0001-stack-local-first.md](docs/adr/0001-stack-local-first.md).
+
+## Rede local, backup e instalador
+A configuração do certificado e pareamento por QR/PIN está em [apps/pwa/README.md](apps/pwa/README.md). Em Equipe e sistema, o administrador pode programar restauração de backup da mesma empresa; feche todas as instâncias e reabra para aplicar. O fluxo preserva uma cópia dos dados anteriores e invalida sessões e aparelhos. O workflow `Windows installer` produz NSIS e metadados de atualização como artefatos; não publica automaticamente releases. A atualização só baixa e instala após autorizações explícitas; o pacote não é assinado comercialmente.

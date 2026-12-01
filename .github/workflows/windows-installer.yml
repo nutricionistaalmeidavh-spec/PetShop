@@ -1,0 +1,64 @@
+name: Windows installer
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'apps/desktop/**'
+      - 'packages/**'
+      - '.github/workflows/windows-installer.yml'
+      - 'pnpm-lock.yaml'
+permissions:
+  contents: read
+jobs:
+  nsis:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm build
+      - run: node apps/desktop/scripts/stage-windows.mjs
+      - name: Empacotar NSIS com caminho curto (evita limite de caminho do makensis)
+        shell: pwsh
+        run: |
+          $builder = Join-Path $env:RUNNER_TEMP "eb"
+          npm install --prefix $builder --no-audit --no-fund electron-builder@26.0.12
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "$builder\node_modules\.bin\electron-builder.cmd" --projectDir .stage/desktop --win nsis --x64 --publish never
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Smoke do executável empacotado
+        shell: pwsh
+        run: |
+          $env:PETSHOP_DATA_DIR = Join-Path $env:RUNNER_TEMP "petshop-windows-smoke"
+          $env:PETSHOP_PORT = "4799"
+          $p = Start-Process -FilePath "artifacts/win-unpacked/PetShop ArtiSys.exe" -PassThru
+          try {
+            $ok = $false
+            for ($i=0; $i -lt 30; $i++) {
+              Start-Sleep -Seconds 1
+              try {
+                $r = Invoke-RestMethod "http://127.0.0.1:4799/api/estado" -TimeoutSec 2
+                if ($r.precisaSetup) { $ok = $true; break }
+              } catch {}
+            }
+            if (-not $ok) { throw "O aplicativo empacotado não iniciou o servidor local." }
+          } finally {
+            if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PetShop-Windows-NSIS
+          path: |
+            artifacts/*.exe
+            artifacts/*.blockmap
+            artifacts/latest.yml
+          if-no-files-found: error
+          retention-days: 14

@@ -164,3 +164,15 @@ input, select {
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 .dia-titulo::first-letter { text-transform: uppercase; }
+
+.painel-operacional{display:grid;grid-template-columns:repeat(9,minmax(250px,1fr));overflow-x:auto;gap:1rem;padding:1rem 0}.painel-operacional>section{background:#eef1f6;padding:.65rem;border-radius:10px;min-height:200px}.painel-operacional .cartao-agenda{grid-template-columns:1fr}.anexos-pet{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.5rem}.anexos-pet figure{margin:0}.anexos-pet img,.foto-previa{width:100%;max-width:400px;max-height:250px;object-fit:contain;border:1px solid var(--border);border-radius:8px}.assinatura{width:100%;max-width:600px;height:auto;background:white;border:1px solid var(--border);touch-action:none;border-radius:8px;display:block}
+
+@media print{body.imprimir-comprovante *{visibility:hidden}body.imprimir-comprovante .comprovante,body.imprimir-comprovante .comprovante *{visibility:visible}body.imprimir-comprovante .comprovante{position:absolute;inset:0 auto auto 0;width:72mm;padding:2mm;box-shadow:none;font-size:10pt}body.imprimir-comprovante .comprovante .acoes{display:none}}
+
+.indicadores-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:.8rem}.indicador{display:flex;flex-direction:column;gap:.5rem}.indicador strong{font-size:1.5rem;color:var(--brand-navy)}.barra-indicador{display:grid;grid-template-columns:minmax(100px,1fr) 2fr 3rem;gap:.6rem;align-items:center;margin:.5rem 0}.barra-indicador progress{width:100%;accent-color:var(--accent)}.menu ul{overflow-y:auto}.menu .usuario{flex-shrink:0}
+
+.calendario-dias{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:.5rem;margin:.8rem 0}.calendario-dias button{flex-direction:column;align-items:flex-start}.calendario-dias small{color:var(--muted)}.menu ul{min-height:0}textarea{font:inherit;width:100%;min-height:80px;border:1px solid var(--border);border-radius:10px;padding:.6rem}input[type=checkbox]{width:auto;min-height:auto} .tabela-rolagem{overflow-x:auto}
+
+.etiqueta-produto{display:flex;flex-direction:column;gap:.35rem;border:1px dashed var(--border);padding:.6rem;max-width:260px}.etiqueta-produto>span{font-size:.9rem}@media print{body.imprimir-etiqueta *{visibility:hidden}body.imprimir-etiqueta .selecionada-impressao,body.imprimir-etiqueta .selecionada-impressao *{visibility:visible}body.imprimir-etiqueta .selecionada-impressao{position:absolute;left:0;top:0;width:50mm;font-size:10pt;border:0}body.imprimir-etiqueta .selecionada-impressao .acoes{display:none}body:not(.imprimir-etiqueta):not(.imprimir-comprovante) .menu,body:not(.imprimir-etiqueta):not(.imprimir-comprovante) button,body:not(.imprimir-etiqueta):not(.imprimir-comprovante) .acoes{display:none!important}body:not(.imprimir-etiqueta):not(.imprimir-comprovante) .app{display:block}.cartao{break-inside:avoid}}
+
+@media print{.nao-imprimir{display:none!important}}

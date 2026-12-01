@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, CalendarPlus, ChevronLeft, ChevronRight, MessageCircle, PawPrint } from 'lucide-react';
 import { formatarCentavos, ROTULO_PORTE, ROTULO_STATUS, type StatusAgendamento } from '@petshop/domain';
-import { api } from '../api.ts';
+import { api,ErroApi } from '../api.ts';
+import { enfileirar,habilitado,lerFila,type Escopo,type ComandoFila } from '../fila.ts';
 import { Campo, Dialogo, Erro, useEnvio, Vazio } from '../ui.tsx';
+import { Anexos } from './Anexos.tsx';
 
 interface Agendamento {
   id: number;
+  petId:number;
   inicio: string;
   fim: string;
   status: StatusAgendamento;
@@ -19,6 +22,10 @@ interface Agendamento {
   telefone: string;
   aceitaWhatsapp: boolean;
   servico: string;
+  profissional?: string | null;
+  profissionalId?:number|null;
+  acerto?: string | null;
+  reembolsadoCentavos?:number;
   observacoes: string | null;
   proximos: StatusAgendamento[];
 }
@@ -42,8 +49,14 @@ const ROTULO_ACAO: Partial<Record<StatusAgendamento, string>> = {
   cancelado: 'Cancelar'
 };
 
-export function Agenda({ podeAgendar }: { podeAgendar: boolean }) {
+export function Agenda({ podeAgendar,escopo,podeReembolsar=false }: { podeAgendar: boolean;escopo?:Escopo|null;podeReembolsar?:boolean }) {
   const [dia, setDia] = useState(hoje());
+  const [periodo,setPeriodo]=useState(1);
+  const [filtro,setFiltro]=useState('');
+  const [painel,setPainel]=useState(false);
+  const [calendario,setCalendario]=useState(false);
+  const [modelos,setModelos]=useState<Record<string,string>>({});
+  useEffect(()=>{void api<{tipo:string;texto:string}[]>('GET','/api/mensagens/modelos').then(rows=>setModelos(Object.fromEntries(rows.map(r=>[r.tipo,r.texto])))).catch(()=>{});},[]);
   const [itens, setItens] = useState<Agendamento[] | null>(null);
   const [erro, setErro] = useState<unknown>(null);
   const [novo, setNovo] = useState(false);
@@ -53,16 +66,18 @@ export function Agenda({ podeAgendar }: { podeAgendar: boolean }) {
     setErro(null);
     try {
       const de = new Date(`${dia}T00:00:00`).toISOString();
-      const ate = new Date(`${somarDias(dia, 1)}T00:00:00`).toISOString();
+      const ate = new Date(`${somarDias(dia, periodo)}T00:00:00`).toISOString();
       setItens(await api('GET', `/api/agenda?de=${encodeURIComponent(de)}&ate=${encodeURIComponent(ate)}`));
     } catch (e) {
       setErro(e);
     }
-  }, [dia]);
+  }, [dia,periodo]);
 
   useEffect(() => {
     setItens(null);
     void carregar();
+    const timer=setInterval(()=>void carregar(),15000);
+    return ()=>clearInterval(timer);
   }, [carregar]);
 
   const titulo = new Date(`${dia}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
@@ -73,11 +88,11 @@ export function Agenda({ podeAgendar }: { podeAgendar: boolean }) {
         <div>
           <h1>Agenda</h1>
           <div className="nav-dia">
-            <button className="icone" onClick={() => setDia(somarDias(dia, -1))} aria-label="Dia anterior">
+            <button className="icone" onClick={() => setDia(somarDias(dia, -periodo))} aria-label="Dia anterior">
               <ChevronLeft size={18} />
             </button>
             <span className="dia-titulo">{titulo}</span>
-            <button className="icone" onClick={() => setDia(somarDias(dia, 1))} aria-label="Próximo dia">
+            <button className="icone" onClick={() => setDia(somarDias(dia, periodo))} aria-label="Próximo dia">
               <ChevronRight size={18} />
             </button>
             {dia !== hoje() && (
@@ -94,6 +109,10 @@ export function Agenda({ podeAgendar }: { podeAgendar: boolean }) {
         )}
       </header>
 
+      <div className="acoes"><Campo rotulo="Período"><select value={periodo} onChange={e=>setPeriodo(Number(e.target.value))}><option value={1}>Dia</option><option value={7}>7 dias</option><option value={30}>30 dias</option></select></Campo><Campo rotulo="Profissional"><select value={filtro} onChange={e=>setFiltro(e.target.value)}><option value="">Todos</option>{[...new Set(itens?.map(a=>a.profissional).filter(Boolean))].map(n=><option key={n} value={n??''}>{n}</option>)}</select></Campo></div>
+      <button type="button" className="secundario" aria-pressed={painel} onClick={()=>setPainel(!painel)}>{painel?'Ver lista':'Painel operacional'}</button>
+      <button className="secundario" aria-pressed={calendario} onClick={()=>{setCalendario(!calendario);if(!calendario)setPainel(false);}}>{calendario?'Ocultar calendário':'Calendário por dia'}</button>
+      {calendario&&<div className="calendario-dias">{Array.from({length:periodo===1?7:periodo},(_,i)=>somarDias(dia,i)).map(d=><button key={d} className="secundario" onClick={()=>{setDia(d);setPeriodo(1);setCalendario(false);}}>{new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})}<small>{itens?.filter(a=>new Date(a.inicio).toLocaleDateString('sv-SE')===d).length??0} atendimento(s)</small></button>)}</div>}
       <Erro erro={erro} />
       {itens === null && !erro && <p className="carregando">Carregando agenda…</p>}
       {itens?.length === 0 && (
@@ -104,17 +123,23 @@ export function Agenda({ podeAgendar }: { podeAgendar: boolean }) {
           acao={podeAgendar ? <button className="primario" onClick={() => setNovo(true)}>Agendar</button> : undefined}
         />
       )}
-      <ul className="lista-agenda">
-        {itens?.map((a) => (
+      <div className={painel?'painel-operacional':''}>
+      {(painel?(['agendado','confirmado','check_in','em_banho','em_tosa','pronto','entregue','faltou','cancelado'] as StatusAgendamento[]):[null]).map(status=><section key={status??'lista'}>{status&&<h3>{ROTULO_STATUS[status]} · {itens?.filter(a=>a.status===status&&(!filtro||a.profissional===filtro)).length??0}</h3>}<ul className="lista-agenda">
+        {itens?.filter(a=>(!filtro||a.profissional===filtro)&&(!status||a.status===status)).map((a) => (
           <CartaoAgendamento
             key={a.id}
             a={a}
+            podeAgendar={podeAgendar}
+            modelos={modelos}
+            escopo={escopo}
+            podeReembolsar={podeReembolsar}
             aoAtualizar={(n) => setItens((l) => l?.map((x) => (x.id === n.id ? n : x)) ?? null)}
             aoConflito={carregar}
             aoCancelar={() => setCancelando(a)}
           />
         ))}
-      </ul>
+      </ul></section>)}
+      </div>
 
       <Dialogo titulo="Novo agendamento" aberto={novo} aoFechar={() => setNovo(false)}>
         <NovoAgendamento
@@ -142,14 +167,26 @@ export function Agenda({ podeAgendar }: { podeAgendar: boolean }) {
 
 function CartaoAgendamento(props: {
   a: Agendamento;
+  podeAgendar:boolean;
+  modelos:Record<string,string>;
+  escopo?:Escopo|null;
+  podeReembolsar?:boolean;
   aoAtualizar: (a: Agendamento) => void;
   aoConflito: () => void;
   aoCancelar: () => void;
 }) {
   const { a } = props;
-  const envio = useEnvio((commandId, para: StatusAgendamento) =>
-    api<Agendamento>('POST', `/api/agenda/${a.id}/status`, { commandId, para, revision: a.revision })
-  );
+  const [ordem,setOrdem]=useState(false);
+  const [reagendar,setReagendar]=useState(false);
+  const [acerto,setAcerto]=useState('');
+  const [pacoteId,setPacoteId]=useState('');const [pacotes,setPacotes]=useState<{id:string;servico:string;saldo:number}[]>([]);
+  useEffect(()=>{if(a.status==='pronto'&&props.podeAgendar)void api<{id:string;servico:string;saldo:number}[]>('GET','/api/pacotes?petId='+a.petId).then(setPacotes).catch(()=>setPacotes([]));},[a.status,a.petId,props.podeAgendar]);
+  const [pendente,setPendente]=useState(false);
+  useEffect(()=>{const atualizar=()=>setPendente(!!props.escopo&&habilitado()&&lerFila(props.escopo).some(c=>c.id===a.id));atualizar();window.addEventListener('petshop-fila',atualizar);return()=>window.removeEventListener('petshop-fila',atualizar);},[props.escopo,a.id]);
+  const envio=useEnvio(async(commandId,para:StatusAgendamento)=>{
+    try{return await api<Agendamento>('POST','/api/agenda/'+a.id+'/status',{commandId,para,revision:a.revision,...(para==='entregue'?{acerto,...(acerto==='pacote'?{pacoteId}:{})}:{})});}
+    catch(e){if(e instanceof ErroApi&&e.status===0&&props.escopo&&habilitado()&&['confirmado','check_in','em_banho','em_tosa','pronto','faltou'].includes(para)){enfileirar(props.escopo,{commandId,id:a.id,para:para as ComandoFila['para'],revision:a.revision,estado:'pendente'});return null;}throw e;}
+  });
 
   async function mudar(para: StatusAgendamento) {
     if (para === 'cancelado') return props.aoCancelar();
@@ -158,15 +195,20 @@ function CartaoAgendamento(props: {
     else props.aoConflito();
   }
 
-  const msg = encodeURIComponent(`Olá, ${a.tutor.split(' ')[0]}! O ${a.pet} já está pronto e cheiroso esperando por você.`);
-  const avanco = a.proximos.filter((s) => s !== 'cancelado' && s !== 'faltou');
+  const tipoMsg=a.status==='pronto'?'pronto':['agendado','confirmado'].includes(a.status)?'lembrete':a.status==='entregue'?'retorno':null;
+  const padrao=tipoMsg==='pronto'?'Olá, {tutor}! O {pet} já está pronto e cheiroso esperando por você.':tipoMsg==='lembrete'?'Olá, {tutor}! Lembramos do atendimento de {pet} em {horario}.':'Olá, {tutor}! Que tal agendar o próximo atendimento de {pet}?';
+  const vars:Record<string,string>={tutor:a.tutor.split(' ')[0]??a.tutor,pet:a.pet,horario:new Date(a.inicio).toLocaleString('pt-BR')};
+  const msg=encodeURIComponent((props.modelos[tipoMsg??'']??padrao).replace(/\{(tutor|pet|horario)\}/g,(_,k:string)=>vars[k]??''));
+  const numero=a.telefone.replace(/\D/g,'');
+  const whatsapp=/^\d{10,11}$/.test(numero)?'55'+numero:/^55\d{10,11}$/.test(numero)?numero:null;
+  const avanco = a.proximos.filter((s) => s !== 'cancelado' && s !== 'faltou' && (s!=='entregue'||props.podeAgendar));
   const secundarios = a.proximos.filter((s) => s === 'cancelado' || s === 'faltou');
 
   return (
     <li className={`cartao-agenda status-${a.status}`} data-testid="agendamento">
       <div className="hora">
         <strong>{hora(a.inicio)}</strong>
-        <small>até {hora(a.fim)}</small>
+        <small>até {hora(a.fim)}</small><small>{new Date(a.inicio).toLocaleDateString('pt-BR')}</small>
       </div>
       <div className="corpo">
         <div className="linha-titulo">
@@ -174,7 +216,7 @@ function CartaoAgendamento(props: {
           <span className={`pill pill-${a.status}`}>{ROTULO_STATUS[a.status]}</span>
         </div>
         <p className="meta">
-          {a.servico} · {ROTULO_PORTE[a.porte]} · {formatarCentavos(a.precoCentavos)} · Tutor: {a.tutor}
+          {a.servico} · {ROTULO_PORTE[a.porte]} · {formatarCentavos(a.precoCentavos)} · Tutor: {a.tutor}{a.profissional ? ' · '+a.profissional : ''}
         </p>
         {(a.alergias || a.temperamento) && (
           <p className="aviso-pet">
@@ -182,23 +224,33 @@ function CartaoAgendamento(props: {
           </p>
         )}
         {a.observacoes && <p className="meta">{a.observacoes}</p>}
+        {props.podeAgendar&&a.status==='pronto'&&<Campo rotulo="Acerto financeiro"><select value={acerto} onChange={e=>setAcerto(e.target.value)}><option value="">Selecione antes da entrega</option><option value="dinheiro">Dinheiro recebido</option><option value="pix">Pix confirmado</option><option value="cartao">Cartão confirmado</option><option value="conta_tutor">Lançar pendência do tutor</option>{pacotes.some(p=>p.saldo>0)&&<option value="pacote">Usar sessão pré-paga</option>}{a.precoCentavos===0&&<option value="isento">Sem cobrança</option>}</select></Campo>}
+        {acerto==='pacote'&&a.status==='pronto'&&<Campo rotulo="Pacote"><select value={pacoteId} onChange={e=>setPacoteId(e.target.value)}><option value="">Selecione</option>{pacotes.filter(p=>p.saldo>0).map(p=><option key={p.id} value={p.id}>{p.servico} · {p.saldo} sessões</option>)}</select></Campo>}
+        {a.acerto&&<p className="meta">Acerto registrado: {a.acerto==='conta_tutor'?'Pendente do tutor':a.acerto}</p>}
         <div className="acoes">
           {avanco.map((s) => (
-            <button key={s} className={s === 'entregue' || s === 'pronto' ? 'primario' : 'secundario'} disabled={envio.enviando} onClick={() => mudar(s)}>
+            <button key={s} className={s === 'entregue' || s === 'pronto' ? 'primario' : 'secundario'} disabled={pendente||envio.enviando||(s==='entregue'&&(!acerto||(acerto==='pacote'&&!pacoteId)))} onClick={() => mudar(s)}>
               {ROTULO_ACAO[s]}
             </button>
           ))}
-          {a.status === 'pronto' && a.aceitaWhatsapp && (
-            <a className="botao whatsapp" href={`https://wa.me/55${a.telefone}?text=${msg}`} target="_blank" rel="noreferrer">
-              <MessageCircle size={16} /> Avisar tutor
+          {tipoMsg && a.aceitaWhatsapp && whatsapp && (
+            <a className="botao whatsapp" href={`https://wa.me/${whatsapp}?text=${msg}`} target="_blank" rel="noreferrer">
+              <MessageCircle size={16} /> {tipoMsg==='pronto'?'Avisar tutor':tipoMsg==='lembrete'?'Enviar lembrete':'Convidar para retorno'}
             </a>
           )}
           {secundarios.map((s) => (
-            <button key={s} className="link" disabled={envio.enviando} onClick={() => mudar(s)}>
+            <button key={s} className="link" disabled={pendente||envio.enviando} onClick={() => mudar(s)}>
               {ROTULO_ACAO[s]}
             </button>
           ))}
         </div>
+        {props.podeAgendar&&['agendado','confirmado'].includes(a.status)&&<button className="secundario" onClick={()=>setReagendar(true)}>Reagendar / atribuir</button>}
+        <Dialogo titulo="Reagendar atendimento" aberto={reagendar} aoFechar={()=>setReagendar(false)}>{reagendar&&<Reagendar a={a} aoSalvar={()=>{setReagendar(false);props.aoConflito();}}/>}</Dialogo>
+        {['check_in','em_banho','em_tosa','pronto','entregue'].includes(a.status)&&<button className="secundario" onClick={()=>setOrdem(true)}>Ordem de serviço</button>}
+        <Dialogo titulo="Ordem de serviço" aberto={ordem} aoFechar={()=>setOrdem(false)}>{ordem&&<><Checklist id={a.id} fechado={a.status==='entregue'}/><Anexos id={a.id} fechado={a.status==='entregue'} podeAssinar={props.podeAgendar}/></>}</Dialogo>
+        {a.status==='entregue'&&!!a.reembolsadoCentavos&&<p>Reembolsado: {formatarCentavos(a.reembolsadoCentavos)}</p>}
+        {props.podeReembolsar&&a.status==='entregue'&&['pix','dinheiro','cartao'].includes(a.acerto??'')&&<ReembolsoServico a={a} aoAtualizar={props.aoConflito}/>}
+        {pendente&&<p role="status">Ação aguardando sincronização. Não avance até a confirmação.</p>}
         <Erro erro={envio.erro} />
       </div>
     </li>
@@ -249,6 +301,11 @@ function NovoAgendamento({ dia, aoSalvar }: { dia: string; aoSalvar: () => void 
   const [pet, setPet] = useState<PetBusca | null>(null);
   const [servicos, setServicos] = useState<Servico[] | null>(null);
   const [servicoId, setServicoId] = useState('');
+  const [adicionais,setAdicionais]=useState<number[]>([]);
+  const [intervalo,setIntervalo]=useState(0);const [quantidade,setQuantidade]=useState(4);
+  const [profissional,setProfissional]=useState('');
+  const [equipe,setEquipe]=useState<{id:number;nome:string}[]>([]);
+  useEffect(()=>{void api<{id:number;nome:string}[]>('GET','/api/profissionais').then(setEquipe).catch(()=>setEquipe([]));},[]);
   const [data, setData] = useState(dia);
   const [horario, setHorario] = useState('09:00');
   const [observacoes, setObservacoes] = useState('');
@@ -265,12 +322,14 @@ function NovoAgendamento({ dia, aoSalvar }: { dia: string; aoSalvar: () => void 
   }, [busca, pet]);
 
   const servico = servicos?.find((s) => String(s.id) === servicoId);
-  const linha = servico && pet ? servico.tabela[pet.porte] : null;
+  const linha = servico && pet ? [servico,...(servicos??[]).filter(s=>s.id!==servico.id&&adicionais.includes(s.id))].reduce((n,s)=>({precoCentavos:n.precoCentavos+s.tabela[pet.porte]!.precoCentavos,duracaoMin:n.duracaoMin+s.tabela[pet.porte]!.duracaoMin}),{precoCentavos:0,duracaoMin:0}) : null;
   const envio = useEnvio((commandId) =>
     api('POST', '/api/agenda', {
       commandId,
       petId: pet?.id,
       servicoId: Number(servicoId),
+      servicosAdicionais:adicionais.filter(id=>id!==Number(servicoId)),profissionalId:profissional?Number(profissional):null,
+      ...(intervalo?{recorrencia:{intervaloDias:intervalo,quantidade}}:{}),
       inicio: new Date(`${data}T${horario}:00`).toISOString(),
       observacoes
     })
@@ -321,6 +380,8 @@ function NovoAgendamento({ dia, aoSalvar }: { dia: string; aoSalvar: () => void 
           ))}
         </select>
       </Campo>
+      <fieldset><legend>Serviços adicionais</legend>{servicos?.filter(s=>String(s.id)!==servicoId).map(s=><label className="check" key={s.id}><input type="checkbox" checked={adicionais.includes(s.id)} onChange={e=>setAdicionais(prev=>e.target.checked?[...prev,s.id]:prev.filter(id=>id!==s.id))}/>{s.nome}</label>)}</fieldset>
+      <Campo rotulo="Profissional"><select value={profissional} onChange={e=>setProfissional(e.target.value)}><option value="">A definir</option>{equipe.map(u=><option key={u.id} value={u.id}>{u.nome}</option>)}</select></Campo>
       <div className="grade-2">
         <Campo rotulo="Data">
           <input type="date" required value={data} onChange={(e) => setData(e.target.value)} />
@@ -329,6 +390,8 @@ function NovoAgendamento({ dia, aoSalvar }: { dia: string; aoSalvar: () => void 
           <input type="time" required value={horario} onChange={(e) => setHorario(e.target.value)} />
         </Campo>
       </div>
+      <Campo rotulo="Recorrência"><select value={intervalo} onChange={e=>setIntervalo(Number(e.target.value))}><option value={0}>Atendimento único</option><option value={7}>Semanal</option><option value={14}>Quinzenal</option><option value={28}>A cada quatro semanas</option></select></Campo>
+      {!!intervalo&&<Campo rotulo="Quantidade de atendimentos"><input type="number" min={2} max={12} required value={quantidade} onChange={e=>setQuantidade(Number(e.target.value))}/></Campo>}
       <Campo rotulo="Observações">
         <input value={observacoes} onChange={(e) => setObservacoes(e.target.value)} />
       </Campo>
@@ -345,4 +408,27 @@ function NovoAgendamento({ dia, aoSalvar }: { dia: string; aoSalvar: () => void 
       </div>
     </form>
   );
+}
+
+type Ordem={id:string;revision:number;checkIn:string;checkOut:string|null;checklistEntrada:string|null;checklistSaida:string|null;observacoes:string|null};
+function Checklist({id,fechado}:{id:number;fechado:boolean}){
+ const [o,setO]=useState<Ordem|null>(null);const [erro,setErro]=useState<unknown>(null);const [entrada,setEntrada]=useState('');const [saida,setSaida]=useState('');const [obs,setObs]=useState('');
+ useEffect(()=>{void api<Ordem>('GET','/api/agenda/'+id+'/atendimento').then(r=>{setO(r);setEntrada(r.checklistEntrada??'');setSaida(r.checklistSaida??'');setObs(r.observacoes??'');},setErro);},[id]);
+ const envio=useEnvio(commandId=>api<{revision:number}>('POST','/api/agenda/'+id+'/checklist',{commandId,revision:o?.revision,entrada,saida,observacoes:obs}));
+ if(!o)return erro?<Erro erro={erro}/>:<p>Carregando ordem…</p>;
+ return <form onSubmit={async e=>{e.preventDefault();const r=await envio.enviar();if(r)setO({...o,revision:r.revision});}}><p>Entrada: {new Date(o.checkIn).toLocaleString('pt-BR')}</p><Campo rotulo="Checklist de entrada"><textarea disabled={fechado} value={entrada} onChange={e=>setEntrada(e.target.value)} maxLength={2000}/></Campo><Campo rotulo="Checklist de saída"><textarea disabled={fechado} value={saida} onChange={e=>setSaida(e.target.value)} maxLength={2000}/></Campo><Campo rotulo="Observações"><textarea disabled={fechado} value={obs} onChange={e=>setObs(e.target.value)} maxLength={2000}/></Campo><Erro erro={envio.erro}/>{!fechado&&<button className="primario" disabled={envio.enviando}>Salvar checklist</button>}</form>;
+}
+
+function Reagendar({a,aoSalvar}:{a:Agendamento;aoSalvar:()=>void}){
+ const [data,setData]=useState(new Date(a.inicio).toLocaleDateString('sv-SE'));const [horario,setHorario]=useState(hora(a.inicio));const [profissional,setProfissional]=useState(a.profissionalId?String(a.profissionalId):'');const [equipe,setEquipe]=useState<{id:number;nome:string}[]>([]);const [erro,setErro]=useState<unknown>(null);
+ useEffect(()=>{void api<{id:number;nome:string}[]>('GET','/api/profissionais').then(setEquipe,setErro);},[]);
+ const envio=useEnvio(commandId=>api('POST','/api/agenda/'+a.id+'/reagendar',{commandId,revision:a.revision,inicio:new Date(data+'T'+horario+':00').toISOString(),profissionalId:profissional?Number(profissional):null}));
+ return <form onSubmit={async e=>{e.preventDefault();if(await envio.enviar())aoSalvar();}}><Campo rotulo="Data"><input type="date" required value={data} onChange={e=>setData(e.target.value)}/></Campo><Campo rotulo="Horário"><input type="time" required value={horario} onChange={e=>setHorario(e.target.value)}/></Campo><Campo rotulo="Profissional"><select value={profissional} onChange={e=>setProfissional(e.target.value)}><option value="">A definir</option>{equipe.map(u=><option value={u.id} key={u.id}>{u.nome}</option>)}</select></Campo><Erro erro={erro}/><Erro erro={envio.erro}/><button className="primario" disabled={envio.enviando||!!erro}>Salvar reagendamento</button></form>;
+}
+
+function ReembolsoServico({a,aoAtualizar}:{a:Agendamento;aoAtualizar:()=>void}){
+ const [aberto,setAberto]=useState(false),[valor,setValor]=useState(''),[motivo,setMotivo]=useState('');
+ const cents=Math.round(Number(valor.replace(',','.'))*100);
+ const envio=useEnvio(commandId=>api('POST','/api/agenda/'+a.id+'/reembolso',{commandId,valorCentavos:cents,motivo}));
+ return <><button className="link" onClick={()=>setAberto(true)}>Reembolsar serviço</button><Dialogo titulo="Reembolso do serviço" aberto={aberto} aoFechar={()=>setAberto(false)}><p>Saldo reembolsável: {formatarCentavos(a.precoCentavos-(a.reembolsadoCentavos??0))}. O atendimento permanece entregue; o trabalho e os insumos não são desfeitos.</p><form onSubmit={async e=>{e.preventDefault();if(window.confirm('Confirma o valor devolvido ao tutor?')&&await envio.enviar()){setAberto(false);aoAtualizar();}}}><Campo rotulo="Valor devolvido (R$)"><input required inputMode="decimal" value={valor} onChange={e=>setValor(e.target.value)}/></Campo><Campo rotulo="Motivo"><input required value={motivo} onChange={e=>setMotivo(e.target.value)}/></Campo><button className="primario" disabled={envio.enviando||!(cents>0)||cents>a.precoCentavos-(a.reembolsadoCentavos??0)||motivo.trim().length<3}>Confirmar reembolso</button><Erro erro={envio.erro}/></form></Dialogo></>;
 }

@@ -4,6 +4,7 @@ import { permissoesDoPerfil, problemasDaSenha } from '@petshop/domain';
 import { agora, transacao, type Db } from './db.ts';
 import { ErroHttp } from './erros.ts';
 import { auditar, COOKIE_SESSAO, exigir, idempotente, usuarioDaRequisicao, validar } from './contexto.ts';
+import { dispositivoDaRequisicao } from './pareamento.ts';
 import { conferirSenha, ehLocalhost, hashSenha, hashToken, novoToken } from './seguranca.ts';
 
 const DURACAO_SESSAO_MS = 12 * 60 * 60 * 1000;
@@ -15,14 +16,17 @@ function exigirSenhaForte(senha: string) {
   }
 }
 
-export function rotasAcesso(app: FastifyInstance, db: Db) {
+export function rotasAcesso(app: FastifyInstance, db: Db, modoLan=false) {
   const precisaSetup = () => (db.prepare('SELECT COUNT(*) AS n FROM usuario').get() as { n: number }).n === 0;
 
   app.get('/api/estado', async (req) => {
     const usuario = usuarioDaRequisicao(db, req);
     const loja = db.prepare('SELECT nome FROM loja WHERE id = 1').get() as { nome: string } | undefined;
+    const identidade=usuario?db.prepare('SELECT e.id AS empresaId,u.id AS unidadeId FROM identidade_empresa e JOIN unidade u ON u.empresa_id=e.id LIMIT 1').get():null;
     return {
+      identidade,
       precisaSetup: precisaSetup(),
+      modoLan,
       loja: loja?.nome ?? null,
       usuario: usuario ? { ...usuario, permissoes: permissoesDoPerfil(usuario.perfil) } : null
     };
@@ -47,16 +51,25 @@ export function rotasAcesso(app: FastifyInstance, db: Db) {
     return { ok: true };
   });
 
+  const tentativas = new Map<string, { n: number; ate: number }>();
   app.post('/api/login', async (req, rep) => {
     const { login, senha } = validar(loginSchema, req.body);
+    const agoraMs = Date.now();
+    for (const [k,v] of tentativas) if(v.ate<=agoraMs) tentativas.delete(k);
+    const chave=req.ip+':'+login.toLowerCase();
+    const falhas=tentativas.get(chave);
+    if(falhas && falhas.n>=5) throw new ErroHttp(429,'Muitas tentativas. Tente em 15 minutos.');
     const u = db.prepare('SELECT id, senha_hash FROM usuario WHERE login = ? AND ativo = 1').get(login) as
       | { id: number; senha_hash: string }
       | undefined;
     if (!u || !conferirSenha(senha, u.senha_hash)) {
+      if(tentativas.size>=10000 && !falhas) throw new ErroHttp(429,'Muitas tentativas.');
+      tentativas.set(chave,{n:(falhas?.n??0)+1,ate:falhas?.ate??agoraMs+900000});
       auditar(db, null, 'login_falhou', 'usuario', null, { login });
       throw new ErroHttp(401, 'Usuário ou senha incorretos.');
     }
-    abrirSessao(u.id, rep);
+    tentativas.delete(chave);
+    abrirSessao(u.id, rep,modoLan?dispositivoDaRequisicao(db,req):null);
     auditar(db, u.id, 'login', 'usuario', u.id);
     return { ok: true };
   });
@@ -86,7 +99,7 @@ export function rotasAcesso(app: FastifyInstance, db: Db) {
       const id = Number(r.lastInsertRowid);
       auditar(db, autor.id, 'criar', 'usuario', id, { login: dados.login, perfil: dados.perfil });
       return { id };
-    });
+    }, { autor: autor.id, dados });
   });
 
   app.get('/api/auditoria', async (req) => {
@@ -99,18 +112,19 @@ export function rotasAcesso(app: FastifyInstance, db: Db) {
       .all();
   });
 
-  function abrirSessao(usuarioId: number, rep: import('fastify').FastifyReply) {
+  function abrirSessao(usuarioId: number, rep: import('fastify').FastifyReply,dispositivoId:number|null=null) {
     const token = novoToken();
     db.prepare('DELETE FROM sessao WHERE expira_em <= ?').run(agora());
-    db.prepare('INSERT INTO sessao (token_hash, usuario_id, expira_em, criado_em) VALUES (?, ?, ?, ?)').run(
+    db.prepare('INSERT INTO sessao (token_hash, usuario_id, expira_em, criado_em,dispositivo_id) VALUES (?, ?, ?, ?,?)').run(
       hashToken(token),
       usuarioId,
       new Date(Date.now() + DURACAO_SESSAO_MS).toISOString(),
-      agora()
+      agora(),dispositivoId
     );
     rep.setCookie(COOKIE_SESSAO, token, {
       path: '/',
       httpOnly: true,
+      secure: modoLan,
       sameSite: 'strict',
       maxAge: DURACAO_SESSAO_MS / 1000
     });

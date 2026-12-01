@@ -73,6 +73,9 @@ export type ServicoInput = z.infer<typeof servicoSchema>;
 export const agendamentoSchema = comandoBase.extend({
   petId: z.number().int().positive(),
   servicoId: z.number().int().positive(),
+  servicosAdicionais: z.array(z.number().int().positive()).max(20).default([]),
+  profissionalId: z.number().int().positive().nullable().optional(),
+  recorrencia: z.object({intervaloDias:z.union([z.literal(7),z.literal(14),z.literal(28)]),quantidade:z.number().int().min(2).max(12)}).optional(),
   inicio: z.string().datetime({ offset: true }),
   observacoes: opcional(500)
 });
@@ -81,7 +84,9 @@ export type AgendamentoInput = z.infer<typeof agendamentoSchema>;
 export const statusSchema = comandoBase.extend({
   para: z.enum(STATUS_AGENDAMENTO),
   revision: z.number().int().min(1),
-  motivo: opcional(300)
+  motivo: opcional(300),
+  acerto: z.enum(['dinheiro','pix','cartao','conta_tutor','isento','pacote']).optional(),
+  pacoteId:z.string().uuid().optional()
 });
 
 export const paginacaoSchema = z.object({

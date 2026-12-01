@@ -60,3 +60,37 @@ Marque `[x]` somente com código + teste no CI. Homologação em loja real é it
 - [ ] Multiunidade com isolamento real
 - [ ] Previsão de demanda de agenda e estoque (transparente, sem caixa-preta)
 - [ ] Integrações Pix (OFX/conciliação) e TEF
+
+## Rodada incremental P0/P1 — branch chatgpt/p0-p1-operacao
+
+- Código entregue para identidade global aditiva, empresa/unidade inicial, vínculo com profissional, múltiplos serviços e snapshots de preços/duração, conflito de horários por pet/profissional, ordem separada, checklist textual e histórico, confirmação de acerto na entrega e proteção de login e idempotência.
+- Agenda: filtros por profissional e períodos de 1/7/30 dias, atualização periódica. Ainda não é calendário em grade nem PWA.
+- Acerto é registro operacional, não PDV, caixa, ledger financeiro ou crédito do tutor. Não confundir com conciliação real.
+- Empresa/unidade e UUIDs são preparação estrutural; ainda não há isolamento multitenant real nem sincronização.
+- LAN permanece bloqueada até HTTPS e pareamento. Consentimento de WhatsApp não pré-selecionado.
+- Pendentes: backup/restauração, instalador e auto-update, CRUD completo, fotos e assinatura, regras de etapas por serviço, recorrência, pacotes, PWA, painel dedicado e homologação Windows. Itens originais só devem ser marcados após CI e revisão.
+
+Complemento: edição e arquivamento de tutores/pets com preservação do histórico, nascimento e observações, bloqueio de arquivamento com atendimentos ativos; backup diário com verificação SQLite. Restauração ainda pendente.
+
+Complemento: recorrência em lotes de até 12 (semanal, quinzenal, quatro semanas), reagendamento e atribuição antes do check-in, categorias congeladas na contratação e etapas obrigatórias para banho/tosa. Períodos de agenda continuam em lista, não calendário em grade.
+
+Rodada adicional: PWA compartilhado com manifest/service worker de indisponibilidade, listener HTTPS opcional na LAN, QR Code gerado localmente, PIN separado, expiração/uso único, revogação e sessão por dispositivo. Certificado confiável é provisionado pelo operador; sem outbox offline ainda. Homologação física pendente.
+
+Complemento: painel por status, registros fotográficos (JPEG/PNG, tamanho e quantidade limitados) e assinatura manuscrita identificada, armazenados no SQLite para incluir no backup; venda local de pacote de um serviço, ledger de crédito/uso e validade, baixa atômica no checkout. Não inclui PDV/estornos de pacote nem assinatura digital certificada.
+
+Complemento: restauração programada pelo administrador com validação da mesma empresa, integridade SQLite e backup anterior; aplica no próximo início e invalida sessões/dispositivos. Pipeline Windows NSIS separado com smoke do executável, verificação de atualizações sem download/instalação automática e backup pré-update. Publicação e homologação física permanecem separadas.
+
+Complemento: modelos editáveis de WhatsApp (pet pronto, lembrete e retorno), identidade de empresa/unidade retornada após autenticação e teste de restauração cruzada rejeitada. Cada instalação é um tenant isolado por banco; não há compartilhamento multitenant em um banco único. Falha de certificado/rede não impede operação local.
+
+QA adicional: teste Playwright em Chromium com viewport móvel, servidor HTTPS real, certificado de teste validado por Node e revogação no navegador. O instalador usa builder em caminho curto para evitar limitação do NSIS no Windows.
+
+Configuração do certificado, IP e porta também disponível na interface do administrador; ativação/desativação após reiniciar. Chave privada permanece no diretório local e não é retornada pela API.
+
+## Rodada P2/P3 consolidada (ERP)
+Implementação incremental: produtos, fornecedores, lotes/validade, estoque FEFO em unidades/gramas, compra, PDV misto com atendimento pronto, caixa, fiado e contas, estorno integral de produto, despesas e comprovante não fiscal. Integração dos pagamentos de atendimento e pacote anteriores e futuros ao ledger. Sem TEF nem emissão fiscal; pagamentos são confirmação manual. Interface comercial inicial com leitor HID e digitação de peso. Aguardando CI da rodada.
+
+Gestão avançada: comissão congelada na entrega, pagamento de comissão, consumo de insumos configurado por serviço, fidelidade por recebimento com resgate manual e reversão no estorno, CRM/segmentação, média de recompra, táxi dog por horário e status, dashboard financeiro, estoque e produtividade, exportação CSV. Política inicial: 1 ponto por R$ recebido por operação; comissão sobre preço do serviço, pacote proporcional; não é contabilidade fiscal. Clínicas, hotel, portal externo e IA ficam no P4 consolidado. Sem dependências pagas.
+
+QA P2/P3: fluxo comercial pelo navegador integrado ao smoke existente (cadastro de ração, lote, caixa, venda fracionada e mista, comprovante, dashboard). Pendências: balança serial, estorno parcial/serviço, reconciliação de adquirentes, etiquetas, importação XLSX/CSV, emissão PDF dedicada, onboarding e auditoria visual. Licenciamento e telemetria não ativados; definição comercial separada.
+
+Importação CSV de produtos/tutores/pets com modelos, prévia, erros por linha, rejeição de duplicatas e confirmação atômica (até 1000 registros). Reutiliza os escritores de cadastro, sem consentimento automático. XLSX permanece pendente; planilhas podem ser salvas como CSV.
