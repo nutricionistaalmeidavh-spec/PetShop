@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto';
+import {xlsx,MIME_XLSX} from './xlsx.ts';
 import type {FastifyInstance,FastifyRequest} from 'fastify';
 import {z} from 'zod';
 import {agora,type Db} from './db.ts';
@@ -65,5 +66,8 @@ export function rotasGestao(app:FastifyInstance,db:Db){
  return {financeiro,agenda,produtos,equipe,estoque};});
  app.get('/api/gestao/exportar/:tipo',async(req,rep)=>{exigir(db,req,'gestao.ler');const {tipo}=validar(z.object({tipo:z.enum(['produtos','tutores','pets','financeiro','vendas','comissoes'])}),req.params);
  const sql={produtos:"SELECT nome,codigo,unidade,preco_centavos,minimo,categoria,marca,ativo FROM produto",tutores:"SELECT nome,telefone,email,observacoes FROM tutor WHERE arquivado_em IS NULL",pets:"SELECT p.nome,p.especie,p.raca,p.porte,p.nascimento,p.peso_gramas,t.telefone AS tutor_telefone,p.temperamento,p.alergias,p.observacoes FROM pet p JOIN tutor t ON t.id=p.tutor_id WHERE p.arquivado_em IS NULL",financeiro:"SELECT em,tipo,forma,valor,descricao FROM financeiro_mov",vendas:"SELECT id,em,total,estornado_em FROM venda",comissoes:"SELECT u.nome,c.base_centavos,c.bps,c.valor_centavos,c.em,c.pago_em FROM comissao c JOIN usuario u ON u.id=c.profissional_id"}[tipo];
- return rep.type('text/csv; charset=utf-8').header('Content-Disposition','attachment; filename="'+tipo+'.csv"').send(csv(db.prepare(sql).all() as Record<string,unknown>[]));});
+ const rows=db.prepare(sql).all() as Record<string,unknown>[];
+ const {formato}=validar(z.object({formato:z.enum(['csv','xlsx']).default('csv')}),req.query);
+ const colunas=db.prepare(sql).columns().map(c=>c.name);
+ return formato==='xlsx'?rep.type(MIME_XLSX).header('Content-Disposition','attachment; filename="'+tipo+'.xlsx"').send(xlsx(rows,colunas)):rep.type('text/csv; charset=utf-8').header('Content-Disposition','attachment; filename="'+tipo+'.csv"').send(csv(rows,colunas));});
 }

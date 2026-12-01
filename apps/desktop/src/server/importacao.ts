@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto';
+import {xlsx,MIME_XLSX} from './xlsx.ts';
 import type {FastifyInstance} from 'fastify';
 import {z} from 'zod';
 import {tutorSchema,petSchema} from '@petshop/contracts';
@@ -65,7 +66,7 @@ function preparar(db:Db,tipo:Tipo,raw:string){
  return {linhas,erros,total:rows.length};
 }
 export function rotasImportacao(app:FastifyInstance,db:Db){
- app.get('/api/gestao/importar/modelo/:tipo',async(req,rep)=>{exigir(db,req,'erp.gerenciar');const {tipo}=validar(z.object({tipo:schema.shape.tipo}),req.params);return rep.type('text/csv; charset=utf-8').header('Content-Disposition','attachment; filename="modelo-'+tipo+'.csv"').send('\uFEFF'+cabecalhos[tipo].join(';')+'\r\n');});
+ app.get('/api/gestao/importar/modelo/:tipo',async(req,rep)=>{exigir(db,req,'erp.gerenciar');const {tipo}=validar(z.object({tipo:schema.shape.tipo}),req.params);const {formato}=validar(z.object({formato:z.enum(['csv','xlsx']).default('csv')}),req.query);return formato==='xlsx'?rep.type(MIME_XLSX).header('Content-Disposition','attachment; filename="modelo-'+tipo+'.xlsx"').send(xlsx([],cabecalhos[tipo])):rep.type('text/csv; charset=utf-8').header('Content-Disposition','attachment; filename="modelo-'+tipo+'.csv"').send('\uFEFF'+cabecalhos[tipo].join(';')+'\r\n');});
  app.post('/api/gestao/importar/previa',async req=>{exigir(db,req,'erp.gerenciar');const d=validar(schema,req.body),p=preparar(db,d.tipo,d.csv);return {total:p.total,validos:p.linhas.length,erros:p.erros,previa:p.linhas.slice(0,20).map(l=>({linha:l.linha,nome:l.nome}))};});
  app.post('/api/gestao/importar',async req=>{
   const u=exigir(db,req,'erp.gerenciar'),d=validar(schema.extend({commandId:z.string().uuid()}),req.body);

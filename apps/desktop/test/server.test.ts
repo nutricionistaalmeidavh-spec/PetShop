@@ -338,3 +338,14 @@ it('permite estoque mínimo zero, inclusive no cadastro inicial do PDV',async()=
  expect(r.status).toBe(200);
  expect((await req('GET','/api/erp/produtos')).json[0].minimo).toBe(0);
 });
+
+it('exporta planilha XLSX e modelo válidos sem fórmulas',async()=>{
+ await configurar();
+ await req('POST','/api/erp/produtos',{commandId:cmd(),nome:'=1+1',unidade:'un',precoCentavos:100,minimo:0});
+ const x=await app.inject({method:'GET',url:'/api/gestao/exportar/produtos?formato=xlsx',headers:{cookie}});
+ expect(x.statusCode).toBe(200);expect(x.headers['content-type']).toContain('spreadsheetml');
+ expect(x.rawPayload.subarray(0,4).toString('hex')).toBe('504b0304');
+ expect(x.rawPayload.toString()).toContain('t="inlineStr"');expect(x.rawPayload.toString()).not.toContain('<f>');
+ const modelo=await app.inject({method:'GET',url:'/api/gestao/importar/modelo/pets?formato=xlsx',headers:{cookie}});
+ expect(modelo.statusCode).toBe(200);expect(modelo.rawPayload.toString()).toContain('tutor_telefone');
+});
