@@ -36,7 +36,8 @@ export function GuiaPet({ chave }: { chave: string }) {
   const [aberto, setAberto] = useState(false);
   const [etapa, setEtapa] = useState(0);
   const [dispensado, setDispensado] = useState(() => visto(chave));
-  const e = etapas[etapa]!;
+  const e = etapas[etapa];
+  if (!e) return null;
   function abrir() {
     setEtapa(0);
     setAberto(true);
