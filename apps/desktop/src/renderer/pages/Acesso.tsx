@@ -1,3 +1,4 @@
+import { IlustracaoPet } from '../PetVisual.tsx';
 import { useState } from 'react';
 import { PawPrint } from 'lucide-react';
 import { problemasDaSenha } from '@petshop/domain';
@@ -26,6 +27,7 @@ export function PrimeiroAcesso({ aoConcluir }: { aoConcluir: () => void }) {
           <PawPrint size={28} aria-hidden />
           <span>PetShop ArtiSys</span>
         </div>
+        <IlustracaoPet />
         <h1>Vamos configurar sua loja</h1>
         <p className="sub">Crie o acesso do administrador. Não existe usuário ou senha padrão.</p>
         <Campo rotulo="Nome da loja">
@@ -89,6 +91,7 @@ export function Login({ loja, aoEntrar }: { loja: string | null; aoEntrar: () =>
           <PawPrint size={28} aria-hidden />
           <span>{loja ?? 'PetShop ArtiSys'}</span>
         </div>
+        <IlustracaoPet />
         <h1>Entrar</h1>
         <Campo rotulo="Login">
           <input

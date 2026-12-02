@@ -1,3 +1,6 @@
+import { PetLoading } from '../Mascote.tsx';
+import { confirmarOperacao } from '../GuiaPet.tsx';
+import { PetAvatar, EtapaIcone } from '../PetVisual.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
@@ -26,6 +29,9 @@ interface Agendamento {
   revision: number;
   precoCentavos: number;
   pet: string;
+  especie?: string;
+  raca?: string | null;
+  temFoto?: boolean;
   porte: 'P' | 'M' | 'G' | 'GG';
   alergias: string | null;
   temperamento: string | null;
@@ -282,9 +288,23 @@ export function Agenda({
         )}
       </Dialogo>
       <Erro erro={erro} />
-      {itens === null && !erro && <p className="carregando">Carregando agenda…</p>}
+      {itens === null && !erro && <PetLoading texto="Carregando agenda…" skeleton />}
+      {itens !== null && filtrados.length > 0 && (
+        <section className="pet-resumo-grid" aria-label="Resumo operacional da agenda">
+          {(['agendado', 'check_in', 'em_banho', 'em_tosa', 'pronto', 'entregue'] as const).map((s) => (
+            <div className="pet-resumo" key={s}>
+              <span className="pet-item">
+                <EtapaIcone status={s} />
+                {ROTULO_STATUS[s]}
+              </span>
+              <strong>{filtrados.filter((a) => a.status === s).length}</strong>
+            </div>
+          ))}
+        </section>
+      )}
       {(periodo === 1 || painel) && itens?.length === 0 && (
         <Vazio
+          cena="agenda"
           icone={<PawPrint size={32} />}
           titulo="Nenhum atendimento neste dia"
           texto={
@@ -432,8 +452,11 @@ function CartaoAgendamento(props: {
   async function mudar(para: StatusAgendamento) {
     if (para === 'cancelado') return props.aoCancelar();
     const r = await envio.enviar(para);
-    if (r) props.aoAtualizar(r);
-    else props.aoConflito();
+    if (r) {
+      props.aoAtualizar(r);
+      if (para === 'entregue')
+        confirmarOperacao('Atendimento concluído!', a.pet + ' foi entregue e o acerto foi registrado.');
+    } else props.aoConflito();
   }
 
   const tipoMsg =
@@ -477,13 +500,22 @@ function CartaoAgendamento(props: {
       </div>
       <div className="corpo">
         <div className="linha-titulo">
+          <PetAvatar especie={a.especie} foto={a.temFoto ? '/api/fotos/pet/' + a.petId : undefined} />
           <h3>{a.pet}</h3>
-          <span className={`pill pill-${a.status}`}>{ROTULO_STATUS[a.status]}</span>
+          <span className={`pill pill-${a.status}`}>
+            <EtapaIcone status={a.status} />
+            {ROTULO_STATUS[a.status]}
+          </span>
         </div>
         <p className="meta">
+          {a.raca && a.raca + ' · '}
           {a.servico} · {ROTULO_PORTE[a.porte]} · {formatarCentavos(a.precoCentavos)} · Tutor: {a.tutor}
           {a.profissional ? ' · ' + a.profissional : ''}
         </p>
+        <div className="pet-item meta">
+          Tutor: {a.tutor} · {a.telefone} · {a.profissional || 'Sem profissional atribuído'} · Previsão:{' '}
+          {hora(a.fim)}
+        </div>
         {(a.alergias || a.temperamento) && (
           <p className="aviso-pet">
             <AlertTriangle size={14} aria-hidden />{' '}
@@ -492,7 +524,10 @@ function CartaoAgendamento(props: {
         )}
         {a.observacoes && <p className="meta">{a.observacoes}</p>}
         {props.podeAgendar && a.status === 'pronto' && (
-          <Campo rotulo="Acerto financeiro">
+          <Campo
+            rotulo="Acerto financeiro"
+            ajuda="Informe a forma de acerto antes da entrega. Use pendência do tutor para contas a receber ou uma sessão pré-paga quando disponível."
+          >
             <select value={acerto} onChange={(e) => setAcerto(e.target.value)}>
               <option value="">Selecione antes da entrega</option>
               <option value="dinheiro">Dinheiro recebido</option>
@@ -535,6 +570,7 @@ function CartaoAgendamento(props: {
               }
               onClick={() => mudar(s)}
             >
+              <EtapaIcone status={s} />
               {ROTULO_ACAO[s]}
             </button>
           ))}

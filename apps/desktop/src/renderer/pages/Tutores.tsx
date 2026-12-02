@@ -1,3 +1,8 @@
+import { PetLoading } from '../Mascote.tsx';
+import { FotoCadastro } from '../FotoCadastro.tsx';
+import { EtapaIcone } from '../PetVisual.tsx';
+import { ROTULO_STATUS, type StatusAgendamento } from '@petshop/domain';
+import { PetAvatar } from '../PetVisual.tsx';
 import { useDados, Paginador } from '../useDados.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Plus, Search, Users } from 'lucide-react';
@@ -17,6 +22,7 @@ interface Pet {
   id: number;
   nome: string;
   especie: string;
+  temFoto?: boolean;
   raca: string | null;
   porte: 'P' | 'M' | 'G' | 'GG';
   pesoGramas: number | null;
@@ -98,7 +104,7 @@ export function Tutores({
         />
       </div>
       <Erro erro={erro} />
-      {dados === null && !erro && <p className="carregando">Carregando…</p>}
+      {dados === null && !erro && <PetLoading texto="Carregando tutores e pets…" skeleton />}
       {dados?.total === 0 && (
         <Vazio
           icone={<Users size={32} />}
@@ -270,7 +276,7 @@ function FichaTutor({
   }, [carregar]);
 
   if (erro) return <Erro erro={erro} />;
-  if (!t) return <p className="carregando">Carregando…</p>;
+  if (!t) return <PetLoading texto="Carregando ficha do tutor…" />;
   return (
     <div className="ficha">
       <h3>{t.nome}</h3>
@@ -325,9 +331,33 @@ function FichaTutor({
       <ul className="lista-pets">
         {t.pets.map((p) => (
           <li key={p.id}>
-            <strong>{p.nome}</strong>
+            <div className="pet-ficha-cabecalho">
+              <PetAvatar especie={p.especie} foto={p.temFoto ? '/api/fotos/pet/' + p.id : undefined} />
+              <div>
+                <strong>{p.nome}</strong>
+                <div className="meta">
+                  {ESPECIE[p.especie]} · {p.raca ?? 'SRD'} · {ROTULO_PORTE[p.porte]}
+                  {p.pesoGramas ? ` · ${(p.pesoGramas / 1000).toLocaleString('pt-BR')} kg` : ''}
+                </div>
+                {p.nascimento && (
+                  <div className="meta">
+                    Nascimento: {new Date(p.nascimento + 'T12:00:00').toLocaleDateString('pt-BR')}
+                  </div>
+                )}
+                {p.observacoes && <div className="meta">{p.observacoes}</div>}
+              </div>
+            </div>
             {podeEscrever && (
               <>
+                <FotoCadastro
+                  tipo="pet"
+                  id={p.id}
+                  temFoto={!!p.temFoto}
+                  aoSalvar={() => {
+                    void carregar();
+                    aoMudar();
+                  }}
+                />
                 <Historico petId={p.id} />
                 <Pacotes petId={p.id} podeReembolsar={podeReembolsar} />
                 <div className="acoes">
@@ -357,10 +387,6 @@ function FichaTutor({
                 )}
               </>
             )}
-            <span className="meta">
-              {ESPECIE[p.especie]} · {p.raca ?? 'SRD'} · {ROTULO_PORTE[p.porte]}
-              {p.pesoGramas ? ` · ${(p.pesoGramas / 1000).toLocaleString('pt-BR')} kg` : ''}
-            </span>
             {(p.alergias || p.temperamento) && (
               <span className="aviso-pet">
                 <AlertTriangle size={14} aria-hidden />{' '}
@@ -490,10 +516,15 @@ function Historico({ petId }: { petId: number }) {
   );
 }
 function HistoricoLista({ petId }: { petId: number }) {
-  const lista = useDados<{ id: number; inicio: string; servico: string; status: string }[]>(
-    '/api/pets/' + petId + '/historico',
-    []
-  );
+  const lista = useDados<
+    {
+      id: number;
+      inicio: string;
+      servico: string;
+      status: StatusAgendamento;
+      fotos: { id: string; tipo: 'antes' | 'depois'; em: string }[];
+    }[]
+  >('/api/pets/' + petId + '/historico', []);
   return (
     <>
       <Erro erro={lista.erro} />
@@ -504,7 +535,41 @@ function HistoricoLista({ petId }: { petId: number }) {
         ) : (
           lista.dados.map((a) => (
             <li key={a.id}>
-              {new Date(a.inicio).toLocaleString('pt-BR')} · {a.servico} · {a.status}
+              <EtapaIcone status={a.status} /> {new Date(a.inicio).toLocaleString('pt-BR')} · {a.servico} ·{' '}
+              {ROTULO_STATUS[a.status]}
+              {a.fotos.length > 0 && (
+                <div className="pet-historico-fotos" aria-label="Galeria do atendimento">
+                  {(['antes', 'depois'] as const).map((tipo) => (
+                    <div key={tipo}>
+                      <h4>{tipo === 'antes' ? 'Antes' : 'Depois'}</h4>
+                      <div className="anexos-pet">
+                        {a.fotos
+                          .filter((f) => f.tipo === tipo)
+                          .map((f) => {
+                            const url = '/api/agenda/' + a.id + '/anexos/' + f.id;
+                            return (
+                              <figure key={f.id}>
+                                <a href={url} target="_blank" rel="noreferrer">
+                                  <img
+                                    src={url}
+                                    loading="lazy"
+                                    alt={
+                                      tipo === 'antes'
+                                        ? 'Foto antes do atendimento'
+                                        : 'Foto depois do atendimento'
+                                    }
+                                  />
+                                </a>
+                                <figcaption>{new Date(f.em).toLocaleString('pt-BR')}</figcaption>
+                              </figure>
+                            );
+                          })}
+                        {!a.fotos.some((f) => f.tipo === tipo) && <p className="meta">Sem fotos</p>}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </li>
           ))
         )}

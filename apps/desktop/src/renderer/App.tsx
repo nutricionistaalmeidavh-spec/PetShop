@@ -1,21 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Truck,
-  ShoppingCart,
-  Package,
+  ShoppingBag,
+  Bone,
   Wallet,
   LayoutDashboard,
   CalendarDays,
   LogOut,
-  PawPrint,
   Scissors,
   Settings,
-  Users
+  Dog
 } from 'lucide-react';
 import { ROTULO_PERFIL, type Perfil, type Permissao } from '@petshop/domain';
+import { TaxiPetIcone } from './PetVisual.tsx';
 import { api, ErroApi } from './api.ts';
 import { Parear } from './pages/Parear.tsx';
-import { Erro, Dialogo } from './ui.tsx';
+import { Erro } from './ui.tsx';
+import { GuiaPet, FeedbackPet } from './GuiaPet.tsx';
+import { Mascote, PetLoading } from './Mascote.tsx';
 import { habilitado, lerFila, sincronizar, descartar, type Escopo } from './fila.ts';
 import { AtivarComercial } from './pages/AtivarComercial.tsx';
 import { Login, PrimeiroAcesso } from './pages/Acesso.tsx';
@@ -49,7 +50,6 @@ export function App() {
   const [estado, setEstado] = useState<Estado | null>(null);
   const [erro, setErro] = useState<unknown>(null);
   const [pagina, setPagina] = useState<Pagina>('agenda');
-  const [ajuda, setAjuda] = useState(false);
   const [filaTick, setFilaTick] = useState(0);
   const empresaId = estado?.identidade?.empresaId;
   const unidadeId = estado?.identidade?.unidadeId;
@@ -106,7 +106,7 @@ export function App() {
   if (!estado)
     return (
       <div className="tela-acesso">
-        <p className="carregando">Abrindo…</p>
+        <PetLoading texto="Preparando o seu PetShop ArtiSys…" />
       </div>
     );
   if (estado.licencaComercial && !estado.licencaComercial.ativa)
@@ -123,12 +123,12 @@ export function App() {
       icone: <LayoutDashboard size={20} />,
       visivel: pode('gestao.ler')
     },
-    { id: 'transporte', rotulo: 'Táxi dog', icone: <Truck size={20} />, visivel: pode('erp.vender') },
-    { id: 'pdv', rotulo: 'PDV', icone: <ShoppingCart size={20} />, visivel: pode('erp.vender') },
-    { id: 'estoque', rotulo: 'Estoque', icone: <Package size={20} />, visivel: pode('erp.gerenciar') },
+    { id: 'transporte', rotulo: 'Táxi dog', icone: <TaxiPetIcone />, visivel: pode('erp.vender') },
+    { id: 'pdv', rotulo: 'PDV', icone: <ShoppingBag size={20} />, visivel: pode('erp.vender') },
+    { id: 'estoque', rotulo: 'Estoque', icone: <Bone size={20} />, visivel: pode('erp.gerenciar') },
     { id: 'financeiro', rotulo: 'Financeiro', icone: <Wallet size={20} />, visivel: pode('erp.vender') },
     { id: 'agenda', rotulo: 'Agenda', icone: <CalendarDays size={20} />, visivel: pode('agenda.ler') },
-    { id: 'tutores', rotulo: 'Tutores', icone: <Users size={20} />, visivel: pode('tutores.ler') },
+    { id: 'tutores', rotulo: 'Tutores', icone: <Dog size={20} />, visivel: pode('tutores.ler') },
     { id: 'servicos', rotulo: 'Serviços', icone: <Scissors size={20} />, visivel: pode('agenda.ler') },
     { id: 'sistema', rotulo: 'Equipe', icone: <Settings size={20} />, visivel: pode('usuarios.gerenciar') }
   ];
@@ -140,8 +140,11 @@ export function App() {
     <div className="app">
       <nav className="menu" aria-label="Menu principal">
         <div className="marca">
-          <PawPrint size={22} aria-hidden />
-          <span>{estado.loja}</span>
+          <Mascote compacto />
+          <span>
+            {estado.loja}
+            <small className="pet-marca-sub">Gestão pet • ArtiSys</small>
+          </span>
         </div>
         <ul>
           {menu
@@ -179,9 +182,7 @@ export function App() {
       </nav>
       <main className="conteudo">
         <div className="acoes">
-          <button className="link" onClick={() => setAjuda(true)}>
-            Guia de início
-          </button>
+          <GuiaPet key={chave || String(usuario.id)} chave={chave || String(usuario.id)} />
           {erro instanceof ErroApi && erro.status === 0 && (
             <span role="status">Sem conexão com a loja — ações financeiras indisponíveis</span>
           )}
@@ -203,34 +204,7 @@ export function App() {
             ))}
           </section>
         )}
-        <Dialogo
-          titulo="Guia de início"
-          aberto={ajuda}
-          aoFechar={() => {
-            setAjuda(false);
-            try {
-              localStorage.setItem('petshop-guia:' + chave, '1');
-            } catch {}
-          }}
-        >
-          <p>1. Cadastre serviços, tutores e pets.</p>
-          <p>2. Agende e execute os atendimentos; use a ordem de serviço.</p>
-          <p>3. Cadastre produtos e lotes, abra o caixa e registre vendas.</p>
-          <p>
-            4. Acompanhe comissões, financeiro e backups. Para celular, configure HTTPS e pareie em Equipe.
-          </p>
-          <button
-            className="primario"
-            onClick={() => {
-              setAjuda(false);
-              try {
-                localStorage.setItem('petshop-guia:' + chave, '1');
-              } catch {}
-            }}
-          >
-            Concluir guia
-          </button>
-        </Dialogo>
+        <FeedbackPet key={chave || String(usuario.id)} />
         {atual === 'gestao' && pode('gestao.ler') && <Gestao />}
         {atual === 'transporte' && pode('erp.vender') && <Transporte />}
         {(['pdv', 'estoque', 'financeiro'] as string[]).includes(atual) && pode('erp.vender') && (

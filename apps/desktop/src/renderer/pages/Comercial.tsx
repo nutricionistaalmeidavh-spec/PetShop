@@ -1,3 +1,8 @@
+import { Mascote, PetLoading } from '../Mascote.tsx';
+import { confirmarOperacao } from '../GuiaPet.tsx';
+import { Star } from 'lucide-react';
+import { FotoCadastro } from '../FotoCadastro.tsx';
+import { ProdutoIcone } from '../PetVisual.tsx';
 import { useDados, Paginador } from '../useDados.tsx';
 import { useState, useEffect, useRef } from 'react';
 import { api } from '../api.ts';
@@ -15,6 +20,8 @@ type Produto = {
   saldo: number;
   disponivel: number;
   categoria: string;
+  temFoto?: boolean;
+  favorito?: boolean;
   marca: string;
   ativo: number;
 };
@@ -240,6 +247,18 @@ function PDV({
   const [buscaTutor, setBuscaTutor] = useState(''),
     [tutorEscolhido, setTutorEscolhido] = useState<Tutor | null>(null),
     [produtosCarrinho, setProdutosCarrinho] = useState<Record<string, Produto>>({});
+  const [categoriaVitrine, setCategoriaVitrine] = useState<string | null>(null);
+  const [soFavoritos, setSoFavoritos] = useState(false);
+  const favoritoEnvio = useEnvio((commandId, p: Produto) =>
+    api('POST', '/api/erp/produtos/' + p.id + '/favorito', { commandId, favorito: !p.favorito })
+  );
+  const categoriasVitrine = useDados<{ categoria: string }[]>('/api/erp/categorias', []);
+  const vitrine = useDados<Produto[]>(
+    '/api/erp/produtos?ativos=1&porPagina=8' +
+      (categoriaVitrine === null ? '' : '&categoria=' + encodeURIComponent(categoriaVitrine)) +
+      (soFavoritos ? '&favoritos=1' : ''),
+    []
+  );
   const resultados = useDados<Produto[]>(
     '/api/erp/produtos?porPagina=15&busca=' + encodeURIComponent(busca),
     []
@@ -297,6 +316,7 @@ function PDV({
   async function finalizar() {
     const r = await envio.enviar();
     if (r) {
+      confirmarOperacao('Venda registrada!', 'Pagamento e venda registrados com sucesso.');
       setCarrinho({});
       setProdutosCarrinho({});
       setPgs([]);
@@ -307,6 +327,7 @@ function PDV({
       refresh();
       void ag.carregar();
       void vendas.carregar();
+      void vitrine.carregar();
       ver(r.id);
     }
   }
@@ -337,7 +358,10 @@ function PDV({
       <section className="cartao">
         <h2>Nova venda</h2>
         <div className="grade-2">
-          <Campo rotulo="Produto / código de barras (F2)">
+          <Campo
+            rotulo="Produto / código de barras (F2)"
+            ajuda="Busque pelo nome ou escaneie o código de barras e pressione Enter. F2 retorna ao campo de busca."
+          >
             <input
               ref={input}
               value={busca}
@@ -376,6 +400,11 @@ function PDV({
                 .map((p) => (
                   <li key={p.id}>
                     <button className="link" onClick={() => add(p)}>
+                      <ProdutoIcone
+                        categoria={p.categoria}
+                        nome={p.nome}
+                        foto={p.temFoto ? '/api/fotos/produto/' + p.id : undefined}
+                      />
                       {p.nome} · {moeda(p.precoCentavos)}/{p.unidade} · {exibirQtd(p, p.disponivel)}
                     </button>
                   </li>
@@ -384,6 +413,93 @@ function PDV({
             <Paginador lista={resultados} />
           </>
         )}
+        <section className="pet-vitrine" aria-label="Catálogo visual do PDV">
+          <h3>Catálogo de produtos</h3>
+          <div className="acoes" aria-label="Categorias do catálogo">
+            <button
+              type="button"
+              className={categoriaVitrine === null && !soFavoritos ? 'primario' : 'secundario'}
+              aria-pressed={categoriaVitrine === null && !soFavoritos}
+              onClick={() => {
+                setCategoriaVitrine(null);
+                setSoFavoritos(false);
+              }}
+            >
+              Todos
+            </button>
+            <button
+              type="button"
+              className={soFavoritos ? 'primario' : 'secundario'}
+              aria-pressed={soFavoritos}
+              onClick={() => {
+                setSoFavoritos(!soFavoritos);
+                setCategoriaVitrine(null);
+              }}
+            >
+              <Star size={16} aria-hidden="true" /> Favoritos
+            </button>
+            {categoriasVitrine.dados.map(({ categoria }) => (
+              <button
+                type="button"
+                key={categoria}
+                className={categoriaVitrine === categoria ? 'primario' : 'secundario'}
+                aria-pressed={categoriaVitrine === categoria}
+                onClick={() => setCategoriaVitrine(categoria)}
+              >
+                {categoria || 'Sem categoria'}
+              </button>
+            ))}
+          </div>
+          <Erro erro={vitrine.erro || categoriasVitrine.erro || favoritoEnvio.erro} />
+          {vitrine.carregando && <PetLoading texto="Carregando catálogo…" skeleton />}
+          <div className="pet-vitrine-grid">
+            {vitrine.dados.map((p) => (
+              <div className="pet-produto-bloco" key={p.id}>
+                <button
+                  type="button"
+                  className="pet-produto-card"
+                  disabled={!caixa || p.disponivel <= 0}
+                  onClick={() => add(p)}
+                >
+                  <ProdutoIcone
+                    categoria={p.categoria}
+                    nome={p.nome}
+                    foto={p.temFoto ? '/api/fotos/produto/' + p.id : undefined}
+                  />
+                  <strong>{p.nome}</strong>
+                  <span>
+                    {moeda(p.precoCentavos)}/{p.unidade}
+                  </span>
+                  <small>Disponível: {exibirQtd(p, p.disponivel)}</small>
+                </button>
+                <button
+                  type="button"
+                  className="secundario pet-favorito"
+                  aria-pressed={!!p.favorito}
+                  aria-label={(p.favorito ? 'Remover dos favoritos: ' : 'Favoritar: ') + p.nome}
+                  disabled={favoritoEnvio.enviando || vitrine.carregando}
+                  onClick={async () => {
+                    if (await favoritoEnvio.enviar(p)) await vitrine.carregar();
+                  }}
+                >
+                  <Star size={16} fill={p.favorito ? 'currentColor' : 'none'} aria-hidden="true" />{' '}
+                  {p.favorito ? 'Favorito' : 'Favoritar'}
+                </button>
+              </div>
+            ))}
+          </div>
+          {!vitrine.carregando && !vitrine.dados.length && (
+            <div className="pet-vitrine-vazio">
+              <Mascote cena="estoque" compacto />
+              <p className="meta">
+                {soFavoritos
+                  ? 'Nenhum favorito neste filtro. Selecione Todos para favoritar produtos.'
+                  : 'Nenhum produto nesta categoria.'}
+              </p>
+            </div>
+          )}
+          <Paginador lista={vitrine} />
+        </section>
         <Campo rotulo="Buscar tutor da venda">
           <input value={buscaTutor} onChange={(e) => setBuscaTutor(e.target.value)} />
         </Campo>
@@ -697,6 +813,15 @@ function Estoque({ produtos, refresh }: { produtos: Produto[]; refresh: () => vo
     <>
       <section className="cartao">
         <h2>{edit ? 'Editar produto' : 'Novo produto'}</h2>
+        {edit && (
+          <FotoCadastro
+            key={edit.id}
+            tipo="produto"
+            id={edit.id}
+            temFoto={!!(produtos.find((p) => p.id === edit.id) ?? edit).temFoto}
+            aoSalvar={refresh}
+          />
+        )}
         <form
           onSubmit={async (e) => {
             e.preventDefault();
@@ -765,12 +890,23 @@ function Estoque({ produtos, refresh }: { produtos: Produto[]; refresh: () => vo
               {produtos.map((p) => (
                 <tr key={p.id}>
                   <td>
-                    {p.nome} {p.ativo ? '' : '(inativo)'}
+                    <div className="pet-item">
+                      <ProdutoIcone
+                        categoria={p.categoria}
+                        nome={p.nome}
+                        foto={p.temFoto ? '/api/fotos/produto/' + p.id : undefined}
+                      />
+                      <div>
+                        {p.nome} {p.ativo ? '' : '(inativo)'}
+                        {p.categoria && <div className="meta">{p.categoria}</div>}
+                      </div>
+                    </div>
                   </td>
                   <td>{moeda(p.precoCentavos)}</td>
                   <td>{exibirQtd(p, p.saldo)}</td>
                   <td>
-                    {exibirQtd(p, p.disponivel)} {p.disponivel <= p.minimo && <strong>· Repor</strong>}
+                    {exibirQtd(p, p.disponivel)}{' '}
+                    {p.disponivel <= p.minimo && <strong className="pet-repor">· Repor</strong>}
                   </td>
                   <td>
                     <button className="link" onClick={() => editar(p)}>

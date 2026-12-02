@@ -1,3 +1,4 @@
+import { EtapaIcone } from '../PetVisual.tsx';
 import { useDados, Paginador } from '../useDados.tsx';
 import { useState } from 'react';
 import { api } from '../api.ts';
@@ -14,6 +15,10 @@ function prox(d: string) {
   return x.toLocaleDateString('sv-SE');
 }
 type Dashboard = {
+  pets: { atendidos: number; tutores: number };
+  especies: { especie: string; quantidade: number }[];
+  servicos: { nome: string; quantidade: number }[];
+  recorrentes: { quantidade: number };
   produtosParcial?: boolean;
   estoqueParcial?: boolean;
   ocupacao: {
@@ -139,12 +144,74 @@ function Indicadores() {
               </div>
             ))}
           </div>
+          <section className="cartao" aria-label="Indicadores especializados do petshop">
+            <h2>Operação petshop</h2>
+            <p className="meta">Atendimentos entregues, pela data agendada no período selecionado.</p>
+            <div className="pet-resumo-grid">
+              {[
+                ['Pets distintos atendidos', d.pets.atendidos],
+                ['Tutores atendidos', d.pets.tutores],
+                ['Tutores com mais de um atendimento', d.recorrentes.quantidade],
+                [
+                  'Em atendimento',
+                  d.agenda
+                    .filter((a) => ['check_in', 'em_banho', 'em_tosa'].includes(a.status))
+                    .reduce((n, a) => n + a.quantidade, 0)
+                ]
+              ].map(([n, x]) => (
+                <div className="pet-resumo" key={n}>
+                  <span>{n}</span>
+                  <strong>{x}</strong>
+                </div>
+              ))}
+            </div>
+            <div className="grade-2 pet-graficos">
+              <div>
+                <h3>Pets atendidos por espécie</h3>
+                {d.especies.length ? (
+                  d.especies.map((e) => (
+                    <div key={e.especie} className="barra-indicador">
+                      <span>
+                        {({ cao: 'Cães', gato: 'Gatos', outro: 'Outros' } as Record<string, string>)[
+                          e.especie
+                        ] ?? e.especie}
+                      </span>
+                      <progress max={Math.max(1, d.pets.atendidos)} value={e.quantidade} />
+                      <strong>{e.quantidade}</strong>
+                    </div>
+                  ))
+                ) : (
+                  <p className="meta">Sem entregas no período.</p>
+                )}
+              </div>
+              <div>
+                <h3>Serviços mais executados</h3>
+                {d.servicos.length ? (
+                  d.servicos.map((s) => (
+                    <div key={s.nome} className="barra-indicador">
+                      <span>{s.nome}</span>
+                      <progress
+                        max={Math.max(1, ...d.servicos.map((x) => x.quantidade))}
+                        value={s.quantidade}
+                      />
+                      <strong>{s.quantidade}</strong>
+                    </div>
+                  ))
+                ) : (
+                  <p className="meta">Sem serviços entregues no período.</p>
+                )}
+              </div>
+            </div>
+          </section>
           <section className="cartao">
             <h2>Agenda por status</h2>
             {d.agenda.length ? (
               d.agenda.map((a) => (
                 <div key={a.status} className="barra-indicador">
-                  <span>{ROTULO_STATUS[a.status]}</span>
+                  <span className="pet-item">
+                    <EtapaIcone status={a.status} />
+                    {ROTULO_STATUS[a.status]}
+                  </span>
                   <progress max={Math.max(1, ...d.agenda.map((x) => x.quantidade))} value={a.quantidade} />
                   <strong>{a.quantidade}</strong>
                 </div>

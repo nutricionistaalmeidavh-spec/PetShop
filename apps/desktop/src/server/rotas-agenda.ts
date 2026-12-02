@@ -26,7 +26,7 @@ const periodoSchema = z.object({
 
 const SELECT_AGENDAMENTO = `
   SELECT a.id, a.inicio, a.fim, a.status, a.revision, a.preco_centavos AS precoCentavos, a.observacoes,
-         p.id AS petId, p.nome AS pet, p.porte, p.especie, p.alergias, p.temperamento,
+         p.id AS petId, p.nome AS pet, p.porte, p.especie, p.raca, (p.foto IS NOT NULL) AS temFoto, p.alergias, p.temperamento,
          t.id AS tutorId, t.nome AS tutor, t.telefone, (t.consentimento_whatsapp_em IS NOT NULL) AS aceitaWhatsapp,
          COALESCE((SELECT GROUP_CONCAT(s2.nome,' + ') FROM agendamento_servico asi JOIN servico s2 ON s2.id=asi.servico_id WHERE asi.agendamento_id=a.id),s.nome) AS servico,
          a.profissional_id AS profissionalId,u.nome AS profissional,a.global_id AS globalId,a.serie_id AS serieId,
@@ -79,13 +79,28 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
   app.get('/api/pets/:id/historico', async (req, rep) => {
     exigir(db, req, 'agenda.escrever');
     const { id } = validar(idSchema, req.params);
-    return paginaLista(
+    const rows = paginaLista(
       db,
       req,
       rep,
       SELECT_AGENDAMENTO + ' WHERE a.pet_id=? ORDER BY a.inicio DESC,a.id DESC',
       [id]
     );
+    if (!rows.length) return rows;
+    const ids = rows.map((r) => Number(r.id));
+    const fotos = db
+      .prepare(
+        `SELECT a.agendamento_id AS agendamentoId, f.id, f.tipo, f.em FROM atendimento_anexo f JOIN atendimento a ON a.id=f.atendimento_id WHERE a.agendamento_id IN (${ids.map(() => '?').join(',')}) AND f.tipo IN ('antes','depois') ORDER BY f.em,f.id`
+      )
+      .all(...ids);
+    const porAgendamento = new Map<number, typeof fotos>();
+    for (const foto of fotos) {
+      const key = Number(foto.agendamentoId);
+      const lista = porAgendamento.get(key) ?? [];
+      lista.push(foto);
+      porAgendamento.set(key, lista);
+    }
+    return rows.map((r) => ({ ...r, fotos: porAgendamento.get(Number(r.id)) ?? [] }));
   });
   app.post('/api/agenda/:id/checklist', async (req) => {
     const u = exigir(db, req, 'agenda.status');

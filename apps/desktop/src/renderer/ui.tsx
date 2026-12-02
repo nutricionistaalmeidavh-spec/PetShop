@@ -1,8 +1,33 @@
+import { IlustracaoPet } from './PetVisual.tsx';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { CircleHelp, X } from 'lucide-react';
+import { useId } from 'react';
+import type { CenaMascote } from './Mascote.tsx';
 import { ErroApi, mensagemDeErro } from './api.ts';
 
-export function Campo(props: { rotulo: string; children: ReactNode; dica?: string }) {
+export function AjudaContextual({ texto, rotulo }: { texto: string; rotulo: string }) {
+  const id = useId();
+  const [aberto, setAberto] = useState(false);
+  return (
+    <span className="pet-ajuda-contextual">
+      <button
+        type="button"
+        className="icone"
+        aria-label={'Ajuda: ' + rotulo}
+        aria-expanded={aberto}
+        aria-controls={id}
+        onClick={() => setAberto(!aberto)}
+      >
+        <CircleHelp size={16} />
+      </button>
+      <span id={id} className="pet-ajuda-texto" hidden={!aberto}>
+        {texto}
+      </span>
+    </span>
+  );
+}
+
+export function Campo(props: { rotulo: string; children: ReactNode; dica?: string; ajuda?: string }) {
   return (
     <div className="campo">
       <label>
@@ -10,13 +35,21 @@ export function Campo(props: { rotulo: string; children: ReactNode; dica?: strin
         {props.children}
       </label>
       {props.dica && <small>{props.dica}</small>}
+      {props.ajuda && <AjudaContextual texto={props.ajuda} rotulo={props.rotulo} />}
     </div>
   );
 }
 
-export function Vazio(props: { icone: ReactNode; titulo: string; texto: string; acao?: ReactNode }) {
+export function Vazio(props: {
+  icone: ReactNode;
+  titulo: string;
+  texto: string;
+  acao?: ReactNode;
+  cena?: CenaMascote;
+}) {
   return (
     <div className="vazio">
+      <IlustracaoPet cena={props.cena ?? 'busca'} />
       <div className="vazio-icone">{props.icone}</div>
       <h3>{props.titulo}</h3>
       <p>{props.texto}</p>

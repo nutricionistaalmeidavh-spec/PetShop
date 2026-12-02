@@ -360,5 +360,20 @@ CREATE INDEX IF NOT EXISTS transporte_horario_id ON transporte(horario,id);
 CREATE INDEX IF NOT EXISTS fidelidade_tutor_em ON fidelidade_mov(tutor_id,em DESC,id DESC);
 CREATE INDEX IF NOT EXISTS agendamento_pet_inicio ON agendamento(pet_id,inicio DESC,id DESC);
 `
+  },
+  {
+    id: 15,
+    nome: 'fotos_pet_produto',
+    sql: `
+ALTER TABLE pet ADD COLUMN foto BLOB;
+ALTER TABLE produto ADD COLUMN foto BLOB;
+`
+  },
+  {
+    id: 16,
+    nome: 'favoritos_pdv_operador',
+    sql: `
+CREATE TABLE pdv_favorito(usuario_id INTEGER NOT NULL REFERENCES usuario(id) ON DELETE CASCADE, produto_id TEXT NOT NULL REFERENCES produto(id) ON DELETE CASCADE, PRIMARY KEY(usuario_id,produto_id));
+`
   }
 ];

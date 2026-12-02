@@ -50,7 +50,7 @@ export function rotasCadastros(app: FastifyInstance, db: Db) {
     if (!tutor) throw naoEncontrado('Tutor');
     const pets = db
       .prepare(
-        `SELECT id, nome, especie, raca, porte, nascimento, peso_gramas AS pesoGramas, temperamento, alergias, observacoes
+        `SELECT id, nome, especie, raca, porte, nascimento, peso_gramas AS pesoGramas, temperamento, alergias, observacoes, (foto IS NOT NULL) AS temFoto
          FROM pet WHERE tutor_id = ? AND arquivado_em IS NULL ORDER BY nome`
       )
       .all(id);
