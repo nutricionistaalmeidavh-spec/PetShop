@@ -1,0 +1,92 @@
+import {
+  Bath,
+  Bone,
+  CalendarCheck,
+  Cat,
+  CheckCircle,
+  Clock,
+  Dog,
+  Droplets,
+  Package,
+  PawPrint,
+  Scissors,
+  ShoppingBag,
+  Truck,
+  XCircle
+} from 'lucide-react';
+
+export function PetAvatar({ especie, pequeno = false }: { especie?: string; pequeno?: boolean }) {
+  const Icon = especie === 'cao' ? Dog : especie === 'gato' ? Cat : PawPrint;
+  return (
+    <span
+      className={'pet-avatar pet-avatar-' + (especie === 'gato' ? 'gato' : 'padrao') + (pequeno ? ' pequeno' : '')}
+      aria-hidden="true"
+      data-testid="pet-avatar"
+    >
+      <Icon size={pequeno ? 17 : 25} />
+    </span>
+  );
+}
+
+export function EtapaIcone({ status }: { status: string }) {
+  const Icon =
+    {
+      agendado: Clock,
+      confirmado: CalendarCheck,
+      check_in: PawPrint,
+      em_banho: Bath,
+      em_tosa: Scissors,
+      pronto: CheckCircle,
+      entregue: ShoppingBag,
+      faltou: XCircle,
+      cancelado: XCircle
+    }[status] ?? PawPrint;
+  return <Icon size={15} aria-hidden="true" />;
+}
+
+export function ServicoIcone({ categoria }: { categoria: string }) {
+  const Icon =
+    { banho: Bath, tosa: Scissors, banho_tosa: Scissors, hidratacao: Droplets }[categoria] ?? PawPrint;
+  return (
+    <span className="pet-avatar pequeno" aria-hidden="true">
+      <Icon size={17} />
+    </span>
+  );
+}
+
+export function ProdutoIcone({ categoria, nome = '' }: { categoria: string; nome?: string }) {
+  const texto = (categoria + ' ' + nome).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const Icon = /racao|aliment|petisco|biscoito|sache/.test(texto)
+    ? Bone
+    : /higiene|shampoo|banho|condicionador|perfume/.test(texto)
+      ? Bath
+      : /gato|areia/.test(texto)
+        ? Cat
+        : /coleira|guia|brinquedo|cama|acessorio/.test(texto)
+          ? Dog
+          : Package;
+  return (
+    <span className="pet-avatar pequeno" aria-hidden="true">
+      <Icon size={17} />
+    </span>
+  );
+}
+
+export function TaxiPetIcone() {
+  return (
+    <span className="taxi-pet-icone" aria-hidden="true">
+      <Truck size={20} />
+      <PawPrint size={10} />
+    </span>
+  );
+}
+
+export function IlustracaoPet() {
+  return (
+    <div className="ilustracao-pet" aria-hidden="true">
+      <Dog size={46} strokeWidth={1.5} />
+      <PawPrint size={19} strokeWidth={1.5} />
+      <Cat size={37} strokeWidth={1.5} />
+    </div>
+  );
+}

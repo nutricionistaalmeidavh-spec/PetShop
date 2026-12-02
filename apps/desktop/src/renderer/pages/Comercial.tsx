@@ -1,3 +1,4 @@
+import { ProdutoIcone } from '../PetVisual.tsx';
 import { useDados, Paginador } from '../useDados.tsx';
 import { useState, useEffect, useRef } from 'react';
 import { api } from '../api.ts';
@@ -376,6 +377,7 @@ function PDV({
                 .map((p) => (
                   <li key={p.id}>
                     <button className="link" onClick={() => add(p)}>
+                      <ProdutoIcone categoria={p.categoria} nome={p.nome} />
                       {p.nome} · {moeda(p.precoCentavos)}/{p.unidade} · {exibirQtd(p, p.disponivel)}
                     </button>
                   </li>
@@ -765,7 +767,13 @@ function Estoque({ produtos, refresh }: { produtos: Produto[]; refresh: () => vo
               {produtos.map((p) => (
                 <tr key={p.id}>
                   <td>
-                    {p.nome} {p.ativo ? '' : '(inativo)'}
+                    <div className="pet-item">
+                      <ProdutoIcone categoria={p.categoria} nome={p.nome} />
+                      <div>
+                        {p.nome} {p.ativo ? '' : '(inativo)'}
+                        {p.categoria && <div className="meta">{p.categoria}</div>}
+                      </div>
+                    </div>
                   </td>
                   <td>{moeda(p.precoCentavos)}</td>
                   <td>{exibirQtd(p, p.saldo)}</td>

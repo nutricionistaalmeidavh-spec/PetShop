@@ -1,3 +1,4 @@
+import { PetAvatar } from '../PetVisual.tsx';
 import { useDados, Paginador } from '../useDados.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Plus, Search, Users } from 'lucide-react';
@@ -325,7 +326,16 @@ function FichaTutor({
       <ul className="lista-pets">
         {t.pets.map((p) => (
           <li key={p.id}>
-            <strong>{p.nome}</strong>
+            <div className="pet-ficha-cabecalho">
+              <PetAvatar especie={p.especie} />
+              <div>
+                <strong>{p.nome}</strong>
+                <div className="meta">
+                  {ESPECIE[p.especie]} · {p.raca ?? 'SRD'} · {ROTULO_PORTE[p.porte]}
+                  {p.pesoGramas ? ` · ${(p.pesoGramas / 1000).toLocaleString('pt-BR')} kg` : ''}
+                </div>
+              </div>
+            </div>
             {podeEscrever && (
               <>
                 <Historico petId={p.id} />
@@ -357,10 +367,6 @@ function FichaTutor({
                 )}
               </>
             )}
-            <span className="meta">
-              {ESPECIE[p.especie]} · {p.raca ?? 'SRD'} · {ROTULO_PORTE[p.porte]}
-              {p.pesoGramas ? ` · ${(p.pesoGramas / 1000).toLocaleString('pt-BR')} kg` : ''}
-            </span>
             {(p.alergias || p.temperamento) && (
               <span className="aviso-pet">
                 <AlertTriangle size={14} aria-hidden />{' '}

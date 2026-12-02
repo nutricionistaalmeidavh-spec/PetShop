@@ -1,3 +1,4 @@
+import { ServicoIcone } from '../PetVisual.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import { Plus, Scissors } from 'lucide-react';
 import { formatarCentavos, PORTES, reaisParaCentavos, ROTULO_PORTE, type Porte } from '@petshop/domain';
@@ -68,8 +69,13 @@ export function Servicos({ podeGerenciar }: { podeGerenciar: boolean }) {
               {itens.map((s) => (
                 <tr key={s.id}>
                   <td>
-                    <strong>{s.nome}</strong>
-                    <div className="meta">{CATEGORIAS[s.categoria]}</div>
+                    <div className="pet-item">
+                      <ServicoIcone categoria={s.categoria} />
+                      <div>
+                        <strong>{s.nome}</strong>
+                        <div className="meta">{CATEGORIAS[s.categoria]}</div>
+                      </div>
+                    </div>
                   </td>
                   {PORTES.map((p) => (
                     <td key={p}>

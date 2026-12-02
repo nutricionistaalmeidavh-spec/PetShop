@@ -1,3 +1,4 @@
+import { PetAvatar, EtapaIcone } from '../PetVisual.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
@@ -26,6 +27,7 @@ interface Agendamento {
   revision: number;
   precoCentavos: number;
   pet: string;
+  especie?: string;
   porte: 'P' | 'M' | 'G' | 'GG';
   alergias: string | null;
   temperamento: string | null;
@@ -477,8 +479,12 @@ function CartaoAgendamento(props: {
       </div>
       <div className="corpo">
         <div className="linha-titulo">
+          <PetAvatar especie={a.especie} />
           <h3>{a.pet}</h3>
-          <span className={`pill pill-${a.status}`}>{ROTULO_STATUS[a.status]}</span>
+          <span className={`pill pill-${a.status}`}>
+            <EtapaIcone status={a.status} />
+            {ROTULO_STATUS[a.status]}
+          </span>
         </div>
         <p className="meta">
           {a.servico} · {ROTULO_PORTE[a.porte]} · {formatarCentavos(a.precoCentavos)} · Tutor: {a.tutor}
@@ -535,6 +541,7 @@ function CartaoAgendamento(props: {
               }
               onClick={() => mudar(s)}
             >
+              <EtapaIcone status={s} />
               {ROTULO_ACAO[s]}
             </button>
           ))}

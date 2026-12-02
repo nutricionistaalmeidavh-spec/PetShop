@@ -1,3 +1,4 @@
+import { EtapaIcone } from '../PetVisual.tsx';
 import { ROTULO_STATUS, type StatusAgendamento } from '@petshop/domain';
 import { dataChave, eventosDia, colunasDia } from '../calendario.ts';
 type Evento = {
@@ -50,7 +51,7 @@ function EventoBotao({
       aria-label={hora(e.inicio) + ' ' + e.pet + ' ' + ROTULO_STATUS[e.status]}
     >
       <strong>
-        {hora(e.inicio)} {e.pet}
+        <EtapaIcone status={e.status} /> {hora(e.inicio)} {e.pet}
       </strong>
       <span>{e.servico}</span>
       <small>

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Truck,
-  ShoppingCart,
-  Package,
+  ShoppingBag,
+  Bone,
   Wallet,
   LayoutDashboard,
   CalendarDays,
@@ -10,9 +9,10 @@ import {
   PawPrint,
   Scissors,
   Settings,
-  Users
+  Dog
 } from 'lucide-react';
 import { ROTULO_PERFIL, type Perfil, type Permissao } from '@petshop/domain';
+import { TaxiPetIcone } from './PetVisual.tsx';
 import { api, ErroApi } from './api.ts';
 import { Parear } from './pages/Parear.tsx';
 import { Erro, Dialogo } from './ui.tsx';
@@ -123,12 +123,12 @@ export function App() {
       icone: <LayoutDashboard size={20} />,
       visivel: pode('gestao.ler')
     },
-    { id: 'transporte', rotulo: 'Táxi dog', icone: <Truck size={20} />, visivel: pode('erp.vender') },
-    { id: 'pdv', rotulo: 'PDV', icone: <ShoppingCart size={20} />, visivel: pode('erp.vender') },
-    { id: 'estoque', rotulo: 'Estoque', icone: <Package size={20} />, visivel: pode('erp.gerenciar') },
+    { id: 'transporte', rotulo: 'Táxi dog', icone: <TaxiPetIcone />, visivel: pode('erp.vender') },
+    { id: 'pdv', rotulo: 'PDV', icone: <ShoppingBag size={20} />, visivel: pode('erp.vender') },
+    { id: 'estoque', rotulo: 'Estoque', icone: <Bone size={20} />, visivel: pode('erp.gerenciar') },
     { id: 'financeiro', rotulo: 'Financeiro', icone: <Wallet size={20} />, visivel: pode('erp.vender') },
     { id: 'agenda', rotulo: 'Agenda', icone: <CalendarDays size={20} />, visivel: pode('agenda.ler') },
-    { id: 'tutores', rotulo: 'Tutores', icone: <Users size={20} />, visivel: pode('tutores.ler') },
+    { id: 'tutores', rotulo: 'Tutores', icone: <Dog size={20} />, visivel: pode('tutores.ler') },
     { id: 'servicos', rotulo: 'Serviços', icone: <Scissors size={20} />, visivel: pode('agenda.ler') },
     { id: 'sistema', rotulo: 'Equipe', icone: <Settings size={20} />, visivel: pode('usuarios.gerenciar') }
   ];
@@ -141,7 +141,10 @@ export function App() {
       <nav className="menu" aria-label="Menu principal">
         <div className="marca">
           <PawPrint size={22} aria-hidden />
-          <span>{estado.loja}</span>
+          <span>
+            {estado.loja}
+            <small className="pet-marca-sub">Gestão pet • ArtiSys</small>
+          </span>
         </div>
         <ul>
           {menu

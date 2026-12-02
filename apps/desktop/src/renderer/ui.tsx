@@ -1,3 +1,4 @@
+import { IlustracaoPet } from './PetVisual.tsx';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { ErroApi, mensagemDeErro } from './api.ts';
@@ -17,6 +18,7 @@ export function Campo(props: { rotulo: string; children: ReactNode; dica?: strin
 export function Vazio(props: { icone: ReactNode; titulo: string; texto: string; acao?: ReactNode }) {
   return (
     <div className="vazio">
+      <IlustracaoPet />
       <div className="vazio-icone">{props.icone}</div>
       <h3>{props.titulo}</h3>
       <p>{props.texto}</p>

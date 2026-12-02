@@ -1,9 +1,9 @@
 /* Tokens canônicos (ver DESIGN.md) */
 :root {
-  --brand: #0b6cff;
-  --brand-navy: #081a35;
-  --accent: #14a38b;
-  --bg: #f6f8fb;
+  --brand: #237b63;
+  --brand-navy: #142437;
+  --accent: #398b73;
+  --bg: #f5f7f6;
   --surface: #ffffff;
   --text: #1b2433;
   --muted: #5b6678;
@@ -70,7 +70,7 @@ button:disabled {
   font-weight: 600;
 }
 .primario:hover:not(:disabled) {
-  background: #075ad6;
+  background: #19624e;
 }
 .secundario {
   background: var(--surface);
@@ -177,7 +177,7 @@ select {
   place-items: center;
   padding: 1.5rem;
   background:
-    radial-gradient(1200px 600px at 10% -10%, #dbe8ff 0%, transparent 60%),
+    radial-gradient(1200px 600px at 10% -10%, #e8eee5 0%, transparent 60%),
     radial-gradient(900px 500px at 110% 110%, #d6f3ec 0%, transparent 60%), var(--bg);
 }
 .cartao-acesso {
@@ -251,7 +251,7 @@ select {
   background: rgb(255 255 255 / 6%);
 }
 .menu ul button.ativo {
-  background: rgb(255 255 255 / 12%);
+  background: #285b50;
   color: white;
   font-weight: 600;
 }
@@ -988,6 +988,124 @@ input[type='checkbox'] {
 }
 @media print {
   .cal-slot-btn {
+    display: none;
+  }
+}
+
+/* Identidade pet: elementos locais e decorativos, sem dependências externas. */
+.pet-marca-sub {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 400;
+  color: #c7dfd5;
+  margin-top: 0.15rem;
+}
+.pet-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: #ddeee5;
+  color: #20674f;
+}
+.pet-avatar-gato {
+  background: #f4e5d3;
+  color: #80532d;
+}
+.pet-avatar.pequeno {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+.pet-item,
+.pet-ficha-cabecalho {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.pet-ficha-cabecalho {
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 0.45rem;
+}
+.lista-pets > li {
+  padding: 0.9rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: var(--radius);
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.pill-em_banho {
+  background: #e2f1fb;
+  color: #215b80;
+}
+.pill-em_tosa {
+  background: #f7e9d6;
+  color: #795322;
+}
+.taxi-pet-icone {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.taxi-pet-icone svg + svg {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+}
+.ilustracao-pet {
+  width: fit-content;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+  padding: 0.75rem 1.2rem;
+  margin: 0.7rem auto;
+  border-radius: 50px;
+  background: #e2efe8;
+  color: #237b63;
+}
+.ilustracao-pet svg:nth-child(2) {
+  align-self: flex-start;
+  color: #a36d38;
+}
+.cal-evento strong svg {
+  vertical-align: middle;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pet-avatar,
+  .cartao-agenda,
+  .menu button {
+    transition:
+      background-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+  .cartao-agenda:hover {
+    box-shadow: 0 3px 12px rgb(20 36 55 / 12%);
+  }
+  .ilustracao-pet {
+    animation: pet-entrada 220ms ease-out;
+  }
+  @keyframes pet-entrada {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+@media print {
+  .ilustracao-pet,
+  .pet-marca-sub {
     display: none;
   }
 }

@@ -1,3 +1,4 @@
+import { EtapaIcone } from '../PetVisual.tsx';
 import { useDados, Paginador } from '../useDados.tsx';
 import { useState } from 'react';
 import { api } from '../api.ts';
@@ -144,7 +145,10 @@ function Indicadores() {
             {d.agenda.length ? (
               d.agenda.map((a) => (
                 <div key={a.status} className="barra-indicador">
-                  <span>{ROTULO_STATUS[a.status]}</span>
+                  <span className="pet-item">
+                    <EtapaIcone status={a.status} />
+                    {ROTULO_STATUS[a.status]}
+                  </span>
                   <progress max={Math.max(1, ...d.agenda.map((x) => x.quantidade))} value={a.quantidade} />
                   <strong>{a.quantidade}</strong>
                 </div>
