@@ -1,0 +1,53 @@
+name: PetShop vertical demo
+on:
+  push:
+    branches: [chatgpt/demo-p4-vertical]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      TZ: America/Sao_Paulo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Start isolated demo server
+        run: |
+          export PETSHOP_DATA_DIR="$(mktemp -d)"
+          export PETSHOP_PORT=4790
+          export PETSHOP_HOST=127.0.0.1
+          pnpm --filter @petshop/desktop run servidor > /tmp/petshop-demo.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4790/api/estado; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/petshop-demo.log
+          exit 1
+      - run: node qa/demo-record.mjs
+      - name: Preserve original browser recording
+        uses: actions/upload-artifact@v4
+        with:
+          name: PetShop-demo-original
+          path: demo-output/petshop.webm
+          if-no-files-found: error
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Encode vertical MP4
+        run: ffmpeg -y -i demo-output/petshop.webm -c:v libx264 -crf 20 -pix_fmt yuv420p -movflags +faststart demo-output/PetShop-ArtiSys-P4-vertical.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PetShop-demo-vertical
+          path: demo-output/PetShop-ArtiSys-P4-vertical.mp4
+          if-no-files-found: error
+          retention-days: 14
