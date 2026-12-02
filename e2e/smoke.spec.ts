@@ -57,6 +57,14 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await page.getByRole('navigation').getByRole('button', { name: 'Agenda' }).click();
   await page.getByRole('button', { name: 'Novo agendamento' }).click();
   const dlgAg = page.getByRole('dialog', { name: 'Novo agendamento' });
+  const ajudaRecorrencia = dlgAg.getByRole('button', { name: 'Ajuda: Recorrência' });
+  await expect(dlgAg.getByText('Crie uma sequência de agendamentos', { exact: false })).toBeHidden();
+  await ajudaRecorrencia.focus();
+  await ajudaRecorrencia.press('Enter');
+  await expect(dlgAg.getByText('Crie uma sequência de agendamentos', { exact: false })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dlgAg.getByText('Crie uma sequência de agendamentos', { exact: false })).toBeHidden();
+  await expect(dlgAg).toBeVisible();
   await dlgAg.getByLabel('Pet ou tutor').fill('Thor');
   await dlgAg.getByRole('button', { name: /Thor/ }).click();
   await dlgAg.getByLabel('Serviço').selectOption({ label: 'Banho completo' });
