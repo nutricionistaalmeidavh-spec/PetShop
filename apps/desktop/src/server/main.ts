@@ -1,4 +1,6 @@
 import { homedir } from 'node:os';
+import type { KeyObject } from 'node:crypto';
+import { LicencaComercial } from './licenca-comercial.ts';
 import { readFileSync } from 'node:fs';
 import { lerConfigLan, validarLan, type ConfigLan } from './lan-config.ts';
 import type { FastifyInstance } from 'fastify';
@@ -8,7 +10,13 @@ import { criarApp } from './app.ts';
 import { backupDiario, aplicarRestauracaoPendente } from './backup.ts';
 
 export async function iniciarServidor(
-  opts: { dataDir?: string; host?: string; port?: number; rendererDir?: string } = {}
+  opts: {
+    dataDir?: string;
+    host?: string;
+    port?: number;
+    rendererDir?: string;
+    commercialKey?: KeyObject;
+  } = {}
 ) {
   const dataDir = opts.dataDir || process.env.PETSHOP_DATA_DIR || join(homedir(), 'PetShopArtiSys');
   const host = opts.host || process.env.PETSHOP_HOST || '127.0.0.1';
@@ -46,11 +54,20 @@ export async function iniciarServidor(
     lanUrl = undefined;
   }
   await aplicarRestauracaoPendente(dataDir);
+  const licencaComercial = opts.commercialKey ? new LicencaComercial(dataDir, opts.commercialKey) : undefined;
   const db = abrirBanco(join(dataDir, 'petshop.sqlite'));
   let lan: FastifyInstance | undefined;
   if (tls && ip) {
     try {
-      lan = await criarApp({ db, dataDir, rendererDir: opts.rendererDir, modoLan: true, tls, logger: false });
+      lan = await criarApp({
+        db,
+        dataDir,
+        rendererDir: opts.rendererDir,
+        modoLan: true,
+        tls,
+        logger: false,
+        licencaComercial
+      });
       await lan.listen({ host: ip, port: lanPort });
     } catch (e) {
       await lan?.close();
@@ -66,7 +83,8 @@ export async function iniciarServidor(
     logger: true,
     lanUrl,
     lanErro,
-    portaLocal: port
+    portaLocal: port,
+    licencaComercial
   });
   const tentarBackup = () => {
     try {

@@ -17,6 +17,7 @@ import { api, ErroApi } from './api.ts';
 import { Parear } from './pages/Parear.tsx';
 import { Erro, Dialogo } from './ui.tsx';
 import { habilitado, lerFila, sincronizar, descartar, type Escopo } from './fila.ts';
+import { AtivarComercial } from './pages/AtivarComercial.tsx';
 import { Login, PrimeiroAcesso } from './pages/Acesso.tsx';
 import { Agenda } from './pages/Agenda.tsx';
 import { Tutores } from './pages/Tutores.tsx';
@@ -27,6 +28,7 @@ import { Gestao, Transporte } from './pages/Gestao.tsx';
 
 interface Estado {
   precisaSetup: boolean;
+  licencaComercial?: { obrigatoria: boolean; ativa: boolean; email: string | null; expiraEm: string | null };
   identidade?: { empresaId: string; unidadeId: string };
   modoLan?: boolean;
   loja: string | null;
@@ -107,6 +109,8 @@ export function App() {
         <p className="carregando">Abrindo…</p>
       </div>
     );
+  if (estado.licencaComercial && !estado.licencaComercial.ativa)
+    return <AtivarComercial modoLan={!!estado.modoLan} aoConcluir={carregar} />;
   if (estado.precisaSetup) return <PrimeiroAcesso aoConcluir={carregar} />;
   if (!estado.usuario) return <Login loja={estado.loja} aoEntrar={carregar} />;
 
@@ -247,7 +251,9 @@ export function App() {
           <Tutores podeEscrever={pode('tutores.escrever')} podeReembolsar={pode('erp.gerenciar')} />
         )}
         {atual === 'servicos' && <Servicos podeGerenciar={pode('servicos.gerenciar')} />}
-        {atual === 'sistema' && pode('usuarios.gerenciar') && <Sistema modoLan={estado.modoLan} />}
+        {atual === 'sistema' && pode('usuarios.gerenciar') && (
+          <Sistema modoLan={estado.modoLan} licencaComercial={estado.licencaComercial} />
+        )}
       </main>
     </div>
   );

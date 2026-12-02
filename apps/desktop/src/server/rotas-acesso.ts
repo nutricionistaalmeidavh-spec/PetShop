@@ -21,7 +21,14 @@ function exigirSenhaForte(senha: string) {
   }
 }
 
-export function rotasAcesso(app: FastifyInstance, db: Db, modoLan = false) {
+import type { LicencaComercial } from './licenca-comercial.ts';
+
+export function rotasAcesso(
+  app: FastifyInstance,
+  db: Db,
+  modoLan = false,
+  licencaComercial?: LicencaComercial
+) {
   const precisaSetup = () => (db.prepare('SELECT COUNT(*) AS n FROM usuario').get() as { n: number }).n === 0;
 
   app.get('/api/estado', async (req) => {
@@ -37,6 +44,7 @@ export function rotasAcesso(app: FastifyInstance, db: Db, modoLan = false) {
     return {
       identidade,
       precisaSetup: precisaSetup(),
+      ...(licencaComercial ? { licencaComercial: licencaComercial.estado() } : {}),
       modoLan,
       loja: loja?.nome ?? null,
       usuario: usuario

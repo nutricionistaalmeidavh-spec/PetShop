@@ -1,4 +1,7 @@
 import { app, BrowserWindow, shell, dialog } from 'electron';
+import { chaveComercial } from '../server/licenca-comercial.ts';
+declare const __PETSHOP_COMMERCIAL_JWK__: string;
+const commercialJwk = typeof __PETSHOP_COMMERCIAL_JWK__ === 'string' ? __PETSHOP_COMMERCIAL_JWK__ : '';
 import { join } from 'node:path';
 import { iniciarServidor } from '../server/main.ts';
 import { criarBackup } from '../server/backup.ts';
@@ -13,7 +16,8 @@ async function iniciar() {
   const dataDir = process.env.PETSHOP_DATA_DIR || join(app.getPath('userData'), 'dados');
   const { url, db } = await iniciarServidor({
     dataDir,
-    rendererDir: join(__dirname, '../renderer')
+    rendererDir: join(__dirname, '../renderer'),
+    commercialKey: commercialJwk ? chaveComercial(commercialJwk) : undefined
   });
 
   janela = new BrowserWindow({
@@ -74,7 +78,7 @@ async function iniciar() {
   });
 
   await janela.loadURL(url);
-  if (app.isPackaged) void verificarAtualizacao(db, dataDir);
+  if (app.isPackaged && !commercialJwk) void verificarAtualizacao(db, dataDir);
 }
 
 app.on('second-instance', () => {

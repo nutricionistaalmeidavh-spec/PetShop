@@ -1,0 +1,92 @@
+name: PetShop - distribuição comercial
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/commercial-release.json']
+permissions:
+  contents: write
+concurrency:
+  group: petshop-commercial-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm test
+      - name: Fixar chave pública da Central na edição comercial
+        shell: pwsh
+        run: |
+          $key = Invoke-RestMethod 'https://pdv-artisys.sistema-artisys.workers.dev/v1/petshop/public-key' -TimeoutSec 15
+          if ($key.kty -ne 'EC' -or $key.crv -ne 'P-256' -or $key.x -notmatch '^[A-Za-z0-9_-]{43}$' -or $key.y -notmatch '^[A-Za-z0-9_-]{43}$' -or $key.d) { throw "Chave pública comercial inválida" }
+          $jwk = @{kty='EC';crv='P-256';x=$key.x;y=$key.y;ext=$true} | ConvertTo-Json -Compress
+          "PETSHOP_COMMERCIAL_PUBLIC_JWK=$jwk" >> $env:GITHUB_ENV
+      - run: pnpm build
+      - run: node apps/desktop/scripts/stage-windows.mjs
+      - name: Empacotar instalador comercial x64
+        shell: pwsh
+        run: |
+          $builder = Join-Path $env:RUNNER_TEMP "eb"
+          npm install --prefix $builder --no-audit --no-fund electron-builder@26.0.12
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "$builder\node_modules\.bin\electron-builder.cmd" --projectDir .stage/desktop --win nsis --x64 --publish never
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Smoke comercial - bloqueio de API sem licença
+        shell: pwsh
+        run: |
+          $env:PETSHOP_DATA_DIR = Join-Path $env:RUNNER_TEMP "petshop-commercial-smoke"
+          $env:PETSHOP_PORT = "4799"
+          $p = Start-Process -FilePath "artifacts/win-unpacked/PetShop ArtiSys Comercial.exe" -PassThru
+          try {
+            $ok = $false
+            for ($i=0; $i -lt 30; $i++) {
+              Start-Sleep -Seconds 1
+              try {
+                $r = Invoke-RestMethod "http://127.0.0.1:4799/api/estado" -TimeoutSec 2
+                if ($r.licencaComercial.obrigatoria -and -not $r.licencaComercial.ativa) { $ok = $true; break }
+              } catch {}
+            }
+            if (-not $ok) { throw "Edição comercial não bloqueou sem licença." }
+            $r = Invoke-WebRequest "http://127.0.0.1:4799/api/tutores" -SkipHttpErrorCheck
+            if ($r.StatusCode -ne 423) { throw "API não bloqueou." }
+          } finally {
+            if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+          }
+      - name: Manual PDF
+        run: |
+          python -m pip install reportlab==4.4.9
+          python scripts/manual-comercial.py
+      - name: Publicar arquivos oficiais
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $request = Get-Content .github/commercial-release.json -Raw | ConvertFrom-Json
+          $v = (Get-Content apps/desktop/package.json -Raw | ConvertFrom-Json).version
+          if ($request.version -ne $v -or $v -notmatch '^\d+\.\d+\.\d+$') { throw "Versão comercial inválida" }
+          $tag = "petshop-comercial-v$v"
+          $exe = "artifacts/PetShop-ArtiSys-Comercial-Setup-x64.exe"
+          $pdf = "artifacts/Manual-PetShop-ArtiSys.pdf"
+          if (-not (Test-Path $exe) -or -not (Test-Path $pdf)) { throw "Artefatos ausentes" }
+          @($exe,$pdf) | ForEach-Object { "$( (Get-FileHash $_ -Algorithm SHA256).Hash.ToLower() )  $(Split-Path $_ -Leaf)" } | Set-Content -Encoding ascii artifacts/SHA256SUMS
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -eq 0) { throw "Release comercial já existe; não será sobrescrita." }
+          gh release create $tag $exe $pdf artifacts/SHA256SUMS --target "${{ github.sha }}" --title "PetShop ArtiSys Comercial v$v" --notes "Ativação pela Central ArtiSys. Windows x64. Manual PDF e hashes incluídos. Atualização manual." --latest=false
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

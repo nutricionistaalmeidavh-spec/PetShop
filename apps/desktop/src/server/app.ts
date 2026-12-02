@@ -17,6 +17,8 @@ import { rotasDevolucoes } from './devolucoes.ts';
 import { rotasGestao } from './gestao.ts';
 import { rotasImportacao } from './importacao.ts';
 import { rotasLicenca } from './licenca.ts';
+import { ativacaoSchema, type LicencaComercial } from './licenca-comercial.ts';
+import { ehLocalhost } from './seguranca.ts';
 import { rotasEscala } from './escala.ts';
 import { rotasTelemetria } from './telemetria.ts';
 import { rotasRelatorios } from './relatorios.ts';
@@ -34,6 +36,7 @@ export interface OpcoesApp {
   lanErro?: string;
   portaLocal?: number;
   tls?: { key: Buffer; cert: Buffer };
+  licencaComercial?: LicencaComercial;
 }
 
 export async function criarApp({
@@ -45,7 +48,8 @@ export async function criarApp({
   lanUrl,
   lanErro,
   portaLocal = 4780,
-  tls
+  tls,
+  licencaComercial
 }: OpcoesApp): Promise<FastifyInstance> {
   const app = Fastify({
     logger,
@@ -72,6 +76,17 @@ export async function criarApp({
       throw new ErroHttp(403, 'Host não autorizado.');
     if (path.startsWith('/api/')) {
       rep.header('Cache-Control', 'no-store');
+      if (
+        licencaComercial &&
+        !licencaComercial.estado().ativa &&
+        path !== '/api/estado' &&
+        !(path === '/api/comercial/ativar' && !modoLan) &&
+        path !== '/api/login' &&
+        path !== '/api/logout' &&
+        !(!modoLan && path.startsWith('/api/backup'))
+      ) {
+        throw new ErroHttp(423, 'Ative a licença no computador principal.');
+      }
       if (modoLan && path !== '/api/parear') {
         if (path === '/api/setup' || path.startsWith('/api/dispositivos') || path.startsWith('/api/backup'))
           throw new ErroHttp(403, 'Disponível somente no computador principal.');
@@ -81,7 +96,12 @@ export async function criarApp({
     }
   });
   rotasPareamento(app, db, modoLan, lanUrl, lanErro, dataDir, portaLocal);
-  rotasAcesso(app, db, modoLan);
+  rotasAcesso(app, db, modoLan, licencaComercial);
+  if (licencaComercial && !modoLan)
+    app.post('/api/comercial/ativar', async (req) => {
+      if (!ehLocalhost(req.ip)) throw new ErroHttp(403, 'Ativação somente no computador principal.');
+      return licencaComercial.ativar(validar(ativacaoSchema, req.body));
+    });
   rotasCadastros(app, db);
   rotasAgenda(app, db);
   rotasOperacao(app, db);
