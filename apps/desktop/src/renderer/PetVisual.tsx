@@ -17,9 +17,10 @@ import {
 
 export function PetAvatar({ especie, pequeno = false }: { especie?: string; pequeno?: boolean }) {
   const Icon = especie === 'cao' ? Dog : especie === 'gato' ? Cat : PawPrint;
+  const classe = especie === 'gato' ? 'pet-avatar-gato' : 'pet-avatar-padrao';
   return (
     <span
-      className={'pet-avatar pet-avatar-' + (especie === 'gato' ? 'gato' : 'padrao') + (pequeno ? ' pequeno' : '')}
+      className={'pet-avatar ' + classe + (pequeno ? ' pequeno' : '')}
       aria-hidden="true"
       data-testid="pet-avatar"
     >
@@ -29,24 +30,29 @@ export function PetAvatar({ especie, pequeno = false }: { especie?: string; pequ
 }
 
 export function EtapaIcone({ status }: { status: string }) {
-  const Icon =
-    {
-      agendado: Clock,
-      confirmado: CalendarCheck,
-      check_in: PawPrint,
-      em_banho: Bath,
-      em_tosa: Scissors,
-      pronto: CheckCircle,
-      entregue: ShoppingBag,
-      faltou: XCircle,
-      cancelado: XCircle
-    }[status] ?? PawPrint;
+  const icones: Record<string, typeof PawPrint> = {
+    agendado: Clock,
+    confirmado: CalendarCheck,
+    check_in: PawPrint,
+    em_banho: Bath,
+    em_tosa: Scissors,
+    pronto: CheckCircle,
+    entregue: ShoppingBag,
+    faltou: XCircle,
+    cancelado: XCircle
+  };
+  const Icon = icones[status] ?? PawPrint;
   return <Icon size={15} aria-hidden="true" />;
 }
 
 export function ServicoIcone({ categoria }: { categoria: string }) {
-  const Icon =
-    { banho: Bath, tosa: Scissors, banho_tosa: Scissors, hidratacao: Droplets }[categoria] ?? PawPrint;
+  const icones: Record<string, typeof PawPrint> = {
+    banho: Bath,
+    tosa: Scissors,
+    banho_tosa: Scissors,
+    hidratacao: Droplets
+  };
+  const Icon = icones[categoria] ?? PawPrint;
   return (
     <span className="pet-avatar pequeno" aria-hidden="true">
       <Icon size={17} />
@@ -55,7 +61,10 @@ export function ServicoIcone({ categoria }: { categoria: string }) {
 }
 
 export function ProdutoIcone({ categoria, nome = '' }: { categoria: string; nome?: string }) {
-  const texto = (categoria + ' ' + nome).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const texto = (categoria + ' ' + nome)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
   const Icon = /racao|aliment|petisco|biscoito|sache/.test(texto)
     ? Bone
     : /higiene|shampoo|banho|condicionador|perfume/.test(texto)

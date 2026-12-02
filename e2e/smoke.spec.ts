@@ -50,6 +50,7 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await ficha.getByLabel('Alergias').fill('Shampoo com perfume');
   await ficha.getByRole('button', { name: 'Salvar pet' }).click();
   await expect(ficha.getByText('Thor')).toBeVisible();
+  await expect(ficha.getByTestId('pet-avatar')).toBeVisible();
   await ficha.getByRole('button', { name: 'Fechar' }).click();
   await expect(page.getByRole('cell', { name: 'Thor' })).toBeVisible();
 
@@ -66,6 +67,7 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
 
   const cartao = page.getByTestId('agendamento');
   await expect(cartao).toContainText('Thor');
+  await expect(cartao.getByTestId('pet-avatar')).toBeVisible();
   await expect(cartao).toContainText('Alergias: Shampoo com perfume');
 
   // Fluxo de status até a entrega
