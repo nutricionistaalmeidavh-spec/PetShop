@@ -17,11 +17,14 @@ async function comprimir(file: File) {
       scale = Math.min(1, 1280 / Math.max(image.width, image.height));
     canvas.width = Math.max(1, Math.round(image.width * scale));
     canvas.height = Math.max(1, Math.round(image.height * scale));
-    const ctx = canvas.getContext('2d')!;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Não foi possível processar a imagem.');
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL('image/jpeg', 0.72).split(',')[1]!;
+    const dados = canvas.toDataURL('image/jpeg', 0.72).split(',')[1];
+    if (!dados) throw new Error('Não foi possível codificar a imagem.');
+    return dados;
   } finally {
     image.close();
   }
@@ -127,9 +130,13 @@ export function Anexos({ id, fechado, podeAssinar }: { id: number; fechado: bool
                 aria-label="Área para assinatura do tutor"
                 onPointerDown={(e) => {
                   const c = e.currentTarget;
+                  const ctx = c.getContext('2d');
+                  if (!ctx) {
+                    setErro(new Error('Área de assinatura indisponível.'));
+                    return;
+                  }
                   ativo.current = true;
                   c.setPointerCapture(e.pointerId);
-                  const ctx = c.getContext('2d')!;
                   ctx.beginPath();
                   ctx.moveTo(...ponto(e));
                   ctx.lineWidth = 3;
@@ -138,7 +145,8 @@ export function Anexos({ id, fechado, podeAssinar }: { id: number; fechado: bool
                 }}
                 onPointerMove={(e) => {
                   if (!ativo.current) return;
-                  const ctx = e.currentTarget.getContext('2d')!;
+                  const ctx = e.currentTarget.getContext('2d');
+                  if (!ctx) return;
                   ctx.lineTo(...ponto(e));
                   ctx.stroke();
                   setDesenhou(true);

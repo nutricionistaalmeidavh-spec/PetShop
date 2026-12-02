@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Truck,
   ShoppingCart,
@@ -49,10 +49,17 @@ export function App() {
   const [pagina, setPagina] = useState<Pagina>('agenda');
   const [ajuda, setAjuda] = useState(false);
   const [filaTick, setFilaTick] = useState(0);
-  const escopo: Escopo | null =
-    estado?.identidade && estado.usuario
-      ? { ...estado.identidade, usuarioId: estado.usuario.id, usuarioGlobalId: estado.usuario.globalId }
-      : null;
+  const empresaId = estado?.identidade?.empresaId;
+  const unidadeId = estado?.identidade?.unidadeId;
+  const usuarioId = estado?.usuario?.id;
+  const usuarioGlobalId = estado?.usuario?.globalId;
+  const escopo = useMemo<Escopo | null>(
+    () =>
+      empresaId && unidadeId && usuarioId !== undefined && usuarioGlobalId
+        ? { empresaId, unidadeId, usuarioId, usuarioGlobalId }
+        : null,
+    [empresaId, unidadeId, usuarioId, usuarioGlobalId]
+  );
   const chave = escopo ? escopo.empresaId + ':' + escopo.unidadeId + ':' + escopo.usuarioGlobalId : '';
   useEffect(() => {
     if (!escopo || !habilitado()) return;
@@ -68,7 +75,7 @@ export function App() {
       window.removeEventListener('petshop-fila', atualizar);
       window.removeEventListener('online', sync);
     };
-  }, [chave]);
+  }, [escopo]);
 
   const carregar = useCallback(
     () =>
@@ -103,7 +110,8 @@ export function App() {
   if (estado.precisaSetup) return <PrimeiroAcesso aoConcluir={carregar} />;
   if (!estado.usuario) return <Login loja={estado.loja} aoEntrar={carregar} />;
 
-  const pode = (p: Permissao) => estado.usuario!.permissoes.includes(p);
+  const usuario = estado.usuario;
+  const pode = (p: Permissao) => usuario.permissoes.includes(p);
   const menu: { id: Pagina; rotulo: string; icone: React.ReactNode; visivel: boolean }[] = [
     {
       id: 'gestao',

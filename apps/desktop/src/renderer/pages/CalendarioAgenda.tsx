@@ -125,7 +125,7 @@ export function CalendarioAgenda({
         </section>
       </div>
     );
-  const colunas = dias.map((d) => colunasDia(eventos, d));
+  const colunas = dias.map((dia) => ({ dia, ...colunasDia(eventos, dia) }));
   const todos = colunas.flatMap((x) => x.itens),
     ini = Math.max(0, Math.min(7, Math.floor(Math.min(...todos.map((x) => x.inicio), 420) / 60))),
     fim = Math.min(24, Math.max(20, Math.ceil(Math.max(...todos.map((x) => x.fim), 1200) / 60)));
@@ -154,7 +154,7 @@ export function CalendarioAgenda({
             </div>
           ))}
         </div>
-        {dias.map((d, index) => (
+        {colunas.map(({ dia: d, itens, faixas }) => (
           <div key={d} className={'cal-coluna' + (d === hoje ? ' cal-hoje' : '')} style={{ height: altura }}>
             {horas.map((h) => (
               <div key={h} className="cal-slot" style={{ height: 64 }}>
@@ -169,7 +169,7 @@ export function CalendarioAgenda({
                 )}
               </div>
             ))}
-            {colunas[index]!.itens.map((x) => (
+            {itens.map((x) => (
               <EventoBotao
                 key={x.evento.id}
                 evento={x.evento}
@@ -178,8 +178,8 @@ export function CalendarioAgenda({
                   position: 'absolute',
                   top: (x.inicio / 60 - ini) * 64,
                   height: Math.max(14, ((x.fim - x.inicio) / 60) * 64),
-                  left: (100 * x.faixa) / colunas[index]!.faixas + '%',
-                  width: 100 / colunas[index]!.faixas + '%'
+                  left: (100 * x.faixa) / faixas + '%',
+                  width: 100 / faixas + '%'
                 }}
               />
             ))}
