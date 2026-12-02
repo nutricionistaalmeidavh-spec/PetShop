@@ -9,4 +9,5 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>
 );
 
-if(location.protocol==='https:' && 'serviceWorker' in navigator)void navigator.serviceWorker.register('/sw.js').catch(console.error);
+if (location.protocol === 'https:' && 'serviceWorker' in navigator)
+  void navigator.serviceWorker.register('/sw.js').catch(console.error);

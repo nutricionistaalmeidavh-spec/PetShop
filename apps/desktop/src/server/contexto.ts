@@ -18,14 +18,18 @@ export interface UsuarioSessao {
 export function usuarioDaRequisicao(db: Db, req: FastifyRequest): UsuarioSessao | null {
   const token = req.cookies[COOKIE_SESSAO];
   if (!token) return null;
-  const dispositivo=req.cookies.petshop_dispositivo;
-  const device=dispositivo?db.prepare('SELECT id FROM dispositivo WHERE token_hash=? AND revogado_em IS NULL').get(hashToken(dispositivo)) as {id:number}|undefined:undefined;
+  const dispositivo = req.cookies.petshop_dispositivo;
+  const device = dispositivo
+    ? (db
+        .prepare('SELECT id FROM dispositivo WHERE token_hash=? AND revogado_em IS NULL')
+        .get(hashToken(dispositivo)) as { id: number } | undefined)
+    : undefined;
   const row = db
     .prepare(
       `SELECT u.id, u.nome, u.login, u.perfil FROM sessao s JOIN usuario u ON u.id = s.usuario_id
        WHERE s.token_hash = ? AND s.expira_em > ? AND u.ativo = 1 AND s.dispositivo_id IS ?`
     )
-    .get(hashToken(token), agora(),device?.id??null) as UsuarioSessao | undefined;
+    .get(hashToken(token), agora(), device?.id ?? null) as UsuarioSessao | undefined;
   return row ? { ...row } : null;
 }
 
@@ -58,30 +62,43 @@ export function auditar(
 ): void {
   db.prepare(
     'INSERT INTO auditoria (usuario_id, acao, entidade, entidade_id, detalhes, em) VALUES (?, ?, ?, ?, ?, ?)'
-  ).run(usuarioId, acao, entidade, entidadeId, detalhes === undefined ? null : JSON.stringify(detalhes), agora());
+  ).run(
+    usuarioId,
+    acao,
+    entidade,
+    entidadeId,
+    detalhes === undefined ? null : JSON.stringify(detalhes),
+    agora()
+  );
 }
 
 /**
  * Executa um comando de escrita uma única vez por commandId.
  * Repetir o mesmo commandId (clique duplo, reenvio do outbox) devolve a mesma resposta.
  */
-export function idempotente<T>(db: Db, commandId: string, rota: string, fn: () => T, contexto: { autor: number; dados: unknown }): T {
+export function idempotente<T>(
+  db: Db,
+  commandId: string,
+  rota: string,
+  fn: () => T,
+  contexto: { autor: number; dados: unknown }
+): T {
   return transacao(db, () => {
     const hash = createHash('sha256').update(JSON.stringify(contexto.dados)).digest('hex');
-    const anterior = db.prepare('SELECT rota,resposta,autor_id,payload_hash FROM comando WHERE command_id = ?').get(commandId) as
+    const anterior = db
+      .prepare('SELECT rota,resposta,autor_id,payload_hash FROM comando WHERE command_id = ?')
+      .get(commandId) as
       | { rota: string; resposta: string; autor_id: number | null; payload_hash: string | null }
       | undefined;
     if (anterior) {
-      if (anterior.rota !== rota || anterior.autor_id !== contexto.autor || anterior.payload_hash !== hash) throw new ErroHttp(409, 'Identificador de comando já usado em outra ação.');
+      if (anterior.rota !== rota || anterior.autor_id !== contexto.autor || anterior.payload_hash !== hash)
+        throw new ErroHttp(409, 'Identificador de comando já usado em outra ação.');
       return JSON.parse(anterior.resposta) as T;
     }
     const resposta = fn();
-    db.prepare('INSERT INTO comando (command_id, rota, resposta, em, autor_id, payload_hash) VALUES (?, ?, ?, ?, ?, ?)').run(
-      commandId,
-      rota,
-      JSON.stringify(resposta),
-      agora(), contexto.autor, hash
-    );
+    db.prepare(
+      'INSERT INTO comando (command_id, rota, resposta, em, autor_id, payload_hash) VALUES (?, ?, ?, ?, ?, ?)'
+    ).run(commandId, rota, JSON.stringify(resposta), agora(), contexto.autor, hash);
     return resposta;
   });
 }

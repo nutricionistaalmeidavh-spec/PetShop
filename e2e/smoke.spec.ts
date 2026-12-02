@@ -23,7 +23,12 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await page.getByRole('button', { name: 'Cadastrar serviço' }).click();
   const dlgServico = page.getByRole('dialog', { name: 'Novo serviço' });
   await dlgServico.getByLabel('Nome').fill('Banho completo');
-  for (const [porte, preco] of [['Pequeno', '45,00'], ['Médio', '55,00'], ['Grande', '70,00'], ['Gigante', '90,00']]) {
+  for (const [porte, preco] of [
+    ['Pequeno', '45,00'],
+    ['Médio', '55,00'],
+    ['Grande', '70,00'],
+    ['Gigante', '90,00']
+  ]) {
     await dlgServico.getByLabel(`Preço ${porte}`).fill(preco!);
   }
   await dlgServico.getByRole('button', { name: 'Salvar serviço' }).click();
@@ -68,57 +73,65 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
     await cartao.getByRole('button', { name: acao, exact: true }).click();
   }
   await expect(cartao.getByText('Pronto', { exact: true })).toBeVisible();
-  await expect(cartao.getByRole('link', { name: 'Avisar tutor' })).toHaveAttribute('href', /wa\.me\/5511988887777/);
+  await expect(cartao.getByRole('link', { name: 'Avisar tutor' })).toHaveAttribute(
+    'href',
+    /wa\.me\/5511988887777/
+  );
   await page.screenshot({ path: 'test-results/agenda-pronto.png' });
   await cartao.getByLabel('Acerto financeiro').selectOption('pix');
   await cartao.getByRole('button', { name: 'Entregar' }).click();
   await expect(cartao.getByText('Entregue', { exact: true })).toBeVisible();
 
   await page.screenshot({ path: 'test-results/agenda-entregue.png', fullPage: true });
-  await page.getByLabel('Período',{exact:true}).selectOption('7');
-  await expect(page.getByRole('region',{name:'Grade semanal por horário'})).toBeVisible();
-  await page.screenshot({path:'test-results/agenda-semanal.png',fullPage:true});
-  await page.getByLabel('Período',{exact:true}).selectOption('30');
-  await expect(page.getByRole('region',{name:'Grade mensal da agenda'})).toBeVisible();
-  await page.screenshot({path:'test-results/agenda-mensal.png',fullPage:true});
-  await page.getByLabel('Período',{exact:true}).selectOption('1');
+  await page.getByLabel('Período', { exact: true }).selectOption('7');
+  await expect(page.getByRole('region', { name: 'Grade semanal por horário' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/agenda-semanal.png', fullPage: true });
+  await page.getByLabel('Período', { exact: true }).selectOption('30');
+  await expect(page.getByRole('region', { name: 'Grade mensal da agenda' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/agenda-mensal.png', fullPage: true });
+  await page.getByLabel('Período', { exact: true }).selectOption('1');
   // Comercial: cadastra produto por kg, recebe lote, vende 500 g com pagamentos mistos.
-  await page.getByRole('navigation').getByRole('button',{name:'Estoque',exact:true}).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Estoque', exact: true }).click();
   await page.getByLabel('Nome do produto').fill('Ração QA');
   await page.getByLabel('Código de barras').fill('7890001');
-  await page.getByLabel('Unidade',{exact:true}).selectOption('kg');
+  await page.getByLabel('Unidade', { exact: true }).selectOption('kg');
   await page.getByLabel('Preço por unidade ou kg (R$)').fill('24,00');
-  await page.getByRole('button',{name:'Salvar produto',exact:true}).click();
-  await expect(page.getByRole('cell',{name:'Ração QA',exact:true})).toBeVisible();
-  await page.getByLabel('Produto',{exact:true}).selectOption({label:'Ração QA'});
-  await page.getByLabel('Quantidade (kg)',{exact:true}).fill('2');
+  await page.getByRole('button', { name: 'Salvar produto', exact: true }).click();
+  await expect(page.getByRole('cell', { name: 'Ração QA', exact: true })).toBeVisible();
+  await page.getByLabel('Produto', { exact: true }).selectOption({ label: 'Ração QA' });
+  await page.getByLabel('Quantidade (kg)', { exact: true }).fill('2');
   await page.getByLabel('Custo total do lote (R$)').fill('30');
-  await page.getByLabel('Lote',{exact:true}).fill('QA-01');
-  await page.getByRole('button',{name:'Registrar movimento',exact:true}).click();
-  await expect(page.getByText('Ração QA · QA-01 · saldo base 2000',{exact:false})).toBeVisible();
-  await page.getByRole('navigation').getByRole('button',{name:'PDV',exact:true}).click();
+  await page.getByLabel('Lote', { exact: true }).fill('QA-01');
+  await page.getByRole('button', { name: 'Registrar movimento', exact: true }).click();
+  await expect(page.getByText('Ração QA · QA-01 · saldo base 2000', { exact: false })).toBeVisible();
+  await page.getByRole('navigation').getByRole('button', { name: 'PDV', exact: true }).click();
   await page.getByLabel('Fundo de troco (R$)').fill('100');
-  await page.getByRole('button',{name:'Abrir caixa',exact:true}).click();
-  await expect(page.getByRole('heading',{name:'Caixa aberto'})).toBeVisible();
+  await page.getByRole('button', { name: 'Abrir caixa', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Caixa aberto' })).toBeVisible();
   await page.getByLabel('Quantidade (F3) — unidades ou kg').fill('0,5');
   await page.getByLabel('Produto / código de barras (F2)').fill('7890001');
   await page.getByLabel('Produto / código de barras (F2)').press('Enter');
-  await expect(page.getByRole('heading',{name:/Total: R\$\s?12,00/})).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Total: R\$\s?12,00/ })).toBeVisible();
   await page.getByLabel('Valor (F6)').fill('7');
-  await page.getByRole('button',{name:'Adicionar pagamento',exact:true}).click();
-  await page.getByLabel('Forma de pagamento',{exact:true}).selectOption('dinheiro');
+  await page.getByRole('button', { name: 'Adicionar pagamento', exact: true }).click();
+  await page.getByLabel('Forma de pagamento', { exact: true }).selectOption('dinheiro');
   await page.getByLabel('Valor (F6)').fill('5');
-  await page.getByRole('button',{name:'Adicionar pagamento',exact:true}).click();
-  await page.getByRole('button',{name:'Finalizar venda (F8)',exact:true}).click();
-  await expect(page.getByRole('heading',{name:'Comprovante não fiscal'})).toBeVisible();
-  await page.screenshot({path:'test-results/pdv-venda.png',fullPage:true});
-  await page.getByRole('navigation').getByRole('button',{name:'Visão geral',exact:true}).click();
-  await expect(page.getByRole('heading',{name:'Margem bruta de produtos'})).toBeVisible();
-  await expect(page.getByRole('cell',{name:'Ração QA',exact:true})).toBeVisible();
-  await page.screenshot({path:'test-results/gestao-dashboard.png',fullPage:true});
-  await page.getByRole('button',{name:'Exportações',exact:true}).click();
-  const livro=await page.request.get('/api/gestao/exportar/produtos?formato=xlsx');expect(livro.ok()).toBeTruthy();
-  await page.getByLabel('Arquivo CSV ou XLSX').setInputFiles({name:'produtos.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:await livro.body()});
-  await page.getByRole('button',{name:'Validar prévia'}).click();
+  await page.getByRole('button', { name: 'Adicionar pagamento', exact: true }).click();
+  await page.getByRole('button', { name: 'Finalizar venda (F8)', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Comprovante não fiscal' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/pdv-venda.png', fullPage: true });
+  await page.getByRole('navigation').getByRole('button', { name: 'Visão geral', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Margem bruta de produtos' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Ração QA', exact: true })).toBeVisible();
+  await page.screenshot({ path: 'test-results/gestao-dashboard.png', fullPage: true });
+  await page.getByRole('button', { name: 'Exportações', exact: true }).click();
+  const livro = await page.request.get('/api/gestao/exportar/produtos?formato=xlsx');
+  expect(livro.ok()).toBeTruthy();
+  await page.getByLabel('Arquivo CSV ou XLSX').setInputFiles({
+    name: 'produtos.xlsx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    buffer: await livro.body()
+  });
+  await page.getByRole('button', { name: 'Validar prévia' }).click();
   await expect(page.getByText(/Produto já cadastrado/)).toBeVisible();
 });

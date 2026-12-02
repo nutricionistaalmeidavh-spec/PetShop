@@ -21,11 +21,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: ESLint (corretude)
-        run: |
-          npm install --prefix "$RUNNER_TEMP/petshop-lint" --no-audit --no-fund --ignore-scripts eslint@9.39.1 typescript-eslint@8.48.1 typescript@5.9.3
-          cp scripts/eslint.config.mjs "$RUNNER_TEMP/petshop-lint/eslint.config.mjs"
-          node "$RUNNER_TEMP/petshop-lint/node_modules/eslint/bin/eslint.js" --config "$RUNNER_TEMP/petshop-lint/eslint.config.mjs" apps/desktop/src packages e2e
+      - run: pnpm lint
+      - run: pnpm format:check
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build

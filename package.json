@@ -4,18 +4,28 @@
   "version": "0.1.0",
   "type": "module",
   "packageManager": "pnpm@10.28.0",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "dev": "pnpm --filter @petshop/desktop dev",
     "typecheck": "tsc -p packages/domain && tsc -p packages/contracts && tsc -p apps/desktop",
     "test": "vitest run",
     "build": "pnpm --filter @petshop/desktop build",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "lint": "eslint apps/desktop/src packages e2e",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
     "@types/node": "^22.10.0",
     "typescript": "^5.7.0",
-    "vitest": "^3.2.0"
+    "vitest": "^3.2.0",
+    "eslint": "9.39.1",
+    "typescript-eslint": "8.48.1",
+    "eslint-plugin-react-hooks": "5.2.0",
+    "prettier": "3.6.2",
+    "@eslint/js": "9.39.1"
   }
 }

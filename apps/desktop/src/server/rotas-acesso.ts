@@ -1,3 +1,4 @@
+import { paginaLista } from './paginacao.ts';
 import type { FastifyInstance } from 'fastify';
 import { loginSchema, setupSchema, usuarioCriarSchema } from '@petshop/contracts';
 import { permissoesDoPerfil, problemasDaSenha } from '@petshop/domain';
@@ -12,36 +13,57 @@ const DURACAO_SESSAO_MS = 12 * 60 * 60 * 1000;
 function exigirSenhaForte(senha: string) {
   const problemas = problemasDaSenha(senha);
   if (problemas.length) {
-    throw new ErroHttp(400, 'Senha fraca.', problemas.map((mensagem) => ({ campo: 'senha', mensagem })));
+    throw new ErroHttp(
+      400,
+      'Senha fraca.',
+      problemas.map((mensagem) => ({ campo: 'senha', mensagem }))
+    );
   }
 }
 
-export function rotasAcesso(app: FastifyInstance, db: Db, modoLan=false) {
+export function rotasAcesso(app: FastifyInstance, db: Db, modoLan = false) {
   const precisaSetup = () => (db.prepare('SELECT COUNT(*) AS n FROM usuario').get() as { n: number }).n === 0;
 
   app.get('/api/estado', async (req) => {
     const usuario = usuarioDaRequisicao(db, req);
     const loja = db.prepare('SELECT nome FROM loja WHERE id = 1').get() as { nome: string } | undefined;
-    const identidade=usuario?db.prepare('SELECT e.id AS empresaId,u.id AS unidadeId FROM identidade_empresa e JOIN unidade u ON u.empresa_id=e.id LIMIT 1').get():null;
+    const identidade = usuario
+      ? db
+          .prepare(
+            'SELECT e.id AS empresaId,u.id AS unidadeId FROM identidade_empresa e JOIN unidade u ON u.empresa_id=e.id LIMIT 1'
+          )
+          .get()
+      : null;
     return {
       identidade,
       precisaSetup: precisaSetup(),
       modoLan,
       loja: loja?.nome ?? null,
-      usuario: usuario ? { ...usuario, globalId:(db.prepare('SELECT global_id AS id FROM usuario WHERE id=?').get(usuario.id) as {id:string}).id, permissoes: permissoesDoPerfil(usuario.perfil) } : null
+      usuario: usuario
+        ? {
+            ...usuario,
+            globalId: (
+              db.prepare('SELECT global_id AS id FROM usuario WHERE id=?').get(usuario.id) as { id: string }
+            ).id,
+            permissoes: permissoesDoPerfil(usuario.perfil)
+          }
+        : null
     };
   });
 
   /** Primeiro acesso: só sem usuários e só a partir do próprio computador. */
   app.post('/api/setup', async (req, rep) => {
-    if (!ehLocalhost(req.ip)) throw new ErroHttp(403, 'O primeiro acesso só pode ser feito no computador da loja.');
+    if (!ehLocalhost(req.ip))
+      throw new ErroHttp(403, 'O primeiro acesso só pode ser feito no computador da loja.');
     const dados = validar(setupSchema, req.body);
     exigirSenhaForte(dados.senha);
     const id = transacao(db, () => {
       if (!precisaSetup()) throw new ErroHttp(409, 'O sistema já foi configurado.');
       db.prepare('INSERT INTO loja (id, nome, criado_em) VALUES (1, ?, ?)').run(dados.nomeLoja, agora());
       const r = db
-        .prepare("INSERT INTO usuario (nome, login, senha_hash, perfil, criado_em) VALUES (?, ?, ?, 'admin', ?)")
+        .prepare(
+          "INSERT INTO usuario (nome, login, senha_hash, perfil, criado_em) VALUES (?, ?, ?, 'admin', ?)"
+        )
         .run(dados.nome, dados.login, hashSenha(dados.senha), agora());
       const id = Number(r.lastInsertRowid);
       auditar(db, id, 'primeiro_acesso', 'usuario', id);
@@ -55,21 +77,21 @@ export function rotasAcesso(app: FastifyInstance, db: Db, modoLan=false) {
   app.post('/api/login', async (req, rep) => {
     const { login, senha } = validar(loginSchema, req.body);
     const agoraMs = Date.now();
-    for (const [k,v] of tentativas) if(v.ate<=agoraMs) tentativas.delete(k);
-    const chave=req.ip+':'+login.toLowerCase();
-    const falhas=tentativas.get(chave);
-    if(falhas && falhas.n>=5) throw new ErroHttp(429,'Muitas tentativas. Tente em 15 minutos.');
+    for (const [k, v] of tentativas) if (v.ate <= agoraMs) tentativas.delete(k);
+    const chave = req.ip + ':' + login.toLowerCase();
+    const falhas = tentativas.get(chave);
+    if (falhas && falhas.n >= 5) throw new ErroHttp(429, 'Muitas tentativas. Tente em 15 minutos.');
     const u = db.prepare('SELECT id, senha_hash FROM usuario WHERE login = ? AND ativo = 1').get(login) as
       | { id: number; senha_hash: string }
       | undefined;
     if (!u || !conferirSenha(senha, u.senha_hash)) {
-      if(tentativas.size>=10000 && !falhas) throw new ErroHttp(429,'Muitas tentativas.');
-      tentativas.set(chave,{n:(falhas?.n??0)+1,ate:falhas?.ate??agoraMs+900000});
+      if (tentativas.size >= 10000 && !falhas) throw new ErroHttp(429, 'Muitas tentativas.');
+      tentativas.set(chave, { n: (falhas?.n ?? 0) + 1, ate: falhas?.ate ?? agoraMs + 900000 });
       auditar(db, null, 'login_falhou', 'usuario', null, { login });
       throw new ErroHttp(401, 'Usuário ou senha incorretos.');
     }
     tentativas.delete(chave);
-    abrirSessao(u.id, rep,modoLan?dispositivoDaRequisicao(db,req):null);
+    abrirSessao(u.id, rep, modoLan ? dispositivoDaRequisicao(db, req) : null);
     auditar(db, u.id, 'login', 'usuario', u.id);
     return { ok: true };
   });
@@ -90,36 +112,49 @@ export function rotasAcesso(app: FastifyInstance, db: Db, modoLan=false) {
     const autor = exigir(db, req, 'usuarios.gerenciar');
     const dados = validar(usuarioCriarSchema, req.body);
     exigirSenhaForte(dados.senha);
-    return idempotente(db, dados.commandId, 'usuarios.criar', () => {
-      const existe = db.prepare('SELECT 1 FROM usuario WHERE login = ?').get(dados.login);
-      if (existe) throw new ErroHttp(409, 'Já existe um usuário com este login.');
-      const r = db
-        .prepare('INSERT INTO usuario (nome, login, senha_hash, perfil, criado_em) VALUES (?, ?, ?, ?, ?)')
-        .run(dados.nome, dados.login, hashSenha(dados.senha), dados.perfil, agora());
-      const id = Number(r.lastInsertRowid);
-      auditar(db, autor.id, 'criar', 'usuario', id, { login: dados.login, perfil: dados.perfil });
-      return { id };
-    }, { autor: autor.id, dados });
+    return idempotente(
+      db,
+      dados.commandId,
+      'usuarios.criar',
+      () => {
+        const existe = db.prepare('SELECT 1 FROM usuario WHERE login = ?').get(dados.login);
+        if (existe) throw new ErroHttp(409, 'Já existe um usuário com este login.');
+        const r = db
+          .prepare('INSERT INTO usuario (nome, login, senha_hash, perfil, criado_em) VALUES (?, ?, ?, ?, ?)')
+          .run(dados.nome, dados.login, hashSenha(dados.senha), dados.perfil, agora());
+        const id = Number(r.lastInsertRowid);
+        auditar(db, autor.id, 'criar', 'usuario', id, { login: dados.login, perfil: dados.perfil });
+        return { id };
+      },
+      { autor: autor.id, dados }
+    );
   });
 
-  app.get('/api/auditoria', async (req) => {
+  app.get('/api/auditoria', async (req, rep) => {
     exigir(db, req, 'auditoria.ler');
-    return db
-      .prepare(
-        `SELECT a.id, a.acao, a.entidade, a.entidade_id AS entidadeId, a.em, u.nome AS usuario
-         FROM auditoria a LEFT JOIN usuario u ON u.id = a.usuario_id ORDER BY a.id DESC LIMIT 200`
-      )
-      .all();
+    return paginaLista(
+      db,
+      req,
+      rep,
+      `SELECT a.id, a.acao, a.entidade, a.entidade_id AS entidadeId, a.em, u.nome AS usuario FROM auditoria a LEFT JOIN usuario u ON u.id=a.usuario_id ORDER BY a.id DESC`
+    );
   });
 
-  function abrirSessao(usuarioId: number, rep: import('fastify').FastifyReply,dispositivoId:number|null=null) {
+  function abrirSessao(
+    usuarioId: number,
+    rep: import('fastify').FastifyReply,
+    dispositivoId: number | null = null
+  ) {
     const token = novoToken();
     db.prepare('DELETE FROM sessao WHERE expira_em <= ?').run(agora());
-    db.prepare('INSERT INTO sessao (token_hash, usuario_id, expira_em, criado_em,dispositivo_id) VALUES (?, ?, ?, ?,?)').run(
+    db.prepare(
+      'INSERT INTO sessao (token_hash, usuario_id, expira_em, criado_em,dispositivo_id) VALUES (?, ?, ?, ?,?)'
+    ).run(
       hashToken(token),
       usuarioId,
       new Date(Date.now() + DURACAO_SESSAO_MS).toISOString(),
-      agora(),dispositivoId
+      agora(),
+      dispositivoId
     );
     rep.setCookie(COOKIE_SESSAO, token, {
       path: '/',

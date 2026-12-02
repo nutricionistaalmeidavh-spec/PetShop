@@ -35,7 +35,12 @@ export function Erro({ erro }: { erro: unknown }) {
 }
 
 /** Diálogo modal acessível: foco preso, Escape fecha. */
-export function Dialogo(props: { titulo: string; aberto: boolean; aoFechar: () => void; children: ReactNode }) {
+export function Dialogo(props: {
+  titulo: string;
+  aberto: boolean;
+  aoFechar: () => void;
+  children: ReactNode;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -61,10 +66,10 @@ export function useEnvio<T, A extends unknown[] = []>(fn: (commandId: string, ..
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<unknown>(null);
   const comando = useRef(crypto.randomUUID());
-  const ocupado=useRef(false);
+  const ocupado = useRef(false);
   async function enviar(...args: A): Promise<T | undefined> {
     if (ocupado.current) return;
-    ocupado.current=true;
+    ocupado.current = true;
     setEnviando(true);
     setErro(null);
     try {
@@ -74,9 +79,9 @@ export function useEnvio<T, A extends unknown[] = []>(fn: (commandId: string, ..
     } catch (e) {
       setErro(e);
       // Rejeições definitivas não foram gravadas; uma nova tentativa pode corrigir campos.
-      if(e instanceof ErroApi && e.status>=400 && e.status<500)comando.current=crypto.randomUUID();
+      if (e instanceof ErroApi && e.status >= 400 && e.status < 500) comando.current = crypto.randomUUID();
     } finally {
-      ocupado.current=false;
+      ocupado.current = false;
       setEnviando(false);
     }
   }

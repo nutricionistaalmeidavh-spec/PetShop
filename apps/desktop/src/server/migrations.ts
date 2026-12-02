@@ -117,13 +117,16 @@ CREATE TABLE agendamento_status (
 CREATE INDEX agendamento_status_ag ON agendamento_status(agendamento_id);
 `
   },
-  { id: 2, nome: 'fundacao_operacional', sql: `
+  {
+    id: 2,
+    nome: 'fundacao_operacional',
+    sql: `
 ALTER TABLE comando ADD COLUMN autor_id INTEGER REFERENCES usuario(id);
 ALTER TABLE comando ADD COLUMN payload_hash TEXT;
 CREATE TABLE identidade_empresa (id TEXT PRIMARY KEY);
-INSERT INTO identidade_empresa VALUES (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)),2) || '-8' || substr(hex(randomblob(2)),2) || '-' || hex(randomblob(6))));
+INSERT INTO identidade_empresa(id) VALUES (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)),2) || '-8' || substr(hex(randomblob(2)),2) || '-' || hex(randomblob(6))));
 CREATE TABLE unidade (id TEXT PRIMARY KEY, empresa_id TEXT NOT NULL REFERENCES identidade_empresa(id));
-INSERT INTO unidade SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)),2) || '-8' || substr(hex(randomblob(2)),2) || '-' || hex(randomblob(6))),id FROM identidade_empresa;
+INSERT INTO unidade(id,empresa_id) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)),2) || '-8' || substr(hex(randomblob(2)),2) || '-' || hex(randomblob(6))),id FROM identidade_empresa;
 ALTER TABLE usuario ADD COLUMN global_id TEXT;
 UPDATE usuario SET global_id=lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)),2) || '-8' || substr(hex(randomblob(2)),2) || '-' || hex(randomblob(6)));
 CREATE UNIQUE INDEX usuario_global ON usuario(global_id);
@@ -155,13 +158,17 @@ CREATE TRIGGER auditoria_global_insert AFTER INSERT ON auditoria WHEN NEW.global
 ALTER TABLE agendamento ADD COLUMN profissional_id INTEGER REFERENCES usuario(id);
 CREATE INDEX agenda_profissional ON agendamento(profissional_id,inicio,fim);
 CREATE TABLE agendamento_servico (agendamento_id INTEGER NOT NULL REFERENCES agendamento(id),servico_id INTEGER NOT NULL REFERENCES servico(id),preco_centavos INTEGER NOT NULL,duracao_min INTEGER NOT NULL,PRIMARY KEY(agendamento_id,servico_id));
-INSERT INTO agendamento_servico SELECT id,servico_id,preco_centavos,MAX(1,round((julianday(fim)-julianday(inicio))*1440)) FROM agendamento;
+INSERT INTO agendamento_servico(agendamento_id,servico_id,preco_centavos,duracao_min) SELECT id,servico_id,preco_centavos,MAX(1,round((julianday(fim)-julianday(inicio))*1440)) FROM agendamento;
 CREATE TABLE atendimento (id TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)),2) || '-8' || substr(hex(randomblob(2)),2) || '-' || hex(randomblob(6)))),agendamento_id INTEGER NOT NULL UNIQUE REFERENCES agendamento(id),check_in TEXT NOT NULL,check_out TEXT,checklist_entrada TEXT,checklist_saida TEXT,observacoes TEXT,revision INTEGER NOT NULL DEFAULT 1);
 INSERT INTO atendimento(agendamento_id,check_in,check_out)
 SELECT a.id,COALESCE((SELECT MIN(s.em) FROM agendamento_status s WHERE s.agendamento_id=a.id AND s.para='check_in'),a.criado_em),CASE WHEN a.status='entregue' THEN (SELECT MAX(s.em) FROM agendamento_status s WHERE s.agendamento_id=a.id AND s.para='entregue') END FROM agendamento a WHERE a.status IN ('check_in','em_banho','em_tosa','pronto','entregue') OR EXISTS(SELECT 1 FROM agendamento_status s WHERE s.agendamento_id=a.id AND s.para='check_in');
 CREATE INDEX atendimento_agendamento ON atendimento(agendamento_id);
-` },
-  {id:3,nome:'acerto_atendimento',sql:`
+`
+  },
+  {
+    id: 3,
+    nome: 'acerto_atendimento',
+    sql: `
 CREATE TABLE atendimento_acerto (
  atendimento_id TEXT PRIMARY KEY REFERENCES atendimento(id),
  tipo TEXT NOT NULL CHECK(tipo IN ('dinheiro','pix','cartao','conta_tutor','isento')),
@@ -169,14 +176,22 @@ CREATE TABLE atendimento_acerto (
  usuario_id INTEGER NOT NULL REFERENCES usuario(id),
  em TEXT NOT NULL
 );
-`},
-  {id:4,nome:'agenda_recorrente_e_etapas',sql:`
+`
+  },
+  {
+    id: 4,
+    nome: 'agenda_recorrente_e_etapas',
+    sql: `
 ALTER TABLE agendamento_servico ADD COLUMN categoria TEXT;
 UPDATE agendamento_servico SET categoria=(SELECT categoria FROM servico WHERE id=servico_id);
 ALTER TABLE agendamento ADD COLUMN serie_id TEXT;
 CREATE INDEX agenda_serie ON agendamento(serie_id);
-`},
-  {id:5,nome:'dispositivos_lan',sql:`
+`
+  },
+  {
+    id: 5,
+    nome: 'dispositivos_lan',
+    sql: `
 CREATE TABLE convite_dispositivo (
  token_hash TEXT PRIMARY KEY,
  pin_hash TEXT NOT NULL,
@@ -193,8 +208,12 @@ CREATE TABLE dispositivo (
  revogado_em TEXT
 );
 ALTER TABLE sessao ADD COLUMN dispositivo_id INTEGER REFERENCES dispositivo(id);
-`},
-  {id:6,nome:'anexos_pacotes',sql:`
+`
+  },
+  {
+    id: 6,
+    nome: 'anexos_pacotes',
+    sql: `
 CREATE TABLE atendimento_anexo (
  id TEXT PRIMARY KEY, atendimento_id TEXT NOT NULL REFERENCES atendimento(id),
  tipo TEXT NOT NULL CHECK(tipo IN ('antes','depois','assinatura')), mime TEXT NOT NULL CHECK(mime IN ('image/jpeg','image/png')),
@@ -219,17 +238,25 @@ CREATE TABLE atendimento_acerto (
  tipo TEXT NOT NULL CHECK(tipo IN ('dinheiro','pix','cartao','conta_tutor','isento','pacote')),
  valor_centavos INTEGER NOT NULL CHECK(valor_centavos>=0), usuario_id INTEGER NOT NULL REFERENCES usuario(id), em TEXT NOT NULL
 );
-INSERT INTO atendimento_acerto SELECT * FROM atendimento_acerto_v1;
+INSERT INTO atendimento_acerto(atendimento_id,tipo,valor_centavos,usuario_id,em) SELECT atendimento_id,tipo,valor_centavos,usuario_id,em FROM atendimento_acerto_v1;
 DROP TABLE atendimento_acerto_v1;
-`},
-  {id:7,nome:'mensagens_e_identidade',sql:`
+`
+  },
+  {
+    id: 7,
+    nome: 'mensagens_e_identidade',
+    sql: `
 CREATE TABLE mensagem_modelo(tipo TEXT PRIMARY KEY CHECK(tipo IN ('pronto','lembrete','retorno')),texto TEXT NOT NULL);
-INSERT INTO mensagem_modelo VALUES
+INSERT INTO mensagem_modelo(tipo,texto) VALUES
  ('pronto','Olá, {tutor}! O {pet} já está pronto e cheiroso esperando por você.'),
  ('lembrete','Olá, {tutor}! Lembramos do atendimento de {pet} em {horario}.'),
  ('retorno','Olá, {tutor}! Que tal agendar o próximo atendimento de {pet}?');
-`},
-  {id:8,nome:'erp_comercial',sql:`
+`
+  },
+  {
+    id: 8,
+    nome: 'erp_comercial',
+    sql: `
 CREATE TABLE fornecedor(id TEXT PRIMARY KEY,nome TEXT NOT NULL,telefone TEXT,documento TEXT,ativo INTEGER NOT NULL DEFAULT 1);
 CREATE TABLE produto(id TEXT PRIMARY KEY,nome TEXT NOT NULL,codigo TEXT UNIQUE,unidade TEXT NOT NULL CHECK(unidade IN ('un','kg')),preco_centavos INTEGER NOT NULL CHECK(preco_centavos>=0),minimo INTEGER NOT NULL CHECK(minimo>=0),categoria TEXT NOT NULL DEFAULT '',marca TEXT NOT NULL DEFAULT '',ativo INTEGER NOT NULL DEFAULT 1);
 CREATE TABLE caixa(id TEXT PRIMARY KEY,usuario_id INTEGER NOT NULL REFERENCES usuario(id),aberto_em TEXT NOT NULL,fechado_em TEXT,abertura INTEGER NOT NULL,contado INTEGER,esperado INTEGER);
@@ -249,15 +276,19 @@ CREATE INDEX financeiro_caixa ON financeiro_mov(caixa_id);
 CREATE INDEX financeiro_conta ON financeiro_mov(conta_id);
 CREATE INDEX financeiro_origem ON financeiro_mov(origem);
 -- Importa recebimentos anteriores sem atribuir a um caixa novo.
-INSERT INTO financeiro_mov SELECT lower(hex(randomblob(16))),NULL,NULL,'atendimento:'||atendimento_id,'servico',tipo,valor_centavos,usuario_id,em FROM atendimento_acerto WHERE tipo IN ('dinheiro','pix','cartao') AND valor_centavos>0;
-INSERT INTO financeiro_mov SELECT lower(hex(randomblob(16))),NULL,NULL,'pacote:'||id,'pacote',forma,preco_centavos,usuario_id,criado_em FROM pacote WHERE preco_centavos>0;
-INSERT INTO conta SELECT lower(hex(randomblob(16))),'receber','atendimento:'||ac.atendimento_id,'Serviço a receber',p.tutor_id,NULL,ac.valor_centavos,NULL,ac.em,NULL FROM atendimento_acerto ac JOIN atendimento at ON at.id=ac.atendimento_id JOIN agendamento a ON a.id=at.agendamento_id JOIN pet p ON p.id=a.pet_id WHERE ac.tipo='conta_tutor' AND ac.valor_centavos>0;
+INSERT INTO financeiro_mov(id,caixa_id,conta_id,origem,tipo,forma,valor,usuario_id,em) SELECT lower(hex(randomblob(16))),NULL,NULL,'atendimento:'||atendimento_id,'servico',tipo,valor_centavos,usuario_id,em FROM atendimento_acerto WHERE tipo IN ('dinheiro','pix','cartao') AND valor_centavos>0;
+INSERT INTO financeiro_mov(id,caixa_id,conta_id,origem,tipo,forma,valor,usuario_id,em) SELECT lower(hex(randomblob(16))),NULL,NULL,'pacote:'||id,'pacote',forma,preco_centavos,usuario_id,criado_em FROM pacote WHERE preco_centavos>0;
+INSERT INTO conta(id,tipo,origem,descricao,tutor_id,fornecedor_id,valor,vencimento,em,cancelado_em) SELECT lower(hex(randomblob(16))),'receber','atendimento:'||ac.atendimento_id,'Serviço a receber',p.tutor_id,NULL,ac.valor_centavos,NULL,ac.em,NULL FROM atendimento_acerto ac JOIN atendimento at ON at.id=ac.atendimento_id JOIN agendamento a ON a.id=at.agendamento_id JOIN pet p ON p.id=a.pet_id WHERE ac.tipo='conta_tutor' AND ac.valor_centavos>0;
 ALTER TABLE atendimento_acerto RENAME TO atendimento_acerto_v2;
 CREATE TABLE atendimento_acerto(atendimento_id TEXT PRIMARY KEY REFERENCES atendimento(id),tipo TEXT NOT NULL CHECK(tipo IN ('dinheiro','pix','cartao','conta_tutor','isento','pacote','pdv')),valor_centavos INTEGER NOT NULL CHECK(valor_centavos>=0),usuario_id INTEGER NOT NULL REFERENCES usuario(id),em TEXT NOT NULL);
-INSERT INTO atendimento_acerto SELECT * FROM atendimento_acerto_v2;
+INSERT INTO atendimento_acerto(atendimento_id,tipo,valor_centavos,usuario_id,em) SELECT atendimento_id,tipo,valor_centavos,usuario_id,em FROM atendimento_acerto_v2;
 DROP TABLE atendimento_acerto_v2;
-`},
-  {id:9,nome:'gestao_comercial',sql:`
+`
+  },
+  {
+    id: 9,
+    nome: 'gestao_comercial',
+    sql: `
 CREATE TABLE comissao_regra(profissional_id INTEGER PRIMARY KEY REFERENCES usuario(id),bps INTEGER NOT NULL CHECK(bps BETWEEN 0 AND 10000));
 CREATE TABLE comissao(id TEXT PRIMARY KEY,atendimento_id TEXT NOT NULL UNIQUE REFERENCES atendimento(id),profissional_id INTEGER NOT NULL REFERENCES usuario(id),base_centavos INTEGER NOT NULL,bps INTEGER NOT NULL,valor_centavos INTEGER NOT NULL,em TEXT NOT NULL,pago_em TEXT,pago_por INTEGER REFERENCES usuario(id));
 CREATE TABLE servico_insumo(servico_id INTEGER NOT NULL REFERENCES servico(id),produto_id TEXT NOT NULL REFERENCES produto(id),quantidade INTEGER NOT NULL CHECK(quantidade>0),PRIMARY KEY(servico_id,produto_id));
@@ -268,8 +299,12 @@ CREATE TABLE transporte(id TEXT PRIMARY KEY,agendamento_id INTEGER NOT NULL REFE
 CREATE INDEX transporte_horario ON transporte(horario);
 ALTER TABLE estoque_mov ADD COLUMN custo_centavos INTEGER;
 ALTER TABLE financeiro_mov ADD COLUMN descricao TEXT;
-`},
-  {id:10,nome:'devolucoes',sql:`
+`
+  },
+  {
+    id: 10,
+    nome: 'devolucoes',
+    sql: `
 CREATE TABLE devolucao(id TEXT PRIMARY KEY,venda_id TEXT REFERENCES venda(id),atendimento_id TEXT REFERENCES atendimento(id),em TEXT NOT NULL,usuario_id INTEGER NOT NULL REFERENCES usuario(id),motivo TEXT NOT NULL,total INTEGER NOT NULL CHECK(total>0),CHECK((venda_id IS NULL)<>(atendimento_id IS NULL)));
 CREATE INDEX devolucao_venda ON devolucao(venda_id);
 CREATE INDEX devolucao_atendimento ON devolucao(atendimento_id);
@@ -277,23 +312,53 @@ CREATE TABLE devolucao_item(id TEXT PRIMARY KEY,devolucao_id TEXT NOT NULL REFER
 CREATE INDEX devolucao_item_venda ON devolucao_item(venda_item_id);
 CREATE TABLE devolucao_lote(id TEXT PRIMARY KEY,devolucao_id TEXT NOT NULL REFERENCES devolucao(id),movimento_id TEXT NOT NULL REFERENCES estoque_mov(id),quantidade INTEGER NOT NULL CHECK(quantidade>0),custo_centavos INTEGER NOT NULL CHECK(custo_centavos>=0));
 CREATE INDEX devolucao_lote_mov ON devolucao_lote(movimento_id);
-`},
-  {id:11,nome:'licenca_opcional',sql:`
+`
+  },
+  {
+    id: 11,
+    nome: 'licenca_opcional',
+    sql: `
 CREATE TABLE licenca_local(id INTEGER PRIMARY KEY CHECK(id=1),token TEXT NOT NULL,em TEXT NOT NULL,usuario_id INTEGER NOT NULL REFERENCES usuario(id));
-`},
-  {id:12,nome:'escala_telemetria_local',sql:`
+`
+  },
+  {
+    id: 12,
+    nome: 'escala_telemetria_local',
+    sql: `
 CREATE TABLE profissional_escala(profissional_id INTEGER PRIMARY KEY REFERENCES usuario(id));
 CREATE TABLE profissional_horario(profissional_id INTEGER NOT NULL REFERENCES profissional_escala(profissional_id) ON DELETE CASCADE,dia INTEGER NOT NULL CHECK(dia BETWEEN 0 AND 6),inicio INTEGER NOT NULL CHECK(inicio>=0),fim INTEGER NOT NULL CHECK(fim<=1440 AND fim>inicio),PRIMARY KEY(profissional_id,dia,inicio));
 CREATE TABLE telemetria_config(id INTEGER PRIMARY KEY CHECK(id=1),habilitada INTEGER NOT NULL CHECK(habilitada IN(0,1)));
-INSERT INTO telemetria_config VALUES(1,0);
+INSERT INTO telemetria_config(id,habilitada) VALUES(1,0);
 CREATE TABLE telemetria_dia(dia TEXT NOT NULL,evento TEXT NOT NULL,quantidade INTEGER NOT NULL CHECK(quantidade>0),PRIMARY KEY(dia,evento));
-`},
-  {id:13,nome:'regularizacao_fiado_pacotes',sql:`
+`
+  },
+  {
+    id: 13,
+    nome: 'regularizacao_fiado_pacotes',
+    sql: `
 CREATE TABLE conta_abatimento(id TEXT PRIMARY KEY,conta_id TEXT NOT NULL REFERENCES conta(id),devolucao_id TEXT NOT NULL UNIQUE REFERENCES devolucao(id),valor INTEGER NOT NULL CHECK(valor>0));
 CREATE INDEX conta_abatimento_conta ON conta_abatimento(conta_id);
 CREATE TABLE devolucao_pagamento(id TEXT PRIMARY KEY,devolucao_id TEXT NOT NULL REFERENCES devolucao(id),movimento_id TEXT NOT NULL REFERENCES financeiro_mov(id),valor INTEGER NOT NULL CHECK(valor>0));
 CREATE INDEX devolucao_pagamento_mov ON devolucao_pagamento(movimento_id);
 CREATE TABLE pacote_reembolso(id TEXT PRIMARY KEY,pacote_id TEXT NOT NULL REFERENCES pacote(id),quantidade INTEGER NOT NULL CHECK(quantidade>0),valor INTEGER NOT NULL CHECK(valor>=0),motivo TEXT NOT NULL,usuario_id INTEGER NOT NULL REFERENCES usuario(id),em TEXT NOT NULL);
 CREATE INDEX pacote_reembolso_pacote ON pacote_reembolso(pacote_id);
-`}
+`
+  },
+  {
+    id: 14,
+    nome: 'indices_paginacao',
+    sql: `
+CREATE INDEX IF NOT EXISTS produto_nome_id ON produto(nome COLLATE NOCASE,id);
+CREATE INDEX IF NOT EXISTS tutor_nome_id ON tutor(nome COLLATE NOCASE,id);
+CREATE INDEX IF NOT EXISTS pet_nome_id ON pet(nome COLLATE NOCASE,id);
+CREATE INDEX IF NOT EXISTS venda_em_id ON venda(em DESC,id DESC);
+CREATE INDEX IF NOT EXISTS financeiro_em_id ON financeiro_mov(em DESC,id DESC);
+CREATE INDEX IF NOT EXISTS conta_em_id ON conta(em DESC,id DESC);
+CREATE INDEX IF NOT EXISTS estoque_mov_em_id ON estoque_mov(em DESC,id DESC);
+CREATE INDEX IF NOT EXISTS comissao_em_id ON comissao(em DESC,id DESC);
+CREATE INDEX IF NOT EXISTS transporte_horario_id ON transporte(horario,id);
+CREATE INDEX IF NOT EXISTS fidelidade_tutor_em ON fidelidade_mov(tutor_id,em DESC,id DESC);
+CREATE INDEX IF NOT EXISTS agendamento_pet_inicio ON agendamento(pet_id,inicio DESC,id DESC);
+`
+  }
 ];

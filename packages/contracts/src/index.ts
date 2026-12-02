@@ -16,7 +16,12 @@ export const comandoBase = z.object({ commandId: z.string().uuid() });
 
 export const setupSchema = z.object({
   nome: texto(120),
-  login: z.string().trim().min(3).max(60).regex(/^[a-z0-9._-]+$/i, 'Use letras, números, ponto, hífen ou sublinhado'),
+  login: z
+    .string()
+    .trim()
+    .min(3)
+    .max(60)
+    .regex(/^[a-z0-9._-]+$/i, 'Use letras, números, ponto, hífen ou sublinhado'),
   senha: z.string().min(1).max(200),
   nomeLoja: texto(120)
 });
@@ -38,7 +43,15 @@ export const tutorSchema = comandoBase.extend({
     .trim()
     .transform((v) => v.replace(/\D/g, ''))
     .pipe(z.string().min(10, 'Telefone com DDD').max(13)),
-  email: z.string().trim().email('E-mail inválido').max(160).optional().nullable().or(z.literal('')).transform((v) => v || null),
+  email: z
+    .string()
+    .trim()
+    .email('E-mail inválido')
+    .max(160)
+    .optional()
+    .nullable()
+    .or(z.literal(''))
+    .transform((v) => v || null),
   observacoes: opcional(1000),
   consentimentoWhatsapp: z.boolean().default(false)
 });
@@ -60,7 +73,11 @@ export type PetInput = z.infer<typeof petSchema>;
 
 const linhaPorte = z.object({
   precoCentavos: z.number().int().min(0).max(10_000_000),
-  duracaoMin: z.number().int().min(5).max(24 * 60)
+  duracaoMin: z
+    .number()
+    .int()
+    .min(5)
+    .max(24 * 60)
 });
 
 export const servicoSchema = comandoBase.extend({
@@ -75,7 +92,12 @@ export const agendamentoSchema = comandoBase.extend({
   servicoId: z.number().int().positive(),
   servicosAdicionais: z.array(z.number().int().positive()).max(20).default([]),
   profissionalId: z.number().int().positive().nullable().optional(),
-  recorrencia: z.object({intervaloDias:z.union([z.literal(7),z.literal(14),z.literal(28)]),quantidade:z.number().int().min(2).max(12)}).optional(),
+  recorrencia: z
+    .object({
+      intervaloDias: z.union([z.literal(7), z.literal(14), z.literal(28)]),
+      quantidade: z.number().int().min(2).max(12)
+    })
+    .optional(),
   inicio: z.string().datetime({ offset: true }),
   observacoes: opcional(500)
 });
@@ -85,8 +107,8 @@ export const statusSchema = comandoBase.extend({
   para: z.enum(STATUS_AGENDAMENTO),
   revision: z.number().int().min(1),
   motivo: opcional(300),
-  acerto: z.enum(['dinheiro','pix','cartao','conta_tutor','isento','pacote']).optional(),
-  pacoteId:z.string().uuid().optional()
+  acerto: z.enum(['dinheiro', 'pix', 'cartao', 'conta_tutor', 'isento', 'pacote']).optional(),
+  pacoteId: z.string().uuid().optional()
 });
 
 export const paginacaoSchema = z.object({

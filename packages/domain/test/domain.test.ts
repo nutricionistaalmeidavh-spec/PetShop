@@ -11,7 +11,15 @@ import {
 
 describe('agenda', () => {
   it('segue o fluxo completo de banho e tosa', () => {
-    const fluxo = ['agendado', 'confirmado', 'check_in', 'em_banho', 'em_tosa', 'pronto', 'entregue'] as const;
+    const fluxo = [
+      'agendado',
+      'confirmado',
+      'check_in',
+      'em_banho',
+      'em_tosa',
+      'pronto',
+      'entregue'
+    ] as const;
     for (let i = 0; i < fluxo.length - 1; i++) {
       expect(podeTransicionar(fluxo[i]!, fluxo[i + 1]!)).toBe(true);
     }
@@ -32,7 +40,9 @@ describe('agenda', () => {
 
   it('exige motivo para cancelar', () => {
     expect(() => validarTransicao({ de: 'agendado', para: 'cancelado' })).toThrow(/motivo/);
-    expect(() => validarTransicao({ de: 'agendado', para: 'cancelado', motivo: 'Tutor desmarcou' })).not.toThrow();
+    expect(() =>
+      validarTransicao({ de: 'agendado', para: 'cancelado', motivo: 'Tutor desmarcou' })
+    ).not.toThrow();
   });
 });
 
