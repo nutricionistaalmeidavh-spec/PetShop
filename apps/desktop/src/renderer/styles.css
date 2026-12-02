@@ -1523,18 +1523,30 @@ textarea:focus-visible {
   .pet-produto-card,
   .primario,
   .secundario {
-    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      box-shadow 150ms ease;
   }
   .pet-produto-card:hover:not(:disabled) {
     box-shadow: 0 3px 10px rgb(20 36 55 / 9%);
   }
 }
 @keyframes pet-patinha {
-  0%, 100% { opacity: 0.45; transform: translateY(0); }
-  40% { opacity: 1; transform: translateY(-4px); }
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
 }
 @keyframes pet-brilho {
-  to { background-position: -200% 0; }
+  to {
+    background-position: -200% 0;
+  }
 }
 @media (max-width: 760px) {
   .menu ul {

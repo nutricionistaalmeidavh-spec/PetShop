@@ -10,8 +10,19 @@ export function AjudaContextual({ texto, rotulo }: { texto: string; rotulo: stri
   const [aberto, setAberto] = useState(false);
   return (
     <span className="pet-ajuda-contextual">
-      <button type="button" className="icone" aria-label={'Ajuda: ' + rotulo} aria-expanded={aberto} aria-controls={id} onClick={() => setAberto(!aberto)}><CircleHelp size={16} /></button>
-      <span id={id} className="pet-ajuda-texto" hidden={!aberto}>{texto}</span>
+      <button
+        type="button"
+        className="icone"
+        aria-label={'Ajuda: ' + rotulo}
+        aria-expanded={aberto}
+        aria-controls={id}
+        onClick={() => setAberto(!aberto)}
+      >
+        <CircleHelp size={16} />
+      </button>
+      <span id={id} className="pet-ajuda-texto" hidden={!aberto}>
+        {texto}
+      </span>
     </span>
   );
 }
@@ -29,7 +40,13 @@ export function Campo(props: { rotulo: string; children: ReactNode; dica?: strin
   );
 }
 
-export function Vazio(props: { icone: ReactNode; titulo: string; texto: string; acao?: ReactNode; cena?: CenaMascote }) {
+export function Vazio(props: {
+  icone: ReactNode;
+  titulo: string;
+  texto: string;
+  acao?: ReactNode;
+  cena?: CenaMascote;
+}) {
   return (
     <div className="vazio">
       <IlustracaoPet cena={props.cena ?? 'busca'} />

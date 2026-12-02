@@ -119,5 +119,9 @@ export function TaxiPetIcone() {
 }
 
 export function IlustracaoPet({ cena = 'boas-vindas' }: { cena?: CenaMascote }) {
-  return <div className="ilustracao-pet"><Mascote cena={cena} /></div>;
+  return (
+    <div className="ilustracao-pet">
+      <Mascote cena={cena} />
+    </div>
+  );
 }

@@ -454,7 +454,8 @@ function CartaoAgendamento(props: {
     const r = await envio.enviar(para);
     if (r) {
       props.aoAtualizar(r);
-      if (para === 'entregue') confirmarOperacao('Atendimento concluído!', a.pet + ' foi entregue e o acerto foi registrado.');
+      if (para === 'entregue')
+        confirmarOperacao('Atendimento concluído!', a.pet + ' foi entregue e o acerto foi registrado.');
     } else props.aoConflito();
   }
 
@@ -523,7 +524,10 @@ function CartaoAgendamento(props: {
         )}
         {a.observacoes && <p className="meta">{a.observacoes}</p>}
         {props.podeAgendar && a.status === 'pronto' && (
-          <Campo rotulo="Acerto financeiro" ajuda="Informe a forma de acerto antes da entrega. Use pendência do tutor para contas a receber ou uma sessão pré-paga quando disponível.">
+          <Campo
+            rotulo="Acerto financeiro"
+            ajuda="Informe a forma de acerto antes da entrega. Use pendência do tutor para contas a receber ou uma sessão pré-paga quando disponível."
+          >
             <select value={acerto} onChange={(e) => setAcerto(e.target.value)}>
               <option value="">Selecione antes da entrega</option>
               <option value="dinheiro">Dinheiro recebido</option>

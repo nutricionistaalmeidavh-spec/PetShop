@@ -358,7 +358,10 @@ function PDV({
       <section className="cartao">
         <h2>Nova venda</h2>
         <div className="grade-2">
-          <Campo rotulo="Produto / código de barras (F2)" ajuda="Busque pelo nome ou escaneie o código de barras e pressione Enter. F2 retorna ao campo de busca.">
+          <Campo
+            rotulo="Produto / código de barras (F2)"
+            ajuda="Busque pelo nome ou escaneie o código de barras e pressione Enter. F2 retorna ao campo de busca."
+          >
             <input
               ref={input}
               value={busca}
@@ -486,11 +489,14 @@ function PDV({
             ))}
           </div>
           {!vitrine.carregando && !vitrine.dados.length && (
-            <div className="pet-vitrine-vazio"><Mascote cena="estoque" compacto /><p className="meta">
-              {soFavoritos
-                ? 'Nenhum favorito neste filtro. Selecione Todos para favoritar produtos.'
-                : 'Nenhum produto nesta categoria.'}
-            </p></div>
+            <div className="pet-vitrine-vazio">
+              <Mascote cena="estoque" compacto />
+              <p className="meta">
+                {soFavoritos
+                  ? 'Nenhum favorito neste filtro. Selecione Todos para favoritar produtos.'
+                  : 'Nenhum produto nesta categoria.'}
+              </p>
+            </div>
           )}
           <Paginador lista={vitrine} />
         </section>
