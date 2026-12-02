@@ -1,0 +1,34 @@
+name: Formatar branch de saneamento
+on:
+  push:
+    branches: ['chatgpt/eslint-zero']
+    paths: ['.github/workflows/eslint-zero-format.yml']
+permissions:
+  contents: write
+jobs:
+  format:
+    if: github.ref == 'refs/heads/chatgpt/eslint-zero'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Format
+        run: |
+          pnpm format
+          git config user.name "petshop-ci"
+          git config user.email "petshop-ci@users.noreply.github.com"
+          git add -u
+          if ! git diff --cached --quiet; then git commit -m "style: formata correções de lint"; fi
+          git push origin HEAD:refs/heads/chatgpt/eslint-zero
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test

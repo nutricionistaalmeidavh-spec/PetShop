@@ -20,8 +20,9 @@ describe('agenda', () => {
       'pronto',
       'entregue'
     ] as const;
-    for (let i = 0; i < fluxo.length - 1; i++) {
-      expect(podeTransicionar(fluxo[i]!, fluxo[i + 1]!)).toBe(true);
+    for (const [i, atual] of fluxo.entries()) {
+      const proximo = fluxo[i + 1];
+      if (proximo !== undefined) expect(podeTransicionar(atual, proximo)).toBe(true);
     }
   });
 

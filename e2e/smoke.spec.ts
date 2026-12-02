@@ -28,8 +28,8 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
     ['Médio', '55,00'],
     ['Grande', '70,00'],
     ['Gigante', '90,00']
-  ]) {
-    await dlgServico.getByLabel(`Preço ${porte}`).fill(preco!);
+  ] as const) {
+    await dlgServico.getByLabel(`Preço ${porte}`).fill(preco);
   }
   await dlgServico.getByRole('button', { name: 'Salvar serviço' }).click();
   await expect(page.getByRole('cell', { name: /Banho completo/ })).toBeVisible();

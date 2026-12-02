@@ -41,7 +41,7 @@ test('admin gera QR, celular autentica por HTTPS e revogação corta acesso', as
       (n) =>
         n?.family === 'IPv4' && !n.internal && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(n.address)
     )?.address;
-  expect(ip, 'Runner precisa de interface IPv4 privada').toBeTruthy();
+  if (!ip) throw new Error('Runner precisa de interface IPv4 privada');
   const dir = mkdtempSync(join(tmpdir(), 'petshop-e2e-lan-'));
   let processo: ChildProcess | undefined;
   const desktop = await browser.newContext(),
@@ -50,7 +50,7 @@ test('admin gera QR, celular autentica por HTTPS e revogação corta acesso', as
     const cert = join(dir, 'lan.crt'),
       key = join(dir, 'lan.key'),
       localPort = await porta('127.0.0.1'),
-      lanPort = await porta(ip!);
+      lanPort = await porta(ip);
     execFileSync(
       'openssl',
       [
@@ -83,7 +83,7 @@ test('admin gera QR, celular autentica por HTTPS e revogação corta acesso', as
           PETSHOP_DATA_DIR: dir,
           PETSHOP_PORT: String(localPort),
           PETSHOP_HOST: '127.0.0.1',
-          PETSHOP_LAN_IP: ip!,
+          PETSHOP_LAN_IP: ip,
           PETSHOP_LAN_PORT: String(lanPort),
           PETSHOP_LAN_CERT: cert,
           PETSHOP_LAN_KEY: key
