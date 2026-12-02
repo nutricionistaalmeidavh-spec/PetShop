@@ -251,7 +251,9 @@ export function App() {
           <Tutores podeEscrever={pode('tutores.escrever')} podeReembolsar={pode('erp.gerenciar')} />
         )}
         {atual === 'servicos' && <Servicos podeGerenciar={pode('servicos.gerenciar')} />}
-        {atual === 'sistema' && pode('usuarios.gerenciar') && <Sistema modoLan={estado.modoLan} />}
+        {atual === 'sistema' && pode('usuarios.gerenciar') && (
+          <Sistema modoLan={estado.modoLan} licencaComercial={estado.licencaComercial} />
+        )}
       </main>
     </div>
   );

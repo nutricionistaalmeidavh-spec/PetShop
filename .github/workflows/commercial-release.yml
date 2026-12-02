@@ -71,7 +71,7 @@ jobs:
           }
       - name: Manual PDF
         run: |
-          python -m pip install reportlab==4.4.10
+          python -m pip install reportlab==4.4.9
           python scripts/manual-comercial.py
       - name: Publicar arquivos oficiais
         shell: pwsh
