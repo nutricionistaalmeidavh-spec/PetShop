@@ -30,8 +30,8 @@ describe('edição comercial', () => {
         }).toString('base64url')
       };
     };
-    const fake = async () => new Response(JSON.stringify({ entitlement: assinar(licenca.installationId) }));
-    const licenca = new LicencaComercial(dir, publicKey, fake);
+    const fake = async (): Promise<Response> => new Response(JSON.stringify({ entitlement: assinar(licenca.installationId) }));
+    const licenca: LicencaComercial = new LicencaComercial(dir, publicKey, fake);
     const app = await criarApp({ db, dataDir: dir, licencaComercial: licenca });
     try {
       expect((await app.inject({ url: '/api/estado' })).json().licencaComercial.ativa).toBe(false);
