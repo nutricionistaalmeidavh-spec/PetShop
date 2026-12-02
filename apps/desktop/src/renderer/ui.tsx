@@ -1,41 +1,64 @@
 import { IlustracaoPet } from './PetVisual.tsx';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { CircleHelp, X } from 'lucide-react';
-import { useId } from 'react';
 import type { CenaMascote } from './Mascote.tsx';
 import { ErroApi, mensagemDeErro } from './api.ts';
+import { helpContent, type HelpKey } from './helpContent.ts';
+
+/** Popover nativo: teclado, toque, fechamento por Escape e clique externo. */
+export function HelpHint({ label, help }: { label: string; help: HelpKey }) {
+  return <AjudaContextual rotulo={label} texto={helpContent[help]} />;
+}
 
 export function AjudaContextual({ texto, rotulo }: { texto: string; rotulo: string }) {
   const id = useId();
-  const [aberto, setAberto] = useState(false);
   return (
-    <span className="pet-ajuda-contextual">
-      <button
-        type="button"
-        className="icone"
-        aria-label={'Ajuda: ' + rotulo}
-        aria-expanded={aberto}
-        aria-controls={id}
-        onClick={() => setAberto(!aberto)}
-      >
-        <CircleHelp size={16} />
+    <span className="help-hint">
+      <button type="button" className="help-trigger" aria-label={`Ajuda: ${rotulo}`} popoverTarget={id}>
+        <CircleHelp size={16} aria-hidden="true" />
       </button>
-      <span id={id} className="pet-ajuda-texto" hidden={!aberto}>
+      <span id={id} popover="auto" className="help-popover">
         {texto}
       </span>
     </span>
   );
 }
 
-export function Campo(props: { rotulo: string; children: ReactNode; dica?: string; ajuda?: string }) {
+export function HelpHeading({
+  as: Tag = 'h2',
+  help,
+  children
+}: {
+  as?: 'h2' | 'h3' | 'h4';
+  help: HelpKey;
+  children: string;
+}) {
   return (
-    <div className="campo">
+    <Tag aria-label={children}>
+      {children} <HelpHint label={children} help={help} />
+    </Tag>
+  );
+}
+
+export function Campo(props: {
+  rotulo: string;
+  children: ReactNode;
+  dica?: string;
+  help?: HelpKey;
+  ajuda?: string;
+}) {
+  return (
+    <div className={props.help || props.ajuda ? 'campo campo-com-ajuda' : 'campo'}>
       <label>
         <span>{props.rotulo}</span>
         {props.children}
       </label>
+      {props.ajuda ? (
+        <AjudaContextual rotulo={props.rotulo} texto={props.ajuda} />
+      ) : (
+        props.help && <HelpHint label={props.rotulo} help={props.help} />
+      )}
       {props.dica && <small>{props.dica}</small>}
-      {props.ajuda && <AjudaContextual texto={props.ajuda} rotulo={props.rotulo} />}
     </div>
   );
 }

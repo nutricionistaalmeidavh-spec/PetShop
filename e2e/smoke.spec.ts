@@ -63,8 +63,8 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   const ficha = page.getByRole('dialog', { name: 'Ficha do tutor' });
   await ficha.getByRole('button', { name: 'Adicionar pet' }).click();
   await ficha.getByLabel('Nome do pet').fill('Thor');
-  await ficha.getByLabel(/Porte/).selectOption('G');
-  await ficha.getByLabel('Alergias').fill('Shampoo com perfume');
+  await ficha.getByLabel('Porte', { exact: true }).selectOption('G');
+  await ficha.getByLabel('Alergias', { exact: true }).fill('Shampoo com perfume');
   await ficha.getByRole('button', { name: 'Salvar pet' }).click();
   await expect(ficha.getByText('Thor')).toBeVisible();
   await expect(ficha.getByTestId('pet-avatar')).toBeVisible();
@@ -76,6 +76,14 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await page.getByRole('navigation').getByRole('button', { name: 'Agenda' }).click();
   await page.getByRole('button', { name: 'Novo agendamento' }).click();
   const dlgAg = page.getByRole('dialog', { name: 'Novo agendamento' });
+  const ajudaRecorrencia = dlgAg.getByRole('button', { name: 'Ajuda: Recorrência' });
+  await expect(dlgAg.getByText('Crie uma sequência de agendamentos', { exact: false })).toBeHidden();
+  await ajudaRecorrencia.focus();
+  await ajudaRecorrencia.press('Enter');
+  await expect(dlgAg.getByText('Crie uma sequência de agendamentos', { exact: false })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dlgAg.getByText('Crie uma sequência de agendamentos', { exact: false })).toBeHidden();
+  await expect(dlgAg).toBeVisible();
   await dlgAg.getByLabel('Pet ou tutor').fill('Thor');
   await dlgAg.getByRole('button', { name: /Thor/ }).click();
   await dlgAg.getByLabel('Serviço').selectOption({ label: 'Banho completo' });
@@ -131,19 +139,19 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   // Comercial: cadastra produto por kg, recebe lote, vende 500 g com pagamentos mistos.
   await page.getByRole('navigation').getByRole('button', { name: 'Estoque', exact: true }).click();
   await page.getByLabel('Nome do produto').fill('Ração QA');
-  await page.getByLabel('Código de barras').fill('7890001');
+  await page.getByLabel('Código de barras', { exact: true }).fill('7890001');
   await page.getByLabel('Unidade', { exact: true }).selectOption('kg');
   await page.getByLabel('Preço por unidade ou kg (R$)').fill('24,00');
   await page.getByRole('button', { name: 'Salvar produto', exact: true }).click();
   await expect(page.getByRole('cell', { name: 'Ração QA', exact: true })).toBeVisible();
   await page.getByLabel('Produto', { exact: true }).selectOption({ label: 'Ração QA' });
   await page.getByLabel('Quantidade (kg)', { exact: true }).fill('2');
-  await page.getByLabel('Custo total do lote (R$)').fill('30');
+  await page.getByLabel('Custo total do lote (R$)', { exact: true }).fill('30');
   await page.getByLabel('Lote', { exact: true }).fill('QA-01');
   await page.getByRole('button', { name: 'Registrar movimento', exact: true }).click();
   await expect(page.getByText('Ração QA · QA-01 · saldo base 2000', { exact: false })).toBeVisible();
   await page.getByRole('navigation').getByRole('button', { name: 'PDV', exact: true }).click();
-  await page.getByLabel('Fundo de troco (R$)').fill('100');
+  await page.getByLabel('Fundo de troco (R$)', { exact: true }).fill('100');
   await page.getByRole('button', { name: 'Abrir caixa', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Caixa aberto' })).toBeVisible();
   await expect(
@@ -157,7 +165,7 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await expect(page.getByRole('button', { name: 'Remover dos favoritos: Ração QA' })).toBeVisible();
   await page.screenshot({ path: 'test-results/pdv-favoritos.png' });
   await page.getByRole('button', { name: 'Todos', exact: true }).click();
-  await page.getByLabel('Quantidade (F3) — unidades ou kg').fill('0,5');
+  await page.getByLabel('Quantidade (F3) — unidades ou kg', { exact: true }).fill('0,5');
   await page.getByRole('textbox', { name: 'Produto / código de barras (F2)' }).fill('7890001');
   await page.getByRole('textbox', { name: 'Produto / código de barras (F2)' }).press('Enter');
   await expect(page.getByRole('heading', { name: /Total: R\$\s?12,00/ })).toBeVisible();
@@ -179,7 +187,7 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await page.getByRole('button', { name: 'Exportações', exact: true }).click();
   const livro = await page.request.get('/api/gestao/exportar/produtos?formato=xlsx');
   expect(livro.ok()).toBeTruthy();
-  await page.getByLabel('Arquivo CSV ou XLSX').setInputFiles({
+  await page.getByLabel('Arquivo CSV ou XLSX', { exact: true }).setInputFiles({
     name: 'produtos.xlsx',
     mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     buffer: await livro.body()

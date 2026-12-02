@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Plus, Scissors } from 'lucide-react';
 import { formatarCentavos, PORTES, reaisParaCentavos, ROTULO_PORTE, type Porte } from '@petshop/domain';
 import { api } from '../api.ts';
-import { Campo, Dialogo, Erro, useEnvio, Vazio } from '../ui.tsx';
+import { Campo, Dialogo, Erro, useEnvio, Vazio, HelpHint } from '../ui.tsx';
 
 interface Servico {
   id: number;
@@ -139,7 +139,7 @@ function NovoServico({ aoSalvar }: { aoSalvar: () => void }) {
         <Campo rotulo="Nome">
           <input required value={nome} onChange={(e) => setNome(e.target.value)} autoFocus />
         </Campo>
-        <Campo rotulo="Categoria">
+        <Campo rotulo="Categoria" help="categoriaServico">
           <select value={categoria} onChange={(e) => setCategoria(e.target.value)}>
             {Object.entries(CATEGORIAS).map(([v, r]) => (
               <option key={v} value={v}>
@@ -153,8 +153,12 @@ function NovoServico({ aoSalvar }: { aoSalvar: () => void }) {
         <thead>
           <tr>
             <th>Porte</th>
-            <th>Preço (R$)</th>
-            <th>Duração (min)</th>
+            <th>
+              Preço (R$) <HelpHint label="Preço por porte" help="precoPorte" />
+            </th>
+            <th>
+              Duração (min) <HelpHint label="Duração por porte" help="duracaoPorte" />
+            </th>
           </tr>
         </thead>
         <tbody>

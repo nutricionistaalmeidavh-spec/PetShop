@@ -540,7 +540,7 @@ function CartaoAgendamento(props: {
           </Campo>
         )}
         {acerto === 'pacote' && a.status === 'pronto' && (
-          <Campo rotulo="Pacote">
+          <Campo rotulo="Pacote" help="pacoteAgenda">
             <select value={pacoteId} onChange={(e) => setPacoteId(e.target.value)}>
               <option value="">Selecione</option>
               {pacotes
@@ -856,7 +856,7 @@ function NovoAgendamento({
           <input type="time" required value={horario} onChange={(e) => setHorario(e.target.value)} />
         </Campo>
       </div>
-      <Campo rotulo="Recorrência">
+      <Campo rotulo="Recorrência" help="recorrencia">
         <select value={intervalo} onChange={(e) => setIntervalo(Number(e.target.value))}>
           <option value={0}>Atendimento único</option>
           <option value={7}>Semanal</option>
@@ -865,7 +865,7 @@ function NovoAgendamento({
         </select>
       </Campo>
       {!!intervalo && (
-        <Campo rotulo="Quantidade de atendimentos">
+        <Campo rotulo="Quantidade de atendimentos" help="repeticoes">
           <input
             type="number"
             min={2}
@@ -936,7 +936,7 @@ function Checklist({ id, fechado }: { id: number; fechado: boolean }) {
       }}
     >
       <p>Entrada: {new Date(o.checkIn).toLocaleString('pt-BR')}</p>
-      <Campo rotulo="Checklist de entrada">
+      <Campo rotulo="Checklist de entrada" help="entrada">
         <textarea
           disabled={fechado}
           value={entrada}
@@ -944,7 +944,7 @@ function Checklist({ id, fechado }: { id: number; fechado: boolean }) {
           maxLength={2000}
         />
       </Campo>
-      <Campo rotulo="Checklist de saída">
+      <Campo rotulo="Checklist de saída" help="saida">
         <textarea
           disabled={fechado}
           value={saida}

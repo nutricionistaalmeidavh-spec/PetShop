@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api.ts';
-import { Campo, Erro, useEnvio } from '../ui.tsx';
+import { Campo, Erro, useEnvio, HelpHeading } from '../ui.tsx';
 type Anexo = {
   id: string;
   tipo: 'antes' | 'depois' | 'assinatura';
@@ -56,7 +56,9 @@ export function Anexos({ id, fechado, podeAssinar }: { id: number; fechado: bool
   }
   return (
     <section className="cartao">
-      <h3>Registros do atendimento</h3>
+      <HelpHeading as="h3" help="registros">
+        Registros do atendimento
+      </HelpHeading>
       <Erro erro={erro} />
       <Erro erro={envio.erro} />
       <div className="anexos-pet">
@@ -71,7 +73,7 @@ export function Anexos({ id, fechado, podeAssinar }: { id: number; fechado: bool
       </div>
       {!fechado && (
         <>
-          <Campo rotulo="Tipo de foto">
+          <Campo rotulo="Tipo de foto" help="tipoFoto">
             <select value={tipo} onChange={(e) => setTipo(e.target.value as 'antes' | 'depois')}>
               <option value="antes">Antes</option>
               <option value="depois">Depois</option>
@@ -114,7 +116,9 @@ export function Anexos({ id, fechado, podeAssinar }: { id: number; fechado: bool
           )}
           {podeAssinar && !lista.some((a) => a.tipo === 'assinatura') && (
             <>
-              <h4>Consentimento do tutor</h4>
+              <HelpHeading as="h4" help="consentimento">
+                Consentimento do tutor
+              </HelpHeading>
               <p>
                 Declaro que autorizo os serviços identificados nesta ordem e o registro fotográfico do
                 atendimento.

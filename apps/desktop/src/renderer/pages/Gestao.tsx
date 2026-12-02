@@ -3,7 +3,7 @@ import { useDados, Paginador } from '../useDados.tsx';
 import { useState } from 'react';
 import { api } from '../api.ts';
 import { xlsxParaCsv } from '../planilha.ts';
-import { Campo, Erro, useEnvio } from '../ui.tsx';
+import { Campo, Erro, useEnvio, HelpHeading } from '../ui.tsx';
 import { formatarCentavos as moeda, ROTULO_STATUS } from '@petshop/domain';
 const hoje = () => new Date().toLocaleDateString('sv-SE');
 function iso(d: string) {
@@ -204,7 +204,7 @@ function Indicadores() {
             </div>
           </section>
           <section className="cartao">
-            <h2>Agenda por status</h2>
+            <HelpHeading help="statusAgenda">Agenda por status</HelpHeading>
             {d.agenda.length ? (
               d.agenda.map((a) => (
                 <div key={a.status} className="barra-indicador">
@@ -221,11 +221,7 @@ function Indicadores() {
             )}
           </section>
           <section className="cartao">
-            <h2>Ocupação da agenda</h2>
-            <p className="meta">
-              Minutos agendados dentro da escala atualmente configurada, no fuso de São Paulo; cancelamentos e
-              faltas não contam. Não reconstrói escalas históricas.
-            </p>
+            <HelpHeading help="ocupacao">Ocupação da agenda</HelpHeading>
             {d.ocupacao.length ? (
               <ul>
                 {d.ocupacao.map((p) => (
@@ -240,15 +236,12 @@ function Indicadores() {
             )}
           </section>
           <section className="cartao">
-            <h2>Margem bruta de produtos</h2>
+            <HelpHeading help="margem">Margem bruta de produtos</HelpHeading>
             {d.produtosParcial && (
               <p className="meta">
                 Exibindo os 100 produtos de maior receita. Consulte as exportações completas em Exportações.
               </p>
             )}
-            <p className="meta">
-              Receita de vendas não estornadas menos custo de lotes consumidos; não inclui despesas fixas.
-            </p>
             <div className="tabela-rolagem">
               <table className="tabela">
                 <thead>
@@ -273,10 +266,7 @@ function Indicadores() {
             </div>
           </section>
           <section className="cartao">
-            <h2>Produtividade e custos de serviços</h2>
-            <p className="meta">
-              Valor nominal dos serviços, não faturamento líquido. Pacotes e fiado têm competência diferente.
-            </p>
+            <HelpHeading help="produtividade">Produtividade e custos de serviços</HelpHeading>
             <div className="tabela-rolagem">
               <table className="tabela">
                 <thead>
@@ -303,7 +293,7 @@ function Indicadores() {
             </div>
           </section>
           <section className="cartao">
-            <h2>Reposição de estoque</h2>
+            <HelpHeading help="reposicao">Reposição de estoque</HelpHeading>
             {d.estoqueParcial && (
               <p className="meta">
                 Exibindo os primeiros 100 alertas. Consulte todos os produtos em Estoque.
@@ -356,7 +346,7 @@ function Comissoes() {
   return (
     <>
       <section className="cartao">
-        <h2>Regra de comissão</h2>
+        <HelpHeading help="comissao">Regra de comissão</HelpHeading>
         <p className="meta">Aplicada na entrega. Alterações futuras não mudam comissões já geradas.</p>
         <form
           onSubmit={async (e) => {
@@ -383,7 +373,7 @@ function Comissoes() {
               ))}
             </select>
           </Campo>
-          <Campo rotulo="Percentual (%)">
+          <Campo rotulo="Percentual (%)" help="comissao">
             <input
               required
               type="number"
@@ -402,7 +392,7 @@ function Comissoes() {
         </form>
       </section>
       <section className="cartao">
-        <h2>Comissões geradas</h2>
+        <HelpHeading help="comissoesGeradas">Comissões geradas</HelpHeading>
         <Paginador lista={lista} />
         <p>
           Pendentes nesta página:{' '}
@@ -473,7 +463,7 @@ function Insumos() {
   );
   return (
     <section className="cartao">
-      <h2>Consumo de insumos por serviço</h2>
+      <HelpHeading help="insumos">Consumo de insumos por serviço</HelpHeading>
       <p>
         O estoque será baixado na entrega. Quantidade zero remove a regra. Cadastre estoque suficiente para os
         serviços configurados.
@@ -586,12 +576,12 @@ function CRM() {
   return (
     <>
       <section className="cartao">
-        <h2>Carteira de tutores</h2>
+        <HelpHeading help="carteira">Carteira de tutores</HelpHeading>
         <div className="grade-2">
           <Campo rotulo="Buscar tutor">
             <input value={busca} onChange={(e) => setBusca(e.target.value)} />
           </Campo>
-          <Campo rotulo="Segmento">
+          <Campo rotulo="Segmento" help="segmento">
             <select value={filtro} onChange={(e) => setFiltro(e.target.value)}>
               <option value="todos">Todos</option>
               <option value="inativos">Inativos há mais de 60 dias</option>
@@ -666,7 +656,7 @@ function CRM() {
                 }
               }}
             >
-              <Campo rotulo="Pontos a resgatar">
+              <Campo rotulo="Pontos a resgatar" help="resgate">
                 <input required type="number" min={1} value={q} onChange={(e) => setQ(e.target.value)} />
               </Campo>
               <Campo rotulo="Benefício concedido">
@@ -684,7 +674,7 @@ function CRM() {
         )}
       </section>
       <section className="cartao">
-        <h2>Previsão de recompra de ração</h2>
+        <HelpHeading help="recompra">Previsão de recompra de ração</HelpHeading>
         <p className="meta">
           Média dos intervalos entre compras do mesmo produto pelo tutor (mínimo de três datas distintas). Não
           usa IA nem estima sem histórico suficiente.
@@ -710,7 +700,7 @@ function CRM() {
 function Exportacoes() {
   return (
     <section className="cartao">
-      <h2>Exportar dados</h2>
+      <HelpHeading help="exportacao">Exportar dados</HelpHeading>
       <p>CSV UTF-8 para planilhas. Os arquivos contêm dados da loja; guarde-os em local protegido.</p>
       <div className="acoes">
         {['produtos', 'tutores', 'pets', 'financeiro', 'vendas', 'comissoes'].map((x) => (
@@ -850,7 +840,7 @@ export function Transporte() {
         </form>
       </section>
       <section className="cartao">
-        <h2>Rota do dia — ordem de horário</h2>
+        <HelpHeading help="rota">Rota do dia — ordem de horário</HelpHeading>
         <Paginador lista={rotas} />
         <Erro erro={rotas.erro} />
         <Erro erro={mudar.erro} />
@@ -940,7 +930,7 @@ function Importacao() {
       <a className="botao" href={'/api/gestao/importar/modelo/' + tipo + '?formato=xlsx'} download>
         Baixar modelo Excel
       </a>
-      <Campo rotulo="Arquivo CSV ou XLSX">
+      <Campo rotulo="Arquivo CSV ou XLSX" help="importacao">
         <input
           type="file"
           accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -1048,7 +1038,7 @@ function Escalas() {
   );
   return (
     <section className="cartao">
-      <h2>Disponibilidade semanal por profissional</h2>
+      <HelpHeading help="escalas">Disponibilidade semanal por profissional</HelpHeading>
       <p>
         Horários no fuso America/Sao_Paulo. A escala é opcional; quando configurada, novos agendamentos
         precisam caber em um intervalo. Adicione turnos separados para pausas.

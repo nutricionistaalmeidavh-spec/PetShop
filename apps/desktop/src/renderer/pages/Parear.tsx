@@ -29,7 +29,7 @@ export function Parear({ aoConcluir }: { aoConcluir: () => void }) {
             <Campo rotulo="Nome do aparelho">
               <input required maxLength={80} value={nome} onChange={(e) => setNome(e.target.value)} />
             </Campo>
-            <Campo rotulo="PIN de 6 dígitos">
+            <Campo rotulo="PIN de 6 dígitos" help="pin">
               <input
                 required
                 inputMode="numeric"

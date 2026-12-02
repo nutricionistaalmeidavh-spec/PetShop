@@ -8,7 +8,7 @@ import { useState, useEffect, useRef } from 'react';
 import { api } from '../api.ts';
 import { lerPesoSerial } from '../balanca.ts';
 import { ReembolsoValores, valoresVazios, pagamentosReembolso, somaReembolso } from '../ReembolsoValores.tsx';
-import { Campo, Erro, useEnvio } from '../ui.tsx';
+import { Campo, Erro, useEnvio, HelpHeading } from '../ui.tsx';
 import { formatarCentavos as moeda } from '@petshop/domain';
 type Produto = {
   id: string;
@@ -161,13 +161,13 @@ function ControleCaixa({ caixa, refresh }: { caixa: Caixa | null; refresh: () =>
           Dinheiro esperado: <strong>{moeda(caixa.esperadoCentavos)}</strong>
         </p>
       )}
-      <Campo rotulo={caixa ? 'Valor da operação (R$)' : 'Fundo de troco (R$)'}>
+      <Campo rotulo={caixa ? 'Valor da operação (R$)' : 'Fundo de troco (R$)'} help="valorCaixa">
         <input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} />
       </Campo>
       {caixa ? (
         <>
           <div className="grade-2">
-            <Campo rotulo="Movimento">
+            <Campo rotulo="Movimento" help="movimentoCaixa">
               <select value={tipo} onChange={(e) => setTipo(e.target.value)}>
                 <option value="suprimento">Suprimento</option>
                 <option value="sangria">Sangria</option>
@@ -386,7 +386,7 @@ function PDV({
               }}
             />
           </Campo>
-          <Campo rotulo="Quantidade (F3) — unidades ou kg">
+          <Campo rotulo="Quantidade (F3) — unidades ou kg" help="quantidadePdv">
             <input id="pdv-qtd" value={qtd} inputMode="decimal" onChange={(e) => setQtd(e.target.value)} />
           </Campo>
         </div>
@@ -520,7 +520,7 @@ function PDV({
             ))}
           </select>
         </Campo>
-        <Campo rotulo="Atendimento pronto de hoje">
+        <Campo rotulo="Atendimento pronto de hoje" help="vinculoAtendimento">
           <select value={atendimento} onChange={(e) => setAtendimento(e.target.value)}>
             <option value="">Sem atendimento</option>
             {ag.dados
@@ -661,7 +661,7 @@ function PDV({
       </section>
       {recibo && (
         <section className="cartao comprovante">
-          <h2>Comprovante não fiscal</h2>
+          <HelpHeading help="comprovante">Comprovante não fiscal</HelpHeading>
           {recibo.venda.estornado_em && <strong>VENDA ESTORNADA — sem validade como recebimento</strong>}
           <p>Venda {recibo.venda.id}</p>
           <p>
@@ -844,7 +844,7 @@ function Estoque({ produtos, refresh }: { produtos: Produto[]; refresh: () => vo
             <Campo rotulo="Marca">
               <input value={marca} onChange={(e) => setMarca(e.target.value)} />
             </Campo>
-            <Campo rotulo="Unidade">
+            <Campo rotulo="Unidade" help="unidade">
               <select aria-label="Unidade" value={un} onChange={(e) => setUn(e.target.value as 'un' | 'kg')}>
                 <option value="un">Unidade</option>
                 <option value="kg">Quilograma</option>
@@ -853,7 +853,7 @@ function Estoque({ produtos, refresh }: { produtos: Produto[]; refresh: () => vo
             <Campo rotulo="Preço por unidade ou kg (R$)">
               <input required value={preco} onChange={(e) => setPreco(e.target.value)} />
             </Campo>
-            <Campo rotulo="Estoque mínimo (un/kg)">
+            <Campo rotulo="Estoque mínimo (un/kg)" help="estoqueMin">
               <input value={min} onChange={(e) => setMin(e.target.value)} />
             </Campo>
             {edit && (
@@ -943,7 +943,7 @@ function Estoque({ produtos, refresh }: { produtos: Produto[]; refresh: () => vo
         <p>{fornecedores.dados.map((f) => f.nome).join(' · ')}</p>
       </section>
       <section className="cartao">
-        <h2>Movimentar estoque / compra</h2>
+        <HelpHeading help="movimentoEstoque">Movimentar estoque / compra</HelpHeading>
         <form
           onSubmit={async (e) => {
             e.preventDefault();
@@ -990,13 +990,13 @@ function Estoque({ produtos, refresh }: { produtos: Produto[]; refresh: () => vo
           </Campo>
           {['entrada', 'compra'].includes(modo) ? (
             <>
-              <Campo rotulo="Custo total do lote (R$)">
+              <Campo rotulo="Custo total do lote (R$)" help="custoLote">
                 <input required value={custo} onChange={(e) => setCusto(e.target.value)} />
               </Campo>
-              <Campo rotulo="Lote">
+              <Campo rotulo="Lote" help="lote">
                 <input required value={lote} onChange={(e) => setLote(e.target.value)} />
               </Campo>
-              <Campo rotulo="Validade">
+              <Campo rotulo="Validade" help="validadeLote">
                 <input type="date" value={validade} onChange={(e) => setValidade(e.target.value)} />
               </Campo>
               {modo === 'compra' && (
@@ -1045,7 +1045,7 @@ function Estoque({ produtos, refresh }: { produtos: Produto[]; refresh: () => vo
         </form>
       </section>
       <section className="cartao">
-        <h2>Lotes e validade</h2>
+        <HelpHeading help="loteValidade">Lotes e validade</HelpHeading>
         <Paginador lista={lotes} />
         <Erro erro={lotes.erro} />
         <ul className="lista-simples">
@@ -1093,7 +1093,7 @@ function Contas({ admin, refresh }: { admin: boolean; refresh: () => void }) {
   );
   return (
     <section className="cartao">
-      <h2>Contas a pagar e receber / fiado</h2>
+      <HelpHeading help="fiado">Contas a pagar e receber / fiado</HelpHeading>
       <Paginador lista={contas} />
       {admin && (
         <form
@@ -1162,7 +1162,7 @@ function Contas({ admin, refresh }: { admin: boolean; refresh: () => void }) {
             }
           }}
         >
-          <Campo rotulo="Valor da baixa">
+          <Campo rotulo="Valor da baixa" help="baixa">
             <input value={baixa} onChange={(e) => setBaixa(e.target.value)} />
           </Campo>
           <Campo rotulo="Forma">
@@ -1195,7 +1195,7 @@ function Financeiro() {
   );
   return (
     <section className="cartao">
-      <h2>Fluxo financeiro</h2>
+      <HelpHeading help="fluxo">Fluxo financeiro</HelpHeading>
       <Paginador lista={mov} />
       <form
         onSubmit={async (e) => {
@@ -1414,7 +1414,7 @@ function PesoBalcao({ onPeso }: { onPeso: (n: number) => void }) {
     <div className="nao-imprimir">
       <details>
         <summary>Balança serial (opcional)</summary>
-        <Campo rotulo="Velocidade da porta">
+        <Campo rotulo="Velocidade da porta" help="velocidade">
           <select value={baud} onChange={(e) => setBaud(Number(e.target.value))}>
             {[2400, 4800, 9600, 19200, 38400, 115200].map((n) => (
               <option key={n} value={n}>
