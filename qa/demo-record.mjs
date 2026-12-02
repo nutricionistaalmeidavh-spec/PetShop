@@ -1,0 +1,36 @@
+import { chromium } from '@playwright/test';
+import { populate } from './demo-seed.mjs';
+import { mkdirSync, renameSync } from 'node:fs';
+const url='http://127.0.0.1:4790';
+const browser=await chromium.launch({headless:true});
+const seed=await browser.newContext({baseURL:url,timezoneId:'America/Sao_Paulo'});
+await populate(seed);
+const state=await seed.storageState();
+await seed.close();
+mkdirSync('demo-output',{recursive:true});
+const ctx=await browser.newContext({storageState:state,viewport:{width:1080,height:1920},deviceScaleFactor:1,timezoneId:'America/Sao_Paulo',recordVideo:{dir:'demo-output',size:{width:1080,height:1920}}});
+const page=await ctx.newPage();
+await page.goto(url);
+await page.setContent(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:radial-gradient(ellipse at 0 0,#193e79 0,transparent 38%),radial-gradient(ellipse at 100% 100%,#164da2 0,transparent 32%),#0a182e;color:white}.tag{position:absolute;top:150px;left:65px;font-size:24px;font-weight:700;letter-spacing:3px;background:#25456b;padding:12px 20px;border-radius:25px}h1{position:absolute;top:235px;left:65px;width:950px;font-size:72px;line-height:1.08;margin:0;letter-spacing:-2px}.screen{position:absolute;left:30px;top:590px;width:1020px;height:700px;overflow:hidden;border:2px solid #7086a6;border-radius:8px;box-shadow:0 20px 55px #0007}iframe{width:1440px;height:988px;border:0;transform:scale(.70833);transform-origin:0 0;background:white}.caption{position:absolute;left:65px;top:1450px;width:950px;font-size:36px;line-height:1.35}.brand{position:absolute;left:65px;bottom:100px;font-size:30px;font-weight:700}.brand small{display:block;color:#adbfdd;font-size:22px;font-weight:400;margin-top:10px}</style></head><body><span class="tag">PETSHOP</span><h1>Gestão completa para seu petshop</h1><div class="screen"><iframe src="${url}"></iframe></div><div class="caption">Banho e tosa, loja e financeiro em um único sistema.</div><div class="brand">PetShop ArtiSys<small>Funciona sem internet</small></div></body></html>`);
+const f=page.frameLocator('iframe');
+const nav=f.getByRole('navigation');
+await nav.getByRole('button',{name:'Agenda',exact:true}).waitFor();
+async function scene(menu,tag,title,caption,action){
+  await nav.getByRole('button',{name:menu,exact:true}).click();
+  await page.evaluate(({tag,title,caption})=>{document.querySelector('.tag').textContent=tag;document.querySelector('h1').textContent=title;document.querySelector('.caption').textContent=caption},{tag,title,caption});
+  await page.waitForTimeout(2500);
+  if(action) await action();
+  await page.waitForTimeout(3400);
+}
+await scene('Agenda','BANHO E TOSA','Agenda de atendimentos','Acompanhe cada etapa: chegada, banho, tosa e entrega.',async()=>{await f.getByLabel('Período',{exact:true}).selectOption('7');});
+await scene('Tutores','CLIENTES','Tutores e pets organizados','Cadastro, alergias e histórico de atendimentos.');
+await scene('Serviços','SERVIÇOS','Preços por porte','Banho, tosa e hidratação com valores personalizados.');
+await scene('Estoque','ESTOQUE','Controle de produtos','Acompanhe saldos, lotes e estoque mínimo.');
+await scene('PDV','CAIXA','Venda no balcão','Produtos e pagamentos no mesmo PDV.',async()=>{await f.getByLabel('Produto / código de barras (F2)').fill('7891234500000');await f.getByLabel('Produto / código de barras (F2)').press('Enter');});
+await scene('Financeiro','FINANCEIRO','Contas e recebimentos','Saiba o que precisa pagar e o que tem a receber.');
+await scene('Visão geral','GESTÃO','Resultados da loja','Acompanhe faturamento, serviços e margem dos produtos.');
+await scene('Equipe','EQUIPE','Acesso por perfil','Organize a equipe e os dispositivos conectados.');
+const video=page.video();
+await ctx.close();
+renameSync(await video.path(),'demo-output/petshop.webm');
+await browser.close();
