@@ -214,13 +214,14 @@ export function rotasErp(app: FastifyInstance, db: Db) {
     return idempotente(db, d.commandId, rota, () => fn(d, u.id), { autor: u.id, dados: d });
   };
   app.get('/api/erp/produtos', async (req, rep) => {
-    exigir(db, req, 'erp.vender');
+    const u = exigir(db, req, 'erp.vender');
     const { busca } = validar(listaSchema, req.query);
-    const { codigo, categoria, ativos } = validar(
+    const { codigo, categoria, ativos, favoritos } = validar(
       z.object({
         codigo: z.string().max(100).optional(),
         categoria: z.string().max(100).optional(),
-        ativos: z.literal('1').optional()
+        ativos: z.literal('1').optional(),
+        favoritos: z.literal('1').optional()
       }),
       req.query
     );
@@ -228,8 +229,9 @@ export function rotasErp(app: FastifyInstance, db: Db) {
       db,
       req,
       rep,
-      `SELECT p.id,p.nome,p.codigo,p.unidade,p.preco_centavos AS precoCentavos,p.minimo,p.categoria,p.marca,p.ativo,(p.foto IS NOT NULL) AS temFoto,COALESCE((SELECT SUM(m.quantidade) FROM lote l JOIN estoque_mov m ON m.lote_id=l.id WHERE l.produto_id=p.id),0) AS saldo,COALESCE((SELECT SUM(m.quantidade) FROM lote l JOIN estoque_mov m ON m.lote_id=l.id WHERE l.produto_id=p.id AND (l.validade IS NULL OR l.validade>=?)),0) AS disponivel FROM produto p WHERE (?='' OR p.nome LIKE ? ESCAPE '\\' OR p.codigo=? ) AND (? IS NULL OR p.codigo=?) AND (? IS NULL OR p.categoria=?) AND (? IS NULL OR p.ativo=1) ORDER BY p.nome COLLATE NOCASE,p.id`,
+      `SELECT p.id,p.nome,p.codigo,p.unidade,p.preco_centavos AS precoCentavos,p.minimo,p.categoria,p.marca,p.ativo,(p.foto IS NOT NULL) AS temFoto, EXISTS(SELECT 1 FROM pdv_favorito f WHERE f.usuario_id=? AND f.produto_id=p.id) AS favorito,COALESCE((SELECT SUM(m.quantidade) FROM lote l JOIN estoque_mov m ON m.lote_id=l.id WHERE l.produto_id=p.id),0) AS saldo,COALESCE((SELECT SUM(m.quantidade) FROM lote l JOIN estoque_mov m ON m.lote_id=l.id WHERE l.produto_id=p.id AND (l.validade IS NULL OR l.validade>=?)),0) AS disponivel FROM produto p WHERE (?='' OR p.nome LIKE ? ESCAPE '\\' OR p.codigo=? ) AND (? IS NULL OR p.codigo=?) AND (? IS NULL OR p.categoria=?) AND (? IS NULL OR EXISTS(SELECT 1 FROM pdv_favorito f WHERE f.usuario_id=? AND f.produto_id=p.id)) AND (? IS NULL OR p.ativo=1) ORDER BY p.nome COLLATE NOCASE,p.id`,
       [
+        u.id,
         hoje(),
         busca,
         likeLiteral(busca),
@@ -238,9 +240,23 @@ export function rotasErp(app: FastifyInstance, db: Db) {
         codigo ?? null,
         categoria ?? null,
         categoria ?? null,
+        favoritos ?? null,
+        u.id,
         ativos ?? null
       ]
     );
+  });
+  app.post('/api/erp/produtos/:id/favorito', async (req) => {
+    const { id } = validar(params, req.params);
+    return write(req, z.object({ commandId, favorito: z.boolean() }), 'pdv.favorito.' + id, (d, u) => {
+      if (d.favorito) {
+        produto(db, id);
+        db.prepare('INSERT OR IGNORE INTO pdv_favorito(usuario_id,produto_id) VALUES(?,?)').run(u, id);
+      } else {
+        db.prepare('DELETE FROM pdv_favorito WHERE usuario_id=? AND produto_id=?').run(u, id);
+      }
+      return { favorito: d.favorito };
+    });
   });
   app.get('/api/erp/categorias', async (req) => {
     exigir(db, req, 'erp.vender');

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 
 const SENHA = 'banho e tosa 2026';
@@ -81,6 +82,13 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
     'href',
     /wa\.me\/5511988887777/
   );
+  const pets = await (await page.request.get('/api/pets?busca=Thor')).json();
+  const historico = await (await page.request.get('/api/pets/' + pets[0].id + '/historico')).json();
+  const base64 = (await page.screenshot({ clip: { x: 0, y: 0, width: 32, height: 32 } })).toString('base64');
+  for (const tipo of ['antes', 'depois']) {
+    const foto = await page.request.post('/api/agenda/' + historico[0].id + '/anexos', { data: { commandId: randomUUID(), tipo, mime: 'image/png', base64 } });
+    expect(foto.ok()).toBeTruthy();
+  }
   await page.screenshot({ path: 'test-results/agenda-pronto.png' });
   await cartao.getByLabel('Acerto financeiro').selectOption('pix');
   await cartao.getByRole('button', { name: 'Entregar' }).click();
@@ -94,6 +102,14 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await expect(page.getByRole('region', { name: 'Grade mensal da agenda' })).toBeVisible();
   await page.screenshot({ path: 'test-results/agenda-mensal.png', fullPage: true });
   await page.getByLabel('Período', { exact: true }).selectOption('1');
+  await page.getByRole('navigation').getByRole('button', { name: 'Tutores' }).click();
+  await page.getByRole('button', { name: 'Ana Souza', exact: true }).click();
+  await page.getByRole('button', { name: 'Ver histórico' }).click();
+  await expect(page.getByAltText('Foto antes do atendimento')).toBeVisible();
+  await expect(page.getByAltText('Foto depois do atendimento')).toBeVisible();
+  await expect(page.getByAltText('Foto depois do atendimento')).toHaveJSProperty('complete', true);
+  await page.screenshot({ path: 'test-results/historico-fotos.png' });
+  await page.getByRole('dialog', { name: 'Ficha do tutor' }).getByRole('button', { name: 'Fechar' }).click();
   // Comercial: cadastra produto por kg, recebe lote, vende 500 g com pagamentos mistos.
   await page.getByRole('navigation').getByRole('button', { name: 'Estoque', exact: true }).click();
   await page.getByLabel('Nome do produto').fill('Ração QA');
@@ -113,8 +129,16 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await page.getByRole('button', { name: 'Abrir caixa', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Caixa aberto' })).toBeVisible();
   await expect(
-    page.getByRole('region', { name: 'Catálogo visual do PDV' }).getByRole('button', { name: /Ração QA/ })
+    page.getByRole('region', { name: 'Catálogo visual do PDV' }).getByRole('button', { name: /^Ração QA/ })
   ).toBeVisible();
+  await page.getByRole('button', { name: 'Favoritar: Ração QA' }).click();
+  await expect(page.getByRole('button', { name: 'Remover dos favoritos: Ração QA' })).toBeVisible();
+  await page.getByRole('navigation').getByRole('button', { name: 'Estoque', exact: true }).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'PDV', exact: true }).click();
+  await page.getByRole('button', { name: 'Favoritos', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Remover dos favoritos: Ração QA' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/pdv-favoritos.png' });
+  await page.getByRole('button', { name: 'Todos', exact: true }).click();
   await page.getByLabel('Quantidade (F3) — unidades ou kg').fill('0,5');
   await page.getByLabel('Produto / código de barras (F2)').fill('7890001');
   await page.getByLabel('Produto / código de barras (F2)').press('Enter');

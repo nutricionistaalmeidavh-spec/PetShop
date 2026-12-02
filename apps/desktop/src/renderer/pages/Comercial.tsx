@@ -1,3 +1,4 @@
+import { Star } from 'lucide-react';
 import { FotoCadastro } from '../FotoCadastro.tsx';
 import { ProdutoIcone } from '../PetVisual.tsx';
 import { useDados, Paginador } from '../useDados.tsx';
@@ -18,6 +19,7 @@ type Produto = {
   disponivel: number;
   categoria: string;
   temFoto?: boolean;
+  favorito?: boolean;
   marca: string;
   ativo: number;
 };
@@ -244,10 +246,13 @@ function PDV({
     [tutorEscolhido, setTutorEscolhido] = useState<Tutor | null>(null),
     [produtosCarrinho, setProdutosCarrinho] = useState<Record<string, Produto>>({});
   const [categoriaVitrine, setCategoriaVitrine] = useState<string | null>(null);
+  const [soFavoritos, setSoFavoritos] = useState(false);
+  const favoritoEnvio = useEnvio((commandId, p: Produto) => api('POST', '/api/erp/produtos/' + p.id + '/favorito', { commandId, favorito: !p.favorito }));
   const categoriasVitrine = useDados<{ categoria: string }[]>('/api/erp/categorias', []);
   const vitrine = useDados<Produto[]>(
     '/api/erp/produtos?ativos=1&porPagina=8' +
-      (categoriaVitrine === null ? '' : '&categoria=' + encodeURIComponent(categoriaVitrine)),
+      (categoriaVitrine === null ? '' : '&categoria=' + encodeURIComponent(categoriaVitrine)) +
+      (soFavoritos ? '&favoritos=1' : ''),
     []
   );
   const resultados = useDados<Produto[]>(
@@ -405,11 +410,14 @@ function PDV({
           <div className="acoes" aria-label="Categorias do catálogo">
             <button
               type="button"
-              className={categoriaVitrine === null ? 'primario' : 'secundario'}
-              aria-pressed={categoriaVitrine === null}
-              onClick={() => setCategoriaVitrine(null)}
+              className={categoriaVitrine === null && !soFavoritos ? 'primario' : 'secundario'}
+              aria-pressed={categoriaVitrine === null && !soFavoritos}
+              onClick={() => { setCategoriaVitrine(null); setSoFavoritos(false); }}
             >
               Todos
+            </button>
+            <button type="button" className={soFavoritos ? 'primario' : 'secundario'} aria-pressed={soFavoritos} onClick={() => { setSoFavoritos(!soFavoritos); setCategoriaVitrine(null); }}>
+              <Star size={16} aria-hidden="true" /> Favoritos
             </button>
             {categoriasVitrine.dados.map(({ categoria }) => (
               <button
@@ -423,13 +431,13 @@ function PDV({
               </button>
             ))}
           </div>
-          <Erro erro={vitrine.erro || categoriasVitrine.erro} />
+          <Erro erro={vitrine.erro || categoriasVitrine.erro || favoritoEnvio.erro} />
           <div className="pet-vitrine-grid">
             {vitrine.dados.map((p) => (
+              <div className="pet-produto-bloco" key={p.id}>
               <button
                 type="button"
                 className="pet-produto-card"
-                key={p.id}
                 disabled={!caixa || p.disponivel <= 0}
                 onClick={() => add(p)}
               >
@@ -444,10 +452,14 @@ function PDV({
                 </span>
                 <small>Disponível: {exibirQtd(p, p.disponivel)}</small>
               </button>
+              <button type="button" className="secundario pet-favorito" aria-pressed={!!p.favorito} aria-label={(p.favorito ? 'Remover dos favoritos: ' : 'Favoritar: ') + p.nome} disabled={favoritoEnvio.enviando || vitrine.carregando} onClick={async () => {
+                if (await favoritoEnvio.enviar(p)) await vitrine.carregar();
+              }}><Star size={16} fill={p.favorito ? 'currentColor' : 'none'} aria-hidden="true" /> {p.favorito ? 'Favorito' : 'Favoritar'}</button>
+              </div>
             ))}
           </div>
           {!vitrine.carregando && !vitrine.dados.length && (
-            <p className="meta">Nenhum produto nesta categoria.</p>
+            <p className="meta">{soFavoritos ? 'Nenhum favorito neste filtro. Selecione Todos para favoritar produtos.' : 'Nenhum produto nesta categoria.'}</p>
           )}
           <Paginador lista={vitrine} />
         </section>

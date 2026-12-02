@@ -368,5 +368,12 @@ CREATE INDEX IF NOT EXISTS agendamento_pet_inicio ON agendamento(pet_id,inicio D
 ALTER TABLE pet ADD COLUMN foto BLOB;
 ALTER TABLE produto ADD COLUMN foto BLOB;
 `
+  },
+  {
+    id: 16,
+    nome: 'favoritos_pdv_operador',
+    sql: `
+CREATE TABLE pdv_favorito(usuario_id INTEGER NOT NULL REFERENCES usuario(id) ON DELETE CASCADE, produto_id TEXT NOT NULL REFERENCES produto(id) ON DELETE CASCADE, PRIMARY KEY(usuario_id,produto_id));
+`
   }
 ];

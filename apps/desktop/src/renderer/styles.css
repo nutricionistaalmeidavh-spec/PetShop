@@ -1202,3 +1202,41 @@ input[type='checkbox'] {
     grid-template-columns: 1fr;
   }
 }
+
+.pet-historico-fotos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.75rem;
+  margin: 0.65rem 0;
+}
+.pet-historico-fotos > div {
+  min-width: 0;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.pet-historico-fotos img {
+  max-height: 140px;
+  object-fit: contain;
+}
+.pet-historico-fotos figcaption {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.pet-produto-bloco {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0.25rem;
+}
+.pet-produto-bloco .pet-produto-card {
+  flex: 1;
+}
+.pet-favorito {
+  justify-content: center;
+  font-size: 0.8rem;
+}
+.pet-favorito[aria-pressed='true'] {
+  background: #f7e9d6;
+  color: #795322;
+}

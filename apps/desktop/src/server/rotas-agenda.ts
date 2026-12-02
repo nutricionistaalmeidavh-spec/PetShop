@@ -79,13 +79,26 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
   app.get('/api/pets/:id/historico', async (req, rep) => {
     exigir(db, req, 'agenda.escrever');
     const { id } = validar(idSchema, req.params);
-    return paginaLista(
+    const rows = paginaLista(
       db,
       req,
       rep,
       SELECT_AGENDAMENTO + ' WHERE a.pet_id=? ORDER BY a.inicio DESC,a.id DESC',
       [id]
     );
+    if (!rows.length) return rows;
+    const ids = rows.map((r) => Number(r.id));
+    const fotos = db.prepare(
+      `SELECT a.agendamento_id AS agendamentoId, f.id, f.tipo, f.em FROM atendimento_anexo f JOIN atendimento a ON a.id=f.atendimento_id WHERE a.agendamento_id IN (${ids.map(() => '?').join(',')}) AND f.tipo IN ('antes','depois') ORDER BY f.em,f.id`
+    ).all(...ids);
+    const porAgendamento = new Map<number, typeof fotos>();
+    for (const foto of fotos) {
+      const key = Number(foto.agendamentoId);
+      const lista = porAgendamento.get(key) ?? [];
+      lista.push(foto);
+      porAgendamento.set(key, lista);
+    }
+    return rows.map((r) => ({ ...r, fotos: porAgendamento.get(Number(r.id)) ?? [] }));
   });
   app.post('/api/agenda/:id/checklist', async (req) => {
     const u = exigir(db, req, 'agenda.status');

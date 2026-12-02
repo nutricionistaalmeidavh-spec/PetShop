@@ -515,10 +515,13 @@ function Historico({ petId }: { petId: number }) {
   );
 }
 function HistoricoLista({ petId }: { petId: number }) {
-  const lista = useDados<{ id: number; inicio: string; servico: string; status: StatusAgendamento }[]>(
-    '/api/pets/' + petId + '/historico',
-    []
-  );
+  const lista = useDados<{
+    id: number;
+    inicio: string;
+    servico: string;
+    status: StatusAgendamento;
+    fotos: { id: string; tipo: 'antes' | 'depois'; em: string }[];
+  }[]>('/api/pets/' + petId + '/historico', []);
   return (
     <>
       <Erro erro={lista.erro} />
@@ -531,6 +534,25 @@ function HistoricoLista({ petId }: { petId: number }) {
             <li key={a.id}>
               <EtapaIcone status={a.status} /> {new Date(a.inicio).toLocaleString('pt-BR')} · {a.servico} ·{' '}
               {ROTULO_STATUS[a.status]}
+              {a.fotos.length > 0 && (
+                <div className="pet-historico-fotos" aria-label="Galeria do atendimento">
+                  {(['antes', 'depois'] as const).map((tipo) => (
+                    <div key={tipo}>
+                      <h4>{tipo === 'antes' ? 'Antes' : 'Depois'}</h4>
+                      <div className="anexos-pet">
+                        {a.fotos.filter((f) => f.tipo === tipo).map((f) => {
+                          const url = '/api/agenda/' + a.id + '/anexos/' + f.id;
+                          return <figure key={f.id}>
+                            <a href={url} target="_blank" rel="noreferrer"><img src={url} loading="lazy" alt={tipo === 'antes' ? 'Foto antes do atendimento' : 'Foto depois do atendimento'} /></a>
+                            <figcaption>{new Date(f.em).toLocaleString('pt-BR')}</figcaption>
+                          </figure>;
+                        })}
+                        {!a.fotos.some((f) => f.tipo === tipo) && <p className="meta">Sem fotos</p>}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </li>
           ))
         )}
