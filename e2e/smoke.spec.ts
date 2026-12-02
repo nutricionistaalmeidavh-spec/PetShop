@@ -108,7 +108,7 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
     expect(foto.ok()).toBeTruthy();
   }
   await page.screenshot({ path: 'test-results/agenda-pronto.png' });
-  await cartao.getByLabel('Acerto financeiro').selectOption('pix');
+  await cartao.getByRole('combobox', { name: /Acerto financeiro/ }).selectOption('pix');
   await cartao.getByRole('button', { name: 'Entregar' }).click();
   await expect(cartao.getByText('Entregue', { exact: true })).toBeVisible();
 
@@ -158,8 +158,8 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await page.screenshot({ path: 'test-results/pdv-favoritos.png' });
   await page.getByRole('button', { name: 'Todos', exact: true }).click();
   await page.getByLabel('Quantidade (F3) — unidades ou kg').fill('0,5');
-  await page.getByLabel('Produto / código de barras (F2)').fill('7890001');
-  await page.getByLabel('Produto / código de barras (F2)').press('Enter');
+  await page.getByRole('textbox', { name: 'Produto / código de barras (F2)' }).fill('7890001');
+  await page.getByRole('textbox', { name: 'Produto / código de barras (F2)' }).press('Enter');
   await expect(page.getByRole('heading', { name: /Total: R\$\s?12,00/ })).toBeVisible();
   await page.getByLabel('Valor (F6)').fill('7');
   await page.getByRole('button', { name: 'Adicionar pagamento', exact: true }).click();
