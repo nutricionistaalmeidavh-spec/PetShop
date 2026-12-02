@@ -55,7 +55,9 @@ export function Pacotes({ petId, podeReembolsar = false }: { petId: number; pode
       </button>
       {aberto && (
         <section className="cartao">
-          <HelpHeading as="h4" help="pacotes">Pacotes pré-pagos</HelpHeading>
+          <HelpHeading as="h4" help="pacotes">
+            Pacotes pré-pagos
+          </HelpHeading>
           <Erro erro={erro} />
           {lista.length === 0 ? (
             <p>Sem pacotes vendidos.</p>

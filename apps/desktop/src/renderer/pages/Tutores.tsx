@@ -436,7 +436,7 @@ function NovoPet({
         <Campo rotulo="Raça">
           <input value={f.raca} onChange={set('raca')} placeholder="SRD" />
         </Campo>
-        <Campo rotulo="Porte" help="porte" dica="Define preço e duração">
+        <Campo rotulo="Porte" help="porte">
           <select value={f.porte} onChange={set('porte')}>
             {PORTES.map((p) => (
               <option key={p} value={p}>

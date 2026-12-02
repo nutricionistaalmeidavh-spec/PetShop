@@ -56,7 +56,9 @@ export function Anexos({ id, fechado, podeAssinar }: { id: number; fechado: bool
   }
   return (
     <section className="cartao">
-      <HelpHeading as="h3" help="registros">Registros do atendimento</HelpHeading>
+      <HelpHeading as="h3" help="registros">
+        Registros do atendimento
+      </HelpHeading>
       <Erro erro={erro} />
       <Erro erro={envio.erro} />
       <div className="anexos-pet">
@@ -114,7 +116,9 @@ export function Anexos({ id, fechado, podeAssinar }: { id: number; fechado: bool
           )}
           {podeAssinar && !lista.some((a) => a.tipo === 'assinatura') && (
             <>
-              <HelpHeading as="h4" help="consentimento">Consentimento do tutor</HelpHeading>
+              <HelpHeading as="h4" help="consentimento">
+                Consentimento do tutor
+              </HelpHeading>
               <p>
                 Declaro que autorizo os serviços identificados nesta ordem e o registro fotográfico do
                 atendimento.

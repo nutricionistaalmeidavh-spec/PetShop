@@ -8,12 +8,7 @@ export function HelpHint({ label, help }: { label: string; help: HelpKey }) {
   const id = useId();
   return (
     <span className="help-hint">
-      <button
-        type="button"
-        className="help-trigger"
-        aria-label={`Ajuda: ${label}`}
-        popoverTarget={id}
-      >
+      <button type="button" className="help-trigger" aria-label={`Ajuda: ${label}`} popoverTarget={id}>
         <CircleHelp size={16} aria-hidden="true" />
       </button>
       <span id={id} popover="auto" className="help-popover">
@@ -39,12 +34,7 @@ export function HelpHeading({
   );
 }
 
-export function Campo(props: {
-  rotulo: string;
-  children: ReactNode;
-  dica?: string;
-  help?: HelpKey;
-}) {
+export function Campo(props: { rotulo: string; children: ReactNode; dica?: string; help?: HelpKey }) {
   return (
     <div className={props.help ? 'campo campo-com-ajuda' : 'campo'}>
       <label>

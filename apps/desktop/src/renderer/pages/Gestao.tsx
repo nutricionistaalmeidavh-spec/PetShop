@@ -155,10 +155,6 @@ function Indicadores() {
           </section>
           <section className="cartao">
             <HelpHeading help="ocupacao">Ocupação da agenda</HelpHeading>
-            <p className="meta">
-              Minutos agendados dentro da escala atualmente configurada, no fuso de São Paulo; cancelamentos e
-              faltas não contam. Não reconstrói escalas históricas.
-            </p>
             {d.ocupacao.length ? (
               <ul>
                 {d.ocupacao.map((p) => (
@@ -179,9 +175,6 @@ function Indicadores() {
                 Exibindo os 100 produtos de maior receita. Consulte as exportações completas em Exportações.
               </p>
             )}
-            <p className="meta">
-              Receita de vendas não estornadas menos custo de lotes consumidos; não inclui despesas fixas.
-            </p>
             <div className="tabela-rolagem">
               <table className="tabela">
                 <thead>
@@ -207,9 +200,6 @@ function Indicadores() {
           </section>
           <section className="cartao">
             <HelpHeading help="produtividade">Produtividade e custos de serviços</HelpHeading>
-            <p className="meta">
-              Valor nominal dos serviços, não faturamento líquido. Pacotes e fiado têm competência diferente.
-            </p>
             <div className="tabela-rolagem">
               <table className="tabela">
                 <thead>

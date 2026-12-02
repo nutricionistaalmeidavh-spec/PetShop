@@ -154,10 +154,7 @@ function ControleCaixa({ caixa, refresh }: { caixa: Caixa | null; refresh: () =>
           Dinheiro esperado: <strong>{moeda(caixa.esperadoCentavos)}</strong>
         </p>
       )}
-      <Campo
-        rotulo={caixa ? 'Valor da operação (R$)' : 'Fundo de troco (R$)'}
-        help="valorCaixa"
-      >
+      <Campo rotulo={caixa ? 'Valor da operação (R$)' : 'Fundo de troco (R$)'} help="valorCaixa">
         <input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} />
       </Campo>
       {caixa ? (

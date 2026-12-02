@@ -1033,7 +1033,10 @@ input[type='checkbox'] {
     inset: auto;
     margin: 0;
     position-area: bottom span-left;
-    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline;
   }
 }
 .campo-com-ajuda {
