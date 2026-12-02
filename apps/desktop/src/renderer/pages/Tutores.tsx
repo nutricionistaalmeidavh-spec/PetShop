@@ -1,3 +1,6 @@
+import { FotoCadastro } from '../FotoCadastro.tsx';
+import { EtapaIcone } from '../PetVisual.tsx';
+import { ROTULO_STATUS, type StatusAgendamento } from '@petshop/domain';
 import { PetAvatar } from '../PetVisual.tsx';
 import { useDados, Paginador } from '../useDados.tsx';
 import { useCallback, useEffect, useState } from 'react';
@@ -18,6 +21,7 @@ interface Pet {
   id: number;
   nome: string;
   especie: string;
+  temFoto?: boolean;
   raca: string | null;
   porte: 'P' | 'M' | 'G' | 'GG';
   pesoGramas: number | null;
@@ -327,17 +331,20 @@ function FichaTutor({
         {t.pets.map((p) => (
           <li key={p.id}>
             <div className="pet-ficha-cabecalho">
-              <PetAvatar especie={p.especie} />
+              <PetAvatar especie={p.especie} foto={p.temFoto ? '/api/fotos/pet/' + p.id : undefined} />
               <div>
                 <strong>{p.nome}</strong>
                 <div className="meta">
                   {ESPECIE[p.especie]} · {p.raca ?? 'SRD'} · {ROTULO_PORTE[p.porte]}
                   {p.pesoGramas ? ` · ${(p.pesoGramas / 1000).toLocaleString('pt-BR')} kg` : ''}
                 </div>
+                {p.nascimento && <div className="meta">Nascimento: {new Date(p.nascimento + 'T12:00:00').toLocaleDateString('pt-BR')}</div>}
+                {p.observacoes && <div className="meta">{p.observacoes}</div>}
               </div>
             </div>
             {podeEscrever && (
               <>
+                <FotoCadastro tipo="pet" id={p.id} temFoto={!!p.temFoto} aoSalvar={() => { void carregar(); aoMudar(); }} />
                 <Historico petId={p.id} />
                 <Pacotes petId={p.id} podeReembolsar={podeReembolsar} />
                 <div className="acoes">
@@ -496,7 +503,7 @@ function Historico({ petId }: { petId: number }) {
   );
 }
 function HistoricoLista({ petId }: { petId: number }) {
-  const lista = useDados<{ id: number; inicio: string; servico: string; status: string }[]>(
+  const lista = useDados<{ id: number; inicio: string; servico: string; status: StatusAgendamento }[]>(
     '/api/pets/' + petId + '/historico',
     []
   );
@@ -510,7 +517,7 @@ function HistoricoLista({ petId }: { petId: number }) {
         ) : (
           lista.dados.map((a) => (
             <li key={a.id}>
-              {new Date(a.inicio).toLocaleString('pt-BR')} · {a.servico} · {a.status}
+              <EtapaIcone status={a.status} /> {new Date(a.inicio).toLocaleString('pt-BR')} · {a.servico} · {ROTULO_STATUS[a.status]}
             </li>
           ))
         )}

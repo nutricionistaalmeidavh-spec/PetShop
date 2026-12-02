@@ -28,6 +28,8 @@ interface Agendamento {
   precoCentavos: number;
   pet: string;
   especie?: string;
+  raca?: string | null;
+  temFoto?: boolean;
   porte: 'P' | 'M' | 'G' | 'GG';
   alergias: string | null;
   temperamento: string | null;
@@ -285,6 +287,16 @@ export function Agenda({
       </Dialogo>
       <Erro erro={erro} />
       {itens === null && !erro && <p className="carregando">Carregando agenda…</p>}
+      {itens !== null && filtrados.length > 0 && (
+        <section className="pet-resumo-grid" aria-label="Resumo operacional da agenda">
+          {(['agendado', 'check_in', 'em_banho', 'em_tosa', 'pronto', 'entregue'] as const).map((s) => (
+            <div className="pet-resumo" key={s}>
+              <span className="pet-item"><EtapaIcone status={s} />{ROTULO_STATUS[s]}</span>
+              <strong>{filtrados.filter((a) => a.status === s).length}</strong>
+            </div>
+          ))}
+        </section>
+      )}
       {(periodo === 1 || painel) && itens?.length === 0 && (
         <Vazio
           icone={<PawPrint size={32} />}
@@ -479,7 +491,7 @@ function CartaoAgendamento(props: {
       </div>
       <div className="corpo">
         <div className="linha-titulo">
-          <PetAvatar especie={a.especie} />
+          <PetAvatar especie={a.especie} foto={a.temFoto ? '/api/fotos/pet/' + a.petId : undefined} />
           <h3>{a.pet}</h3>
           <span className={`pill pill-${a.status}`}>
             <EtapaIcone status={a.status} />
@@ -487,9 +499,10 @@ function CartaoAgendamento(props: {
           </span>
         </div>
         <p className="meta">
-          {a.servico} · {ROTULO_PORTE[a.porte]} · {formatarCentavos(a.precoCentavos)} · Tutor: {a.tutor}
+          {a.raca && a.raca + ' · '}{a.servico} · {ROTULO_PORTE[a.porte]} · {formatarCentavos(a.precoCentavos)} · Tutor: {a.tutor}
           {a.profissional ? ' · ' + a.profissional : ''}
         </p>
+        <div className="pet-item meta">Tutor: {a.tutor} · {a.telefone} · {a.profissional || 'Sem profissional atribuído'} · Previsão: {hora(a.fim)}</div>
         {(a.alergias || a.temperamento) && (
           <p className="aviso-pet">
             <AlertTriangle size={14} aria-hidden />{' '}

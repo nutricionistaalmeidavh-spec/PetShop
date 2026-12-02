@@ -26,7 +26,7 @@ const periodoSchema = z.object({
 
 const SELECT_AGENDAMENTO = `
   SELECT a.id, a.inicio, a.fim, a.status, a.revision, a.preco_centavos AS precoCentavos, a.observacoes,
-         p.id AS petId, p.nome AS pet, p.porte, p.especie, p.alergias, p.temperamento,
+         p.id AS petId, p.nome AS pet, p.porte, p.especie, p.raca, (p.foto IS NOT NULL) AS temFoto, p.alergias, p.temperamento,
          t.id AS tutorId, t.nome AS tutor, t.telefone, (t.consentimento_whatsapp_em IS NOT NULL) AS aceitaWhatsapp,
          COALESCE((SELECT GROUP_CONCAT(s2.nome,' + ') FROM agendamento_servico asi JOIN servico s2 ON s2.id=asi.servico_id WHERE asi.agendamento_id=a.id),s.nome) AS servico,
          a.profissional_id AS profissionalId,u.nome AS profissional,a.global_id AS globalId,a.serie_id AS serieId,

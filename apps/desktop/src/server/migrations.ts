@@ -360,5 +360,13 @@ CREATE INDEX IF NOT EXISTS transporte_horario_id ON transporte(horario,id);
 CREATE INDEX IF NOT EXISTS fidelidade_tutor_em ON fidelidade_mov(tutor_id,em DESC,id DESC);
 CREATE INDEX IF NOT EXISTS agendamento_pet_inicio ON agendamento(pet_id,inicio DESC,id DESC);
 `
+  },
+  {
+    id: 15,
+    nome: 'fotos_pet_produto',
+    sql: `
+ALTER TABLE pet ADD COLUMN foto BLOB;
+ALTER TABLE produto ADD COLUMN foto BLOB;
+`
   }
 ];

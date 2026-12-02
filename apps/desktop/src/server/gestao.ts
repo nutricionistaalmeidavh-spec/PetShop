@@ -424,7 +424,15 @@ export function rotasGestao(app: FastifyInstance, db: Db) {
         `SELECT p.id,p.nome,p.minimo,COALESCE((SELECT SUM(m.quantidade) FROM lote l JOIN estoque_mov m ON m.lote_id=l.id WHERE l.produto_id=p.id AND (l.validade IS NULL OR l.validade>=date('now','-3 hours'))),0) AS saldo FROM produto p WHERE p.ativo=1 AND saldo<=p.minimo ORDER BY p.nome,p.id LIMIT 101`
       )
       .all();
+    const pets = db.prepare("SELECT COUNT(DISTINCT a.pet_id) AS atendidos, COUNT(DISTINCT p.tutor_id) AS tutores FROM agendamento a JOIN pet p ON p.id=a.pet_id WHERE a.status='entregue' AND a.inicio>=? AND a.inicio<?").get(de, ate);
+    const especies = db.prepare("SELECT p.especie, COUNT(DISTINCT p.id) AS quantidade FROM agendamento a JOIN pet p ON p.id=a.pet_id WHERE a.status='entregue' AND a.inicio>=? AND a.inicio<? GROUP BY p.especie").all(de, ate);
+    const servicos = db.prepare("SELECT s.nome, COUNT(*) AS quantidade FROM agendamento_servico asi JOIN agendamento a ON a.id=asi.agendamento_id JOIN servico s ON s.id=asi.servico_id WHERE a.status='entregue' AND a.inicio>=? AND a.inicio<? GROUP BY s.id ORDER BY quantidade DESC,s.id LIMIT 10").all(de, ate);
+    const recorrentes = db.prepare("SELECT COUNT(*) AS quantidade FROM (SELECT p.tutor_id FROM agendamento a JOIN pet p ON p.id=a.pet_id WHERE a.status='entregue' AND a.inicio>=? AND a.inicio<? GROUP BY p.tutor_id HAVING COUNT(*)>1)").get(de, ate);
     return {
+      pets,
+      especies,
+      servicos,
+      recorrentes,
       financeiro,
       agenda,
       produtos: produtos.slice(0, 100),

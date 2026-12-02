@@ -9,6 +9,7 @@ import { criarBackup, listarBackups, agendarRestauracao, restauracaoPendente } f
 import { z } from 'zod';
 import { rotasAcesso } from './rotas-acesso.ts';
 import { rotasCadastros } from './rotas-cadastros.ts';
+import { rotasFotos } from './fotos.ts';
 import { rotasAgenda } from './rotas-agenda.ts';
 import { rotasOperacao } from './rotas-operacao.ts';
 import { rotasMensagens } from './rotas-mensagens.ts';
@@ -104,6 +105,7 @@ export async function criarApp({
     });
   rotasCadastros(app, db);
   rotasAgenda(app, db);
+  rotasFotos(app, db);
   rotasOperacao(app, db);
   rotasMensagens(app, db);
   rotasErp(app, db);

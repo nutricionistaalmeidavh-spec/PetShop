@@ -51,6 +51,7 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await ficha.getByRole('button', { name: 'Salvar pet' }).click();
   await expect(ficha.getByText('Thor')).toBeVisible();
   await expect(ficha.getByTestId('pet-avatar')).toBeVisible();
+  await expect(ficha.getByLabel('Foto do pet')).toBeVisible();
   await ficha.getByRole('button', { name: 'Fechar' }).click();
   await expect(page.getByRole('cell', { name: 'Thor' })).toBeVisible();
 
@@ -69,6 +70,7 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await expect(cartao).toContainText('Thor');
   await expect(cartao.getByTestId('pet-avatar')).toBeVisible();
   await expect(cartao).toContainText('Alergias: Shampoo com perfume');
+  await expect(page.getByRole('region', { name: 'Resumo operacional da agenda' })).toBeVisible();
 
   // Fluxo de status até a entrega
   for (const acao of ['Chegou', 'Iniciar banho', 'Pronto']) {
@@ -110,6 +112,7 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await page.getByLabel('Fundo de troco (R$)').fill('100');
   await page.getByRole('button', { name: 'Abrir caixa', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Caixa aberto' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Catálogo visual do PDV' }).getByRole('button', { name: /Ração QA/ })).toBeVisible();
   await page.getByLabel('Quantidade (F3) — unidades ou kg').fill('0,5');
   await page.getByLabel('Produto / código de barras (F2)').fill('7890001');
   await page.getByLabel('Produto / código de barras (F2)').press('Enter');
@@ -124,6 +127,7 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await page.screenshot({ path: 'test-results/pdv-venda.png', fullPage: true });
   await page.getByRole('navigation').getByRole('button', { name: 'Visão geral', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Margem bruta de produtos' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Indicadores especializados do petshop' })).toContainText('Pets distintos atendidos');
   await expect(page.getByRole('cell', { name: 'Ração QA', exact: true })).toBeVisible();
   await page.screenshot({ path: 'test-results/gestao-dashboard.png', fullPage: true });
   await page.getByRole('button', { name: 'Exportações', exact: true }).click();
