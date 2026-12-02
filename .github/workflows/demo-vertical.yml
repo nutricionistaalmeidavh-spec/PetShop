@@ -35,6 +35,14 @@ jobs:
           cat /tmp/petshop-demo.log
           exit 1
       - run: node qa/demo-record.mjs
+      - name: Preserve original browser recording
+        uses: actions/upload-artifact@v4
+        with:
+          name: PetShop-demo-original
+          path: demo-output/petshop.webm
+          if-no-files-found: error
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Encode vertical MP4
         run: ffmpeg -y -i demo-output/petshop.webm -c:v libx264 -crf 20 -pix_fmt yuv420p -movflags +faststart demo-output/PetShop-ArtiSys-vertical.mp4
       - uses: actions/upload-artifact@v4
