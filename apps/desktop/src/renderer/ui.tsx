@@ -1,14 +1,57 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { CircleHelp, X } from 'lucide-react';
 import { ErroApi, mensagemDeErro } from './api.ts';
+import { helpContent, type HelpKey } from './helpContent.ts';
 
-export function Campo(props: { rotulo: string; children: ReactNode; dica?: string }) {
+/** Popover nativo: teclado, toque, fechamento por Escape e clique externo. */
+export function HelpHint({ label, help }: { label: string; help: HelpKey }) {
+  const id = useId();
   return (
-    <div className="campo">
+    <span className="help-hint">
+      <button
+        type="button"
+        className="help-trigger"
+        aria-label={`Ajuda: ${label}`}
+        popoverTarget={id}
+      >
+        <CircleHelp size={16} aria-hidden="true" />
+      </button>
+      <span id={id} popover="auto" className="help-popover">
+        {helpContent[help]}
+      </span>
+    </span>
+  );
+}
+
+export function HelpHeading({
+  as: Tag = 'h2',
+  help,
+  children
+}: {
+  as?: 'h2' | 'h3' | 'h4';
+  help: HelpKey;
+  children: string;
+}) {
+  return (
+    <Tag aria-label={children}>
+      {children} <HelpHint label={children} help={help} />
+    </Tag>
+  );
+}
+
+export function Campo(props: {
+  rotulo: string;
+  children: ReactNode;
+  dica?: string;
+  help?: HelpKey;
+}) {
+  return (
+    <div className={props.help ? 'campo campo-com-ajuda' : 'campo'}>
       <label>
         <span>{props.rotulo}</span>
         {props.children}
       </label>
+      {props.help && <HelpHint label={props.rotulo} help={props.help} />}
       {props.dica && <small>{props.dica}</small>}
     </div>
   );

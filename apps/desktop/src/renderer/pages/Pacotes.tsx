@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { formatarCentavos, reaisParaCentavos } from '@petshop/domain';
 import { api } from '../api.ts';
-import { Campo, Erro, useEnvio, Dialogo } from '../ui.tsx';
+import { Campo, Erro, useEnvio, Dialogo, HelpHeading } from '../ui.tsx';
 type Pacote = {
   id: string;
   servico: string;
@@ -55,7 +55,7 @@ export function Pacotes({ petId, podeReembolsar = false }: { petId: number; pode
       </button>
       {aberto && (
         <section className="cartao">
-          <h4>Pacotes pré-pagos</h4>
+          <HelpHeading as="h4" help="pacotes">Pacotes pré-pagos</HelpHeading>
           <Erro erro={erro} />
           {lista.length === 0 ? (
             <p>Sem pacotes vendidos.</p>
@@ -96,7 +96,7 @@ export function Pacotes({ petId, podeReembolsar = false }: { petId: number; pode
                   ))}
               </select>
             </Campo>
-            <Campo rotulo="Sessões">
+            <Campo rotulo="Sessões" help="sessoes">
               <input
                 type="number"
                 min={1}
@@ -109,7 +109,7 @@ export function Pacotes({ petId, podeReembolsar = false }: { petId: number; pode
             <Campo rotulo="Preço recebido (R$)">
               <input required inputMode="decimal" value={preco} onChange={(e) => setPreco(e.target.value)} />
             </Campo>
-            <Campo rotulo="Validade em dias">
+            <Campo rotulo="Validade em dias" help="validadePacote">
               <input
                 type="number"
                 min={1}
@@ -119,7 +119,7 @@ export function Pacotes({ petId, podeReembolsar = false }: { petId: number; pode
                 onChange={(e) => setDias(Number(e.target.value))}
               />
             </Campo>
-            <Campo rotulo="Pagamento confirmado">
+            <Campo rotulo="Pagamento confirmado" help="pagamentoPacote">
               <select value={forma} onChange={(e) => setForma(e.target.value)}>
                 <option value="pix">Pix</option>
                 <option value="dinheiro">Dinheiro</option>
@@ -179,7 +179,7 @@ function CancelarPacote({ pacote: p, atualizar }: { pacote: Pacote; atualizar: (
             }
           }}
         >
-          <Campo rotulo="Sessões a cancelar">
+          <Campo rotulo="Sessões a cancelar" help="cancelarSessoes">
             <input
               type="number"
               min={1}

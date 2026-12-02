@@ -436,7 +436,7 @@ function NovoPet({
         <Campo rotulo="Raça">
           <input value={f.raca} onChange={set('raca')} placeholder="SRD" />
         </Campo>
-        <Campo rotulo="Porte" dica="Define preço e duração">
+        <Campo rotulo="Porte" help="porte" dica="Define preço e duração">
           <select value={f.porte} onChange={set('porte')}>
             {PORTES.map((p) => (
               <option key={p} value={p}>
@@ -448,7 +448,7 @@ function NovoPet({
         <Campo rotulo="Peso (kg)">
           <input inputMode="decimal" value={f.peso} onChange={set('peso')} />
         </Campo>
-        <Campo rotulo="Temperamento">
+        <Campo rotulo="Temperamento" help="temperamento">
           <input
             value={f.temperamento}
             onChange={set('temperamento')}
@@ -462,7 +462,7 @@ function NovoPet({
       <Campo rotulo="Observações">
         <input value={f.observacoes} onChange={set('observacoes')} />
       </Campo>
-      <Campo rotulo="Alergias">
+      <Campo rotulo="Alergias" help="alergias">
         <input value={f.alergias} onChange={set('alergias')} />
       </Campo>
       <Erro erro={envio.erro} />

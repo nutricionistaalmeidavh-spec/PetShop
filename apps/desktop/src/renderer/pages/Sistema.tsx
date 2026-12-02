@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { DatabaseBackup, Plus } from 'lucide-react';
 import { PERFIS, problemasDaSenha, ROTULO_PERFIL, type Perfil } from '@petshop/domain';
 import { api } from '../api.ts';
-import { Campo, Dialogo, Erro, useEnvio } from '../ui.tsx';
+import { Campo, Dialogo, Erro, useEnvio, HelpHeading } from '../ui.tsx';
 
 interface Usuario {
   id: number;
@@ -40,7 +40,7 @@ export function Sistema({
 
       <div className="cartao">
         <div className="subtitulo">
-          <h2>Equipe</h2>
+          <HelpHeading help="equipe">Equipe</HelpHeading>
           <button className="secundario" onClick={() => setNovo(true)}>
             <Plus size={16} /> Novo usuário
           </button>
@@ -61,7 +61,7 @@ export function Sistema({
       {!modoLan && (
         <div className="cartao">
           <div className="subtitulo">
-            <h2>Backup</h2>
+            <HelpHeading help="backup">Backup</HelpHeading>
             <button
               className="secundario"
               disabled={backup.enviando}
@@ -86,7 +86,7 @@ export function Sistema({
         <>
           {licencaComercial ? (
             <section className="cartao">
-              <h2>Licença comercial</h2>
+              <HelpHeading help="licencaComercial">Licença comercial</HelpHeading>
               <p>{licencaComercial.ativa ? 'Ativa' : 'Inativa'} · validação local</p>
               <p>E-mail: {licencaComercial.email}</p>
               <p>Validade: {validadeComercial}</p>
@@ -136,7 +136,7 @@ function NovoUsuario({ aoSalvar }: { aoSalvar: () => void }) {
         />
       </Campo>
       {problemas.length > 0 && <p className="problemas">{problemas.join(' ')}</p>}
-      <Campo rotulo="Perfil">
+      <Campo rotulo="Perfil" help="perfil">
         <select value={f.perfil} onChange={(e) => setF({ ...f, perfil: e.target.value as Perfil })}>
           {PERFIS.map((p) => (
             <option key={p} value={p}>
@@ -184,7 +184,7 @@ function Dispositivos() {
   const revogar = useEnvio((_cmd, id: number) => api('POST', '/api/dispositivos/' + id + '/revogar'));
   return (
     <div className="cartao">
-      <h2>Dispositivos da rede local</h2>
+      <HelpHeading help="dispositivos">Dispositivos da rede local</HelpHeading>
       {config?.habilitado ? (
         <>
           <p>Rede HTTPS: {config.url}</p>
@@ -322,7 +322,7 @@ function ModelosMensagens() {
   }, [carregar]);
   return (
     <section className="cartao">
-      <h2>Modelos de WhatsApp</h2>
+      <HelpHeading help="whatsapp">Modelos de WhatsApp</HelpHeading>
       <p>
         Use {'{tutor}, {pet}, {horario}'}. A mensagem abre no WhatsApp e o operador confirma o envio. Nenhuma
         API paga.
@@ -416,7 +416,7 @@ function ConfigurarRede({ config }: { config: ConfigRede }) {
             exemplo, mkcert). Instale somente o certificado público da CA nos celulares; nunca a chave
             privada.
           </p>
-          <Campo rotulo="IP privado do computador">
+          <Campo rotulo="IP privado do computador" help="ip">
             <select required value={ip} onChange={(e) => setIp(e.target.value)}>
               <option value="">Selecione</option>
               {config.interfaces.map((i) => (
@@ -426,7 +426,7 @@ function ConfigurarRede({ config }: { config: ConfigRede }) {
               ))}
             </select>
           </Campo>
-          <Campo rotulo="Porta HTTPS">
+          <Campo rotulo="Porta HTTPS" help="porta">
             <input
               type="number"
               min={1024}
@@ -436,14 +436,14 @@ function ConfigurarRede({ config }: { config: ConfigRede }) {
               onChange={(e) => setPorta(Number(e.target.value))}
             />
           </Campo>
-          <Campo rotulo="Certificado PEM">
+          <Campo rotulo="Certificado PEM" help="certificado">
             <input
               type="file"
               accept=".pem,.crt,.cer"
               onChange={(e) => void arquivo(e.target.files?.[0], setCert)}
             />
           </Campo>
-          <Campo rotulo="Chave privada PEM">
+          <Campo rotulo="Chave privada PEM" help="chave">
             <input
               type="file"
               accept=".pem,.key"
@@ -493,7 +493,7 @@ function Licenca() {
   const ativar = useEnvio((commandId) => api('POST', '/api/licenca', { commandId, token }));
   return (
     <section className="cartao">
-      <h2>Licença opcional</h2>
+      <HelpHeading help="licencaOpcional">Licença opcional</HelpHeading>
       <p>Edição {estado?.edicao ?? 'livre'}; o núcleo local não depende de licença nem conexão.</p>
       {estado && <p className="meta">ID da instalação: {estado.empresaId}</p>}
       {estado?.expiraEm && <p>Validade: {new Date(estado.expiraEm).toLocaleDateString('pt-BR')}</p>}
@@ -507,7 +507,7 @@ function Licenca() {
             }
           }}
         >
-          <Campo rotulo="Licença assinada">
+          <Campo rotulo="Licença assinada" help="licenca">
             <textarea required value={token} onChange={(e) => setToken(e.target.value)} />
           </Campo>
           <button className="primario" disabled={ativar.enviando || !token.trim()}>
@@ -541,7 +541,7 @@ function Telemetria() {
   );
   return (
     <section className="cartao">
-      <h2>Estatísticas de uso opcionais</h2>
+      <HelpHeading help="telemetria">Estatísticas de uso opcionais</HelpHeading>
       <p>
         Desativadas por padrão. Quando habilitadas, guardam apenas contagens diárias de requisições
         bem-sucedidas em quatro categorias, por até 90 dias. Nenhum envio externo, nome, telefone, IP ou valor
