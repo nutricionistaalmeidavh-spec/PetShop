@@ -13,8 +13,22 @@ describe('edição comercial', () => {
     const db = abrirBanco(join(dir, 'petshop.sqlite'));
     const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
     const assinar = (installationId: string, product = 'PETSHOP') => {
-      const payload = { licenseId: 'lic-test', email: 'comprador@example.com', installationId, product, kind: 'COMMERCIAL', issuedAt: new Date().toISOString(), expiresAt: null };
-      return { payload, signature: sign('sha256', Buffer.from(JSON.stringify(payload)), { key: privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url') };
+      const payload = {
+        licenseId: 'lic-test',
+        email: 'comprador@example.com',
+        installationId,
+        product,
+        kind: 'COMMERCIAL',
+        issuedAt: new Date().toISOString(),
+        expiresAt: null
+      };
+      return {
+        payload,
+        signature: sign('sha256', Buffer.from(JSON.stringify(payload)), {
+          key: privateKey,
+          dsaEncoding: 'ieee-p1363'
+        }).toString('base64url')
+      };
     };
     const fake = async () => new Response(JSON.stringify({ entitlement: assinar(licenca.installationId) }));
     const licenca = new LicencaComercial(dir, publicKey, fake);
@@ -25,10 +39,20 @@ describe('edição comercial', () => {
       expect((await app.inject({ method: 'POST', url: '/api/setup', payload: {} })).statusCode).toBe(423);
       expect(licenca.validar(assinar('outra-instalacao'))).toBe(false);
       expect(licenca.validar(assinar(licenca.installationId, 'PDV_NEXUS_2'))).toBe(false);
-      expect((await app.inject({ method: 'POST', url: '/api/comercial/ativar', payload: { email: 'comprador@example.com', code: '123456' } })).statusCode).toBe(200);
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url: '/api/comercial/ativar',
+            payload: { email: 'comprador@example.com', code: '123456' }
+          })
+        ).statusCode
+      ).toBe(200);
       expect((await app.inject({ url: '/api/estado' })).json().licencaComercial.ativa).toBe(true);
       expect((await app.inject({ url: '/api/tutores' })).statusCode).toBe(401);
-      const offline = new LicencaComercial(dir, publicKey, async () => { throw Error('offline'); });
+      const offline = new LicencaComercial(dir, publicKey, async () => {
+        throw Error('offline');
+      });
       expect(offline.estado().ativa).toBe(true);
     } finally {
       await app.close();

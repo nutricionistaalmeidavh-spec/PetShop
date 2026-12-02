@@ -32,7 +32,12 @@ const pkg = {
     electronVersion: dep('electron'),
     directories: { output: join(root, 'artifacts') },
     files: ['dist/**/*', 'package.json', 'node_modules/**/*'],
-    win: { target: 'nsis', artifactName: comercial ? 'PetShop-ArtiSys-Comercial-Setup-${arch}.${ext}' : 'PetShop-ArtiSys-${version}-Setup-${arch}.${ext}' },
+    win: {
+      target: 'nsis',
+      artifactName: comercial
+        ? 'PetShop-ArtiSys-Comercial-Setup-${arch}.${ext}'
+        : 'PetShop-ArtiSys-${version}-Setup-${arch}.${ext}'
+    },
     nsis: {
       oneClick: false,
       perMachine: false,

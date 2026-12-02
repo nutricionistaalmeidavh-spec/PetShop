@@ -109,7 +109,8 @@ export function App() {
         <p className="carregando">Abrindo…</p>
       </div>
     );
-  if (estado.licencaComercial && !estado.licencaComercial.ativa) return <AtivarComercial modoLan={!!estado.modoLan} aoConcluir={carregar} />;
+  if (estado.licencaComercial && !estado.licencaComercial.ativa)
+    return <AtivarComercial modoLan={!!estado.modoLan} aoConcluir={carregar} />;
   if (estado.precisaSetup) return <PrimeiroAcesso aoConcluir={carregar} />;
   if (!estado.usuario) return <Login loja={estado.loja} aoEntrar={carregar} />;
 
