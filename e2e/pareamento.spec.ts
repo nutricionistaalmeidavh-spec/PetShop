@@ -164,7 +164,7 @@ test('admin gera QR, celular autentica por HTTPS e revogação corta acesso', as
     await mobile.goto(convite.url);
     await expect(mobile.getByRole('heading', { name: 'Parear aparelho' })).toBeVisible();
     await mobile.getByLabel('Nome do aparelho').fill('Celular QA');
-    await mobile.getByLabel('PIN de 6 dígitos').fill(convite.pin);
+    await mobile.getByLabel('PIN de 6 dígitos', { exact: true }).fill(convite.pin);
     await mobile.getByRole('button', { name: 'Parear', exact: true }).click();
     await expect(mobile.getByRole('heading', { name: 'Entrar' })).toBeVisible();
     await mobile.getByLabel('Login').fill('admin');

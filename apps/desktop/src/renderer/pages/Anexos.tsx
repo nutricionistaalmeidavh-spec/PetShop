@@ -9,7 +9,7 @@ type Anexo = {
   em: string;
 };
 const nomeTipo = { antes: 'Antes', depois: 'Depois', assinatura: 'Assinatura' };
-async function comprimir(file: File) {
+export async function comprimir(file: File) {
   if (file.size > 20 * 1024 * 1024) throw new Error('Imagem muito grande.');
   const image = await createImageBitmap(file);
   try {

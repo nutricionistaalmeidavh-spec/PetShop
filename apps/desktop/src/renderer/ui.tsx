@@ -1,18 +1,24 @@
+import { IlustracaoPet } from './PetVisual.tsx';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { CircleHelp, X } from 'lucide-react';
+import type { CenaMascote } from './Mascote.tsx';
 import { ErroApi, mensagemDeErro } from './api.ts';
 import { helpContent, type HelpKey } from './helpContent.ts';
 
 /** Popover nativo: teclado, toque, fechamento por Escape e clique externo. */
 export function HelpHint({ label, help }: { label: string; help: HelpKey }) {
+  return <AjudaContextual rotulo={label} texto={helpContent[help]} />;
+}
+
+export function AjudaContextual({ texto, rotulo }: { texto: string; rotulo: string }) {
   const id = useId();
   return (
     <span className="help-hint">
-      <button type="button" className="help-trigger" aria-label={`Ajuda: ${label}`} popoverTarget={id}>
+      <button type="button" className="help-trigger" aria-label={`Ajuda: ${rotulo}`} popoverTarget={id}>
         <CircleHelp size={16} aria-hidden="true" />
       </button>
       <span id={id} popover="auto" className="help-popover">
-        {helpContent[help]}
+        {texto}
       </span>
     </span>
   );
@@ -34,22 +40,39 @@ export function HelpHeading({
   );
 }
 
-export function Campo(props: { rotulo: string; children: ReactNode; dica?: string; help?: HelpKey }) {
+export function Campo(props: {
+  rotulo: string;
+  children: ReactNode;
+  dica?: string;
+  help?: HelpKey;
+  ajuda?: string;
+}) {
   return (
-    <div className={props.help ? 'campo campo-com-ajuda' : 'campo'}>
+    <div className={props.help || props.ajuda ? 'campo campo-com-ajuda' : 'campo'}>
       <label>
         <span>{props.rotulo}</span>
         {props.children}
       </label>
-      {props.help && <HelpHint label={props.rotulo} help={props.help} />}
+      {props.ajuda ? (
+        <AjudaContextual rotulo={props.rotulo} texto={props.ajuda} />
+      ) : (
+        props.help && <HelpHint label={props.rotulo} help={props.help} />
+      )}
       {props.dica && <small>{props.dica}</small>}
     </div>
   );
 }
 
-export function Vazio(props: { icone: ReactNode; titulo: string; texto: string; acao?: ReactNode }) {
+export function Vazio(props: {
+  icone: ReactNode;
+  titulo: string;
+  texto: string;
+  acao?: ReactNode;
+  cena?: CenaMascote;
+}) {
   return (
     <div className="vazio">
+      <IlustracaoPet cena={props.cena ?? 'busca'} />
       <div className="vazio-icone">{props.icone}</div>
       <h3>{props.titulo}</h3>
       <p>{props.texto}</p>
