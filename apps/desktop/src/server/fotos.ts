@@ -41,7 +41,7 @@ export function rotasFotos(app: FastifyInstance, db: Db) {
         ? db.prepare('UPDATE pet SET foto=? WHERE id=? AND arquivado_em IS NULL').run(dados, id)
         : db.prepare('UPDATE produto SET foto=? WHERE id=?').run(dados, id);
       if (!r.changes) throw naoEncontrado('Cadastro');
-      auditar(db, u.id, dados ? 'salvar_foto' : 'remover_foto', tipo, id);
+      auditar(db, u.id, dados ? 'salvar_foto' : 'remover_foto', tipo, tipo === 'pet' ? Number(id) : null, { id });
       return { ok: true };
     }, { autor: u.id, dados: d });
   });
