@@ -36,14 +36,16 @@ export function Gestao() {
         <h1>Gestão e indicadores</h1>
       </header>
       <div className="acoes" role="group" aria-label="Módulos da gestão">
-        {([
-          ['indicadores', 'Indicadores'],
-          ['comissoes', 'Comissões'],
-          ['insumos', 'Insumos'],
-          ['escalas', 'Escalas'],
-          ['crm', 'CRM e fidelidade'],
-          ['dados', 'Exportações']
-        ] as const).map(([id, n]) => (
+        {(
+          [
+            ['indicadores', 'Indicadores'],
+            ['comissoes', 'Comissões'],
+            ['insumos', 'Insumos'],
+            ['escalas', 'Escalas'],
+            ['crm', 'CRM e fidelidade'],
+            ['dados', 'Exportações']
+          ] as const
+        ).map(([id, n]) => (
           <button key={id} className={tab === id ? 'primario' : 'secundario'} onClick={() => setTab(id)}>
             {n}
           </button>

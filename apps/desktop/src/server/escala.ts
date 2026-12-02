@@ -145,7 +145,10 @@ export function rotasEscala(app: FastifyInstance, db: Db) {
         if (
           rows.some((h, i) => {
             const anterior = rows[i - 1];
-            return h.inicio >= h.fim || (anterior !== undefined && anterior.dia === h.dia && anterior.fim > h.inicio);
+            return (
+              h.inicio >= h.fim ||
+              (anterior !== undefined && anterior.dia === h.dia && anterior.fim > h.inicio)
+            );
           })
         )
           throw new ErroHttp(400, 'Horários sobrepostos ou inválidos.');

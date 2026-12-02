@@ -4,7 +4,8 @@ export function pesoKg(linha: string): number | null {
   const s = linha.trim().replace(/\u0002|\u0003/g, '');
   if (/\b(?:US|UNSTABLE|OL|OVERLOAD|ERR)\b/i.test(s)) return null;
   const m = s.match(/^(?:ST[, ]+)?(?:GS[, ]+)?[+]?\s*(\d+(?:[.,]\d{1,3})?)\s*(kg|g)$/i);
-  const valor = m?.[1], unidade = m?.[2];
+  const valor = m?.[1],
+    unidade = m?.[2];
   if (!valor || !unidade) return null;
   const n = Number(valor.replace(',', '.')) / (unidade.toLowerCase() === 'g' ? 1000 : 1);
   return Number.isFinite(n) && n > 0 && n <= 150 ? Math.round(n * 1000) / 1000 : null;

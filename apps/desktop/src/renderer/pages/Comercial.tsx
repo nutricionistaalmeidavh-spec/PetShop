@@ -130,7 +130,12 @@ function ControleCaixa({ caixa, refresh }: { caixa: Caixa | null; refresh: () =>
     [motivo, setMotivo] = useState(''),
     [resultado, setResultado] = useState('');
   const envio = useEnvio((commandId, acao: string) =>
-    api<{ diferenca?: number }>('POST', '/api/erp/caixa/' + acao, { commandId, valorCentavos: cent(valor), tipo, motivo })
+    api<{ diferenca?: number }>('POST', '/api/erp/caixa/' + acao, {
+      commandId,
+      valorCentavos: cent(valor),
+      tipo,
+      motivo
+    })
   );
   async function executar(acao: string) {
     if (acao === 'fechar' && !window.confirm('Confirma o fechamento do caixa?')) return;

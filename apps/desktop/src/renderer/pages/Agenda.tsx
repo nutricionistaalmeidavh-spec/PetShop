@@ -96,7 +96,12 @@ export function Agenda({
       const intervalo = intervaloAgenda(dia, periodo);
       const de = new Date(`${intervalo.inicio}T00:00:00`).toISOString();
       const ate = new Date(`${intervalo.fim}T00:00:00`).toISOString();
-      setItens(await api<Agendamento[]>('GET', `/api/agenda?de=${encodeURIComponent(de)}&ate=${encodeURIComponent(ate)}`));
+      setItens(
+        await api<Agendamento[]>(
+          'GET',
+          `/api/agenda?de=${encodeURIComponent(de)}&ate=${encodeURIComponent(ate)}`
+        )
+      );
     } catch (e) {
       setErro(e);
     }

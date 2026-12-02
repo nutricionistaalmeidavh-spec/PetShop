@@ -162,7 +162,8 @@ export function gerarPdf({
     '<< /Type /Pages /Count ' + kids.length + ' /Kids [' + kids.map((id) => id + ' 0 R').join(' ') + '] >>'
   );
   const cabecalho = Buffer.from('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n', 'latin1');
-  const out = [cabecalho], offsets = [0];
+  const out = [cabecalho],
+    offsets = [0];
   let pos = cabecalho.length;
   for (const [i, objeto] of objects.entries()) {
     offsets.push(pos);
