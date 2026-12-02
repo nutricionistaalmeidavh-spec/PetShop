@@ -88,9 +88,11 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
     );
     if (!rows.length) return rows;
     const ids = rows.map((r) => Number(r.id));
-    const fotos = db.prepare(
-      `SELECT a.agendamento_id AS agendamentoId, f.id, f.tipo, f.em FROM atendimento_anexo f JOIN atendimento a ON a.id=f.atendimento_id WHERE a.agendamento_id IN (${ids.map(() => '?').join(',')}) AND f.tipo IN ('antes','depois') ORDER BY f.em,f.id`
-    ).all(...ids);
+    const fotos = db
+      .prepare(
+        `SELECT a.agendamento_id AS agendamentoId, f.id, f.tipo, f.em FROM atendimento_anexo f JOIN atendimento a ON a.id=f.atendimento_id WHERE a.agendamento_id IN (${ids.map(() => '?').join(',')}) AND f.tipo IN ('antes','depois') ORDER BY f.em,f.id`
+      )
+      .all(...ids);
     const porAgendamento = new Map<number, typeof fotos>();
     for (const foto of fotos) {
       const key = Number(foto.agendamentoId);

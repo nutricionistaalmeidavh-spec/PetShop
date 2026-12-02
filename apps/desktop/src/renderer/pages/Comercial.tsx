@@ -247,7 +247,9 @@ function PDV({
     [produtosCarrinho, setProdutosCarrinho] = useState<Record<string, Produto>>({});
   const [categoriaVitrine, setCategoriaVitrine] = useState<string | null>(null);
   const [soFavoritos, setSoFavoritos] = useState(false);
-  const favoritoEnvio = useEnvio((commandId, p: Produto) => api('POST', '/api/erp/produtos/' + p.id + '/favorito', { commandId, favorito: !p.favorito }));
+  const favoritoEnvio = useEnvio((commandId, p: Produto) =>
+    api('POST', '/api/erp/produtos/' + p.id + '/favorito', { commandId, favorito: !p.favorito })
+  );
   const categoriasVitrine = useDados<{ categoria: string }[]>('/api/erp/categorias', []);
   const vitrine = useDados<Produto[]>(
     '/api/erp/produtos?ativos=1&porPagina=8' +
@@ -412,11 +414,22 @@ function PDV({
               type="button"
               className={categoriaVitrine === null && !soFavoritos ? 'primario' : 'secundario'}
               aria-pressed={categoriaVitrine === null && !soFavoritos}
-              onClick={() => { setCategoriaVitrine(null); setSoFavoritos(false); }}
+              onClick={() => {
+                setCategoriaVitrine(null);
+                setSoFavoritos(false);
+              }}
             >
               Todos
             </button>
-            <button type="button" className={soFavoritos ? 'primario' : 'secundario'} aria-pressed={soFavoritos} onClick={() => { setSoFavoritos(!soFavoritos); setCategoriaVitrine(null); }}>
+            <button
+              type="button"
+              className={soFavoritos ? 'primario' : 'secundario'}
+              aria-pressed={soFavoritos}
+              onClick={() => {
+                setSoFavoritos(!soFavoritos);
+                setCategoriaVitrine(null);
+              }}
+            >
               <Star size={16} aria-hidden="true" /> Favoritos
             </button>
             {categoriasVitrine.dados.map(({ categoria }) => (
@@ -435,31 +448,45 @@ function PDV({
           <div className="pet-vitrine-grid">
             {vitrine.dados.map((p) => (
               <div className="pet-produto-bloco" key={p.id}>
-              <button
-                type="button"
-                className="pet-produto-card"
-                disabled={!caixa || p.disponivel <= 0}
-                onClick={() => add(p)}
-              >
-                <ProdutoIcone
-                  categoria={p.categoria}
-                  nome={p.nome}
-                  foto={p.temFoto ? '/api/fotos/produto/' + p.id : undefined}
-                />
-                <strong>{p.nome}</strong>
-                <span>
-                  {moeda(p.precoCentavos)}/{p.unidade}
-                </span>
-                <small>Disponível: {exibirQtd(p, p.disponivel)}</small>
-              </button>
-              <button type="button" className="secundario pet-favorito" aria-pressed={!!p.favorito} aria-label={(p.favorito ? 'Remover dos favoritos: ' : 'Favoritar: ') + p.nome} disabled={favoritoEnvio.enviando || vitrine.carregando} onClick={async () => {
-                if (await favoritoEnvio.enviar(p)) await vitrine.carregar();
-              }}><Star size={16} fill={p.favorito ? 'currentColor' : 'none'} aria-hidden="true" /> {p.favorito ? 'Favorito' : 'Favoritar'}</button>
+                <button
+                  type="button"
+                  className="pet-produto-card"
+                  disabled={!caixa || p.disponivel <= 0}
+                  onClick={() => add(p)}
+                >
+                  <ProdutoIcone
+                    categoria={p.categoria}
+                    nome={p.nome}
+                    foto={p.temFoto ? '/api/fotos/produto/' + p.id : undefined}
+                  />
+                  <strong>{p.nome}</strong>
+                  <span>
+                    {moeda(p.precoCentavos)}/{p.unidade}
+                  </span>
+                  <small>Disponível: {exibirQtd(p, p.disponivel)}</small>
+                </button>
+                <button
+                  type="button"
+                  className="secundario pet-favorito"
+                  aria-pressed={!!p.favorito}
+                  aria-label={(p.favorito ? 'Remover dos favoritos: ' : 'Favoritar: ') + p.nome}
+                  disabled={favoritoEnvio.enviando || vitrine.carregando}
+                  onClick={async () => {
+                    if (await favoritoEnvio.enviar(p)) await vitrine.carregar();
+                  }}
+                >
+                  <Star size={16} fill={p.favorito ? 'currentColor' : 'none'} aria-hidden="true" />{' '}
+                  {p.favorito ? 'Favorito' : 'Favoritar'}
+                </button>
               </div>
             ))}
           </div>
           {!vitrine.carregando && !vitrine.dados.length && (
-            <p className="meta">{soFavoritos ? 'Nenhum favorito neste filtro. Selecione Todos para favoritar produtos.' : 'Nenhum produto nesta categoria.'}</p>
+            <p className="meta">
+              {soFavoritos
+                ? 'Nenhum favorito neste filtro. Selecione Todos para favoritar produtos.'
+                : 'Nenhum produto nesta categoria.'}
+            </p>
           )}
           <Paginador lista={vitrine} />
         </section>

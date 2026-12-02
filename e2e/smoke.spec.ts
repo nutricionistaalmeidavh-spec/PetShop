@@ -86,7 +86,9 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   const historico = await (await page.request.get('/api/pets/' + pets[0].id + '/historico')).json();
   const base64 = (await page.screenshot({ clip: { x: 0, y: 0, width: 32, height: 32 } })).toString('base64');
   for (const tipo of ['antes', 'depois']) {
-    const foto = await page.request.post('/api/agenda/' + historico[0].id + '/anexos', { data: { commandId: randomUUID(), tipo, mime: 'image/png', base64 } });
+    const foto = await page.request.post('/api/agenda/' + historico[0].id + '/anexos', {
+      data: { commandId: randomUUID(), tipo, mime: 'image/png', base64 }
+    });
     expect(foto.ok()).toBeTruthy();
   }
   await page.screenshot({ path: 'test-results/agenda-pronto.png' });
