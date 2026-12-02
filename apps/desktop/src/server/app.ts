@@ -67,7 +67,7 @@ export async function criarApp({
   });
 
   app.addHook('onRequest', async (req, rep) => {
-    const path = req.url.split('?')[0]!;
+    const path = req.url.split('?')[0] ?? '';
     if (!modoLan && !/^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(req.host))
       throw new ErroHttp(403, 'Host não autorizado.');
     if (path.startsWith('/api/')) {

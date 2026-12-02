@@ -36,7 +36,7 @@ const obrigatorios: Record<Tipo, string[]> = {
 };
 function lerCSV(input: string) {
   const text = input.replace(/^\uFEFF/, '');
-  const delimiter = text.split(/\r?\n/, 1)[0]!.includes(';') ? ';' : ',';
+  const delimiter = (text.split(/\r?\n/, 1)[0] ?? '').includes(';') ? ';' : ',';
   const rows: { linha: number; cells: string[] }[] = [];
   let linha = 1,
     inicio = 1,
@@ -56,7 +56,7 @@ function lerCSV(input: string) {
     inicio = linha + 1;
   };
   for (let i = 0; i < text.length; i++) {
-    const c = text[i]!;
+    const c = text.charAt(i);
     if (quoted) {
       if (c === '"') {
         if (text[i + 1] === '"') {
@@ -97,8 +97,10 @@ function lerCSV(input: string) {
 const inteiro = (s: string | undefined) => (s !== undefined && /^\d+$/.test(s.trim()) ? Number(s) : NaN);
 type Linha = { linha: number; nome: string; tipo: Tipo; dados: unknown; chave: string };
 function preparar(db: Db, tipo: Tipo, raw: string) {
-  const rows = lerCSV(raw),
-    head = rows.shift()!.cells.map((x) => x.trim().toLowerCase());
+  const rows = lerCSV(raw);
+  const cabecalho = rows.shift();
+  if (!cabecalho) throw new ErroHttp(400, 'Cabeçalho ausente.');
+  const head = cabecalho.cells.map((x) => x.trim().toLowerCase());
   if (new Set(head).size !== head.length || obrigatorios[tipo].some((k) => !head.includes(k)))
     throw new ErroHttp(400, 'Cabeçalho inválido. Use o modelo de ' + tipo + '.');
   const erros: { linha: number; mensagem: string }[] = [],
@@ -107,7 +109,7 @@ function preparar(db: Db, tipo: Tipo, raw: string) {
   for (const row of rows) {
     try {
       if (row.cells.length !== head.length) throw Error('Número de colunas diferente do cabeçalho.');
-      const r = Object.fromEntries(head.map((k, i) => [k, row.cells[i]!.trim()])),
+      const r = Object.fromEntries(head.map((k, i) => [k, (row.cells[i] ?? '').trim()])),
         commandId = randomUUID();
       let dados: unknown,
         nome = '',
@@ -153,11 +155,12 @@ function preparar(db: Db, tipo: Tipo, raw: string) {
         const tutores = db
           .prepare('SELECT id FROM tutor WHERE telefone=? AND arquivado_em IS NULL')
           .all(tel) as { id: number }[];
-        if (tutores.length !== 1)
+        const [tutor] = tutores;
+        if (!tutor || tutores.length !== 1)
           throw Error('Telefone do tutor precisa identificar exatamente um tutor ativo.');
         const d = petSchema.parse({
           commandId,
-          tutorId: tutores[0]!.id,
+          tutorId: tutor.id,
           nome: r.nome,
           especie: r.especie,
           raca: r.raca ?? null,

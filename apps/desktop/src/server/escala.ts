@@ -143,10 +143,10 @@ export function rotasEscala(app: FastifyInstance, db: Db) {
           throw naoEncontrado('Profissional');
         const rows = [...d.horarios].sort((a, b) => a.dia - b.dia || a.inicio - b.inicio);
         if (
-          rows.some(
-            (h, i) =>
-              h.inicio >= h.fim || (i > 0 && rows[i - 1]!.dia === h.dia && rows[i - 1]!.fim > h.inicio)
-          )
+          rows.some((h, i) => {
+            const anterior = rows[i - 1];
+            return h.inicio >= h.fim || (anterior !== undefined && anterior.dia === h.dia && anterior.fim > h.inicio);
+          })
         )
           throw new ErroHttp(400, 'Horários sobrepostos ou inválidos.');
         if (!d.configurada && rows.length)
