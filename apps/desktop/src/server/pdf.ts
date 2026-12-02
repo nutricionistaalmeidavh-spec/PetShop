@@ -99,10 +99,8 @@ export function gerarPdf({
   if (!registros.length) {
     txt('Nenhum registro encontrado.', 46, y - 12, 10);
   }
-  for (let i = 0; i < registros.length; i++) {
-    const row = registros[i]!,
-      wrapped = colunas.map((c, j) => linhas(row[j], Math.max(5, Math.floor((c.largura - 8) / 5.4)))),
-      height = Math.max(...wrapped.map((a) => a.length)) * 12 + 10;
+  for (const [i, row] of registros.entries()) {
+    const wrapped = colunas.map((c, j) => linhas(row[j], Math.max(5, Math.floor((c.largura - 8) / 5.4))));
     let offset = 0;
     const maxLines = Math.max(...wrapped.map((a) => a.length));
     while (offset < maxLines) {
@@ -115,17 +113,16 @@ export function gerarPdf({
       const h = take * 12 + 10;
       if (i % 2 === 0) rect(42, y - h, 511, h, '0.96 0.97 0.99');
       let x = 46;
-      for (let j = 0; j < colunas.length; j++) {
+      for (const [j, coluna] of colunas.entries()) {
         for (let k = 0; k < take; k++) txt(wrapped[j]?.[offset + k] ?? '', x, y - 13 - k * 12, 9, 'F3');
-        x += colunas[j]!.largura;
+        x += coluna.largura;
       }
       y -= h;
       offset += take;
     }
-    void height;
   }
-  for (let i = 0; i < pages.length; i++) {
-    page = pages[i]!;
+  for (const [i, pagina] of pages.entries()) {
+    page = pagina;
     txt('PetShop ArtiSys | Relatório gerencial, não fiscal', 42, 34, 9, 'F1');
     txt('Página ' + (i + 1) + '/' + pages.length, 475, 34, 9, 'F1');
   }
@@ -164,12 +161,13 @@ export function gerarPdf({
   objects[1] = Buffer.from(
     '<< /Type /Pages /Count ' + kids.length + ' /Kids [' + kids.map((id) => id + ' 0 R').join(' ') + '] >>'
   );
-  const out = [Buffer.from('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n', 'latin1')],
+  const cabecalho = Buffer.from('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n', 'latin1');
+  const out = [cabecalho],
     offsets = [0];
-  let pos = out[0]!.length;
-  for (let i = 0; i < objects.length; i++) {
+  let pos = cabecalho.length;
+  for (const [i, objeto] of objects.entries()) {
     offsets.push(pos);
-    const o = Buffer.concat([Buffer.from(i + 1 + ' 0 obj\n'), objects[i]!, Buffer.from('\nendobj\n')]);
+    const o = Buffer.concat([Buffer.from(i + 1 + ' 0 obj\n'), objeto, Buffer.from('\nendobj\n')]);
     out.push(o);
     pos += o.length;
   }

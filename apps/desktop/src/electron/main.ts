@@ -38,10 +38,15 @@ async function iniciar() {
       callback('');
       return;
     }
+    const proprietaria = janela;
+    if (!proprietaria || proprietaria.isDestroyed()) {
+      callback('');
+      return;
+    }
     const opcoes = ports.slice(0, 12),
       buttons = [...opcoes.map((p) => p.portName || p.portId), 'Cancelar'];
     void dialog
-      .showMessageBox(janela!, {
+      .showMessageBox(proprietaria, {
         type: 'question',
         title: 'Selecionar balança',
         message: 'Escolha a porta serial da balança',
@@ -90,7 +95,9 @@ type Atualizador = {
 async function verificarAtualizacao(db: Db, dataDir: string) {
   try {
     // Dependência instalada apenas no pacote Windows distribuível.
-    const { autoUpdater } = require('electron-updater') as { autoUpdater: Atualizador };
+    const pacote = 'electron-updater';
+    const { default: modulo } = (await import(pacote)) as { default: { autoUpdater: Atualizador } };
+    const { autoUpdater } = modulo;
     autoUpdater.autoDownload = false;
     autoUpdater.autoInstallOnAppQuit = false;
     let disponivel: string | null = null;

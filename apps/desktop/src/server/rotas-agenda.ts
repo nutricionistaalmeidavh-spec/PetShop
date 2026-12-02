@@ -213,7 +213,9 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
           auditar(db, u.id, 'criar', 'agendamento', id);
           criados.push({ id, fim: fim.toISOString() });
         }
-        return { ...criados[0]!, precoCentavos, ids: criados.map((c) => c.id), serieId };
+        const [primeiro] = criados;
+        if (!primeiro) throw new Error('Nenhum agendamento criado.');
+        return { ...primeiro, precoCentavos, ids: criados.map((c) => c.id), serieId };
       },
       { autor: u.id, dados: d }
     );

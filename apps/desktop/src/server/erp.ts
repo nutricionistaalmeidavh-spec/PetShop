@@ -539,7 +539,9 @@ export function rotasErp(app: FastifyInstance, db: Db) {
         consumirEstoque(db, l.p.id, l.quantidade, 'venda', id, u);
       }
       if (at) {
-        finalizarGestao(db, at.id, d.agendamentoId!, u, 'pdv', at.preco_centavos);
+        const agendamentoId = d.agendamentoId;
+        if (agendamentoId === undefined) throw new Error('Atendimento sem identificação de agendamento.');
+        finalizarGestao(db, at.id, agendamentoId, u, 'pdv', at.preco_centavos);
         db.prepare(
           'INSERT INTO venda_item(id,venda_id,produto_id,descricao,quantidade,preco,total) VALUES(?,?,?,?,?,?,?)'
         ).run(uuid(), id, null, 'Atendimento #' + d.agendamentoId, 1, at.preco_centavos, at.preco_centavos);
@@ -548,11 +550,11 @@ export function rotasErp(app: FastifyInstance, db: Db) {
         ).run(at.id, at.preco_centavos, u, agora());
         db.prepare('UPDATE atendimento SET check_out=?,revision=revision+1 WHERE id=?').run(agora(), at.id);
         db.prepare("UPDATE agendamento SET status='entregue',revision=revision+1 WHERE id=?").run(
-          d.agendamentoId!
+          agendamentoId
         );
         db.prepare(
           "INSERT INTO agendamento_status(agendamento_id,de,para,usuario_id,em) VALUES(?,'pronto','entregue',?,?)"
-        ).run(d.agendamentoId!, u, agora());
+        ).run(agendamentoId, u, agora());
       }
       for (const pg of d.pagamentos)
         if (pg.forma !== 'fiado') movimentoFinanceiro(db, u, id, 'venda', pg.forma, pg.valorCentavos);

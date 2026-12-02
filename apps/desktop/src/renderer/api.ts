@@ -30,7 +30,7 @@ export async function apiDetalhes<T>(
   return { dados: json as T, headers: r.headers };
 }
 
-export async function api<T = any>(
+export async function api<T = unknown>(
   metodo: 'GET' | 'POST',
   url: string,
   corpo?: unknown,

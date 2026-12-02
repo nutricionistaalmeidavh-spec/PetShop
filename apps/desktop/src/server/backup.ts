@@ -81,7 +81,8 @@ function validarCopia(db: Db, arquivo: string) {
     const versao = copia.prepare('SELECT MAX(id) AS id FROM schema_migrations').get() as {
       id: number | null;
     };
-    if (!versao.id || versao.id > MIGRATIONS.at(-1)!.id) throw new Error('Backup de versão incompatível.');
+    const ultima = MIGRATIONS.at(-1);
+    if (!ultima || !versao.id || versao.id > ultima.id) throw new Error('Backup de versão incompatível.');
   } finally {
     copia.close();
   }

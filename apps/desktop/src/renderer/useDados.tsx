@@ -41,12 +41,13 @@ export function useDados<T>(url: string, inicial: T) {
       if (id === seq.current) setCarregando(false);
     }
   }, [url, pagina, chave]);
+  const invalidar = useCallback(() => {
+    seq.current++;
+  }, []);
   useEffect(() => {
     void carregar();
-    return () => {
-      seq.current++;
-    };
-  }, [carregar]);
+    return invalidar;
+  }, [carregar, invalidar]);
   const atual = resultado?.chave === chave ? resultado : null;
   return {
     dados: atual?.dados ?? inicialRef.current,

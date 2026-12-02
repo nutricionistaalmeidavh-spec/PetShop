@@ -13,7 +13,7 @@
     "test": "vitest run",
     "build": "pnpm --filter @petshop/desktop build",
     "e2e": "playwright test",
-    "lint": "eslint apps/desktop/src packages e2e",
+    "lint": "eslint apps/desktop/src packages e2e --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

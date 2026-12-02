@@ -96,7 +96,12 @@ export function Agenda({
       const intervalo = intervaloAgenda(dia, periodo);
       const de = new Date(`${intervalo.inicio}T00:00:00`).toISOString();
       const ate = new Date(`${intervalo.fim}T00:00:00`).toISOString();
-      setItens(await api('GET', `/api/agenda?de=${encodeURIComponent(de)}&ate=${encodeURIComponent(ate)}`));
+      setItens(
+        await api<Agendamento[]>(
+          'GET',
+          `/api/agenda?de=${encodeURIComponent(de)}&ate=${encodeURIComponent(ate)}`
+        )
+      );
     } catch (e) {
       setErro(e);
     }
@@ -666,7 +671,7 @@ interface PetBusca {
 interface Servico {
   id: number;
   nome: string;
-  tabela: Record<string, { precoCentavos: number; duracaoMin: number }>;
+  tabela: Record<PetBusca['porte'], { precoCentavos: number; duracaoMin: number }>;
 }
 
 function NovoAgendamento({
@@ -707,8 +712,8 @@ function NovoAgendamento({
     servico && pet
       ? [servico, ...(servicos ?? []).filter((s) => s.id !== servico.id && adicionais.includes(s.id))].reduce(
           (n, s) => ({
-            precoCentavos: n.precoCentavos + s.tabela[pet.porte]!.precoCentavos,
-            duracaoMin: n.duracaoMin + s.tabela[pet.porte]!.duracaoMin
+            precoCentavos: n.precoCentavos + s.tabela[pet.porte].precoCentavos,
+            duracaoMin: n.duracaoMin + s.tabela[pet.porte].duracaoMin
           }),
           { precoCentavos: 0, duracaoMin: 0 }
         )

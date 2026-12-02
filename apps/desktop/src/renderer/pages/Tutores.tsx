@@ -261,7 +261,10 @@ function FichaTutor({
   const [novoPet, setNovoPet] = useState(false);
   const [editarTutor, setEditarTutor] = useState(false);
   const [editarPet, setEditarPet] = useState<number | null>(null);
-  const carregar = useCallback(() => api('GET', `/api/tutores/${id}`).then(setT, setErro), [id]);
+  const carregar = useCallback(
+    () => api<Omit<TutorDetalhe, 'pets'> & { pets: Pet[] }>('GET', `/api/tutores/${id}`).then(setT, setErro),
+    [id]
+  );
   useEffect(() => {
     void carregar();
   }, [carregar]);

@@ -41,7 +41,7 @@ export function rotasTelemetria(app: FastifyInstance, db: Db, modoLan: boolean) 
     );
   });
   app.addHook('onResponse', async (req, rep) => {
-    const evento = req.method === 'POST' ? allow[req.url.split('?')[0]!] : undefined;
+    const evento = req.method === 'POST' ? allow[req.url.split('?')[0] ?? ''] : undefined;
     if (!evento || rep.statusCode < 200 || rep.statusCode >= 300) return;
     try {
       if (ativo()) {
