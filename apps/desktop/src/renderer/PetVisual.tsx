@@ -1,3 +1,4 @@
+import { Mascote, type CenaMascote } from './Mascote.tsx';
 import { useState } from 'react';
 import {
   Bath,
@@ -117,12 +118,6 @@ export function TaxiPetIcone() {
   );
 }
 
-export function IlustracaoPet() {
-  return (
-    <div className="ilustracao-pet" aria-hidden="true">
-      <Dog size={46} strokeWidth={1.5} />
-      <PawPrint size={19} strokeWidth={1.5} />
-      <Cat size={37} strokeWidth={1.5} />
-    </div>
-  );
+export function IlustracaoPet({ cena = 'boas-vindas' }: { cena?: CenaMascote }) {
+  return <div className="ilustracao-pet"><Mascote cena={cena} /></div>;
 }

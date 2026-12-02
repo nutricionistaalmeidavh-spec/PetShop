@@ -1,3 +1,5 @@
+import { PetLoading } from '../Mascote.tsx';
+import { confirmarOperacao } from '../GuiaPet.tsx';
 import { PetAvatar, EtapaIcone } from '../PetVisual.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -286,7 +288,7 @@ export function Agenda({
         )}
       </Dialogo>
       <Erro erro={erro} />
-      {itens === null && !erro && <p className="carregando">Carregando agenda…</p>}
+      {itens === null && !erro && <PetLoading texto="Carregando agenda…" skeleton />}
       {itens !== null && filtrados.length > 0 && (
         <section className="pet-resumo-grid" aria-label="Resumo operacional da agenda">
           {(['agendado', 'check_in', 'em_banho', 'em_tosa', 'pronto', 'entregue'] as const).map((s) => (
@@ -302,6 +304,7 @@ export function Agenda({
       )}
       {(periodo === 1 || painel) && itens?.length === 0 && (
         <Vazio
+          cena="agenda"
           icone={<PawPrint size={32} />}
           titulo="Nenhum atendimento neste dia"
           texto={
@@ -449,8 +452,10 @@ function CartaoAgendamento(props: {
   async function mudar(para: StatusAgendamento) {
     if (para === 'cancelado') return props.aoCancelar();
     const r = await envio.enviar(para);
-    if (r) props.aoAtualizar(r);
-    else props.aoConflito();
+    if (r) {
+      props.aoAtualizar(r);
+      if (para === 'entregue') confirmarOperacao('Atendimento concluído!', a.pet + ' foi entregue e o acerto foi registrado.');
+    } else props.aoConflito();
   }
 
   const tipoMsg =
@@ -518,7 +523,7 @@ function CartaoAgendamento(props: {
         )}
         {a.observacoes && <p className="meta">{a.observacoes}</p>}
         {props.podeAgendar && a.status === 'pronto' && (
-          <Campo rotulo="Acerto financeiro">
+          <Campo rotulo="Acerto financeiro" ajuda="Informe a forma de acerto antes da entrega. Use pendência do tutor para contas a receber ou uma sessão pré-paga quando disponível.">
             <select value={acerto} onChange={(e) => setAcerto(e.target.value)}>
               <option value="">Selecione antes da entrega</option>
               <option value="dinheiro">Dinheiro recebido</option>

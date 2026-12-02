@@ -1,3 +1,5 @@
+import { Mascote, PetLoading } from '../Mascote.tsx';
+import { confirmarOperacao } from '../GuiaPet.tsx';
 import { Star } from 'lucide-react';
 import { FotoCadastro } from '../FotoCadastro.tsx';
 import { ProdutoIcone } from '../PetVisual.tsx';
@@ -314,6 +316,7 @@ function PDV({
   async function finalizar() {
     const r = await envio.enviar();
     if (r) {
+      confirmarOperacao('Venda registrada!', 'Pagamento e venda registrados com sucesso.');
       setCarrinho({});
       setProdutosCarrinho({});
       setPgs([]);
@@ -355,7 +358,7 @@ function PDV({
       <section className="cartao">
         <h2>Nova venda</h2>
         <div className="grade-2">
-          <Campo rotulo="Produto / código de barras (F2)">
+          <Campo rotulo="Produto / código de barras (F2)" ajuda="Busque pelo nome ou escaneie o código de barras e pressione Enter. F2 retorna ao campo de busca.">
             <input
               ref={input}
               value={busca}
@@ -445,6 +448,7 @@ function PDV({
             ))}
           </div>
           <Erro erro={vitrine.erro || categoriasVitrine.erro || favoritoEnvio.erro} />
+          {vitrine.carregando && <PetLoading texto="Carregando catálogo…" skeleton />}
           <div className="pet-vitrine-grid">
             {vitrine.dados.map((p) => (
               <div className="pet-produto-bloco" key={p.id}>
@@ -482,11 +486,11 @@ function PDV({
             ))}
           </div>
           {!vitrine.carregando && !vitrine.dados.length && (
-            <p className="meta">
+            <div className="pet-vitrine-vazio"><Mascote cena="estoque" compacto /><p className="meta">
               {soFavoritos
                 ? 'Nenhum favorito neste filtro. Selecione Todos para favoritar produtos.'
                 : 'Nenhum produto nesta categoria.'}
-            </p>
+            </p></div>
           )}
           <Paginador lista={vitrine} />
         </section>

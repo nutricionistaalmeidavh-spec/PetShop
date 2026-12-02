@@ -1,3 +1,4 @@
+import { PetLoading } from '../Mascote.tsx';
 import { FotoCadastro } from '../FotoCadastro.tsx';
 import { EtapaIcone } from '../PetVisual.tsx';
 import { ROTULO_STATUS, type StatusAgendamento } from '@petshop/domain';
@@ -103,7 +104,7 @@ export function Tutores({
         />
       </div>
       <Erro erro={erro} />
-      {dados === null && !erro && <p className="carregando">Carregando…</p>}
+      {dados === null && !erro && <PetLoading texto="Carregando tutores e pets…" skeleton />}
       {dados?.total === 0 && (
         <Vazio
           icone={<Users size={32} />}
@@ -275,7 +276,7 @@ function FichaTutor({
   }, [carregar]);
 
   if (erro) return <Erro erro={erro} />;
-  if (!t) return <p className="carregando">Carregando…</p>;
+  if (!t) return <PetLoading texto="Carregando ficha do tutor…" />;
   return (
     <div className="ficha">
       <h3>{t.nome}</h3>
