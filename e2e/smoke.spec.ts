@@ -18,6 +18,22 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
 
   // Agenda vazia orienta
   await expect(page.getByText('Nenhum atendimento neste dia')).toBeVisible();
+  await expect(page.getByRole('complementary', { name: 'Primeiros passos' })).toBeVisible();
+  await page.getByRole('button', { name: 'Começar guia' }).click();
+  const guia = page.getByRole('dialog', { name: 'Guia de início' });
+  await expect(guia.getByRole('heading', { name: 'Boas-vindas ao PetShop ArtiSys' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/p4-guia-boas-vindas.png' });
+  await guia.getByRole('button', { name: 'Começar agora' }).click();
+  await expect(guia.getByRole('heading', { name: 'Agende banhos e tosas' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/p4-guia-agenda.png' });
+  await guia.getByRole('button', { name: 'Próximo' }).click();
+  await expect(guia.getByRole('heading', { name: 'Resultados da sua loja' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/p4-guia-resultados.png' });
+  await guia.getByRole('button', { name: 'Começar a usar' }).click();
+  await expect(guia).not.toBeVisible();
+  await page.getByRole('button', { name: 'Guia de início' }).click();
+  await guia.getByRole('button', { name: 'Pular tutorial' }).click();
+  await expect(guia).not.toBeVisible();
 
   // Serviço com preço por porte
   await page.getByRole('navigation').getByRole('button', { name: 'Serviços' }).click();
