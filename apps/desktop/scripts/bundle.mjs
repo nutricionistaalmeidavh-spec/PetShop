@@ -9,6 +9,7 @@ await build({
   format: 'cjs',
   target: 'node22',
   external: ['electron', 'fastify', '@fastify/*', 'zod', 'electron-updater', 'exceljs'],
+  define: { __PETSHOP_COMMERCIAL_JWK__: JSON.stringify(process.env.PETSHOP_COMMERCIAL_PUBLIC_JWK || '') },
   sourcemap: true
 });
 console.log('Electron main empacotado em dist/electron/main.cjs');

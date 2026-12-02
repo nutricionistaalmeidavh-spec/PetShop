@@ -10,9 +10,10 @@ cpSync(join(desktop, 'dist'), join(stage, 'dist'), { recursive: true });
 const versao = JSON.parse(readFileSync(join(desktop, 'package.json'), 'utf8')).version;
 const dep = (nome) =>
   JSON.parse(readFileSync(join(desktop, 'node_modules', nome, 'package.json'), 'utf8')).version;
+const comercial = Boolean(process.env.PETSHOP_COMMERCIAL_PUBLIC_JWK);
 const pkg = {
   name: 'petshop-artisys',
-  productName: 'PetShop ArtiSys',
+  productName: comercial ? 'PetShop ArtiSys Comercial' : 'PetShop ArtiSys',
   version: versao,
   description: 'PetShop ArtiSys — gestão local',
   author: 'ArtiSys',
@@ -27,11 +28,11 @@ const pkg = {
     'electron-updater': '6.6.2'
   },
   build: {
-    appId: 'dev.artisys.petshop',
+    appId: comercial ? 'dev.artisys.petshop.comercial' : 'dev.artisys.petshop',
     electronVersion: dep('electron'),
     directories: { output: join(root, 'artifacts') },
     files: ['dist/**/*', 'package.json', 'node_modules/**/*'],
-    win: { target: 'nsis', artifactName: 'PetShop-ArtiSys-${version}-Setup-${arch}.${ext}' },
+    win: { target: 'nsis', artifactName: comercial ? 'PetShop-ArtiSys-Comercial-Setup-${arch}.${ext}' : 'PetShop-ArtiSys-${version}-Setup-${arch}.${ext}' },
     nsis: {
       oneClick: false,
       perMachine: false,
