@@ -291,7 +291,10 @@ export function Agenda({
         <section className="pet-resumo-grid" aria-label="Resumo operacional da agenda">
           {(['agendado', 'check_in', 'em_banho', 'em_tosa', 'pronto', 'entregue'] as const).map((s) => (
             <div className="pet-resumo" key={s}>
-              <span className="pet-item"><EtapaIcone status={s} />{ROTULO_STATUS[s]}</span>
+              <span className="pet-item">
+                <EtapaIcone status={s} />
+                {ROTULO_STATUS[s]}
+              </span>
               <strong>{filtrados.filter((a) => a.status === s).length}</strong>
             </div>
           ))}
@@ -499,10 +502,14 @@ function CartaoAgendamento(props: {
           </span>
         </div>
         <p className="meta">
-          {a.raca && a.raca + ' · '}{a.servico} · {ROTULO_PORTE[a.porte]} · {formatarCentavos(a.precoCentavos)} · Tutor: {a.tutor}
+          {a.raca && a.raca + ' · '}
+          {a.servico} · {ROTULO_PORTE[a.porte]} · {formatarCentavos(a.precoCentavos)} · Tutor: {a.tutor}
           {a.profissional ? ' · ' + a.profissional : ''}
         </p>
-        <div className="pet-item meta">Tutor: {a.tutor} · {a.telefone} · {a.profissional || 'Sem profissional atribuído'} · Previsão: {hora(a.fim)}</div>
+        <div className="pet-item meta">
+          Tutor: {a.tutor} · {a.telefone} · {a.profissional || 'Sem profissional atribuído'} · Previsão:{' '}
+          {hora(a.fim)}
+        </div>
         {(a.alergias || a.temperamento) && (
           <p className="aviso-pet">
             <AlertTriangle size={14} aria-hidden />{' '}

@@ -16,7 +16,15 @@ import {
   XCircle
 } from 'lucide-react';
 
-export function PetAvatar({ especie, pequeno = false, foto }: { especie?: string; pequeno?: boolean; foto?: string }) {
+export function PetAvatar({
+  especie,
+  pequeno = false,
+  foto
+}: {
+  especie?: string;
+  pequeno?: boolean;
+  foto?: string;
+}) {
   const [falha, setFalha] = useState('');
   const Icon = especie === 'cao' ? Dog : especie === 'gato' ? Cat : PawPrint;
   const classe = especie === 'gato' ? 'pet-avatar-gato' : 'pet-avatar-padrao';
@@ -66,7 +74,15 @@ export function ServicoIcone({ categoria }: { categoria: string }) {
   );
 }
 
-export function ProdutoIcone({ categoria, nome = '', foto }: { categoria: string; nome?: string; foto?: string }) {
+export function ProdutoIcone({
+  categoria,
+  nome = '',
+  foto
+}: {
+  categoria: string;
+  nome?: string;
+  foto?: string;
+}) {
   const [falha, setFalha] = useState('');
   const texto = (categoria + ' ' + nome)
     .toLowerCase()
@@ -83,7 +99,11 @@ export function ProdutoIcone({ categoria, nome = '', foto }: { categoria: string
           : Package;
   return (
     <span className="pet-avatar pequeno" aria-hidden="true">
-      {foto && falha !== foto ? <img src={foto} alt="" loading="lazy" onError={() => setFalha(foto)} /> : <Icon size={17} />}
+      {foto && falha !== foto ? (
+        <img src={foto} alt="" loading="lazy" onError={() => setFalha(foto)} />
+      ) : (
+        <Icon size={17} />
+      )}
     </span>
   );
 }

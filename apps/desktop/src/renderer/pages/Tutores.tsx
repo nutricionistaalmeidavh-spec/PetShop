@@ -338,13 +338,25 @@ function FichaTutor({
                   {ESPECIE[p.especie]} · {p.raca ?? 'SRD'} · {ROTULO_PORTE[p.porte]}
                   {p.pesoGramas ? ` · ${(p.pesoGramas / 1000).toLocaleString('pt-BR')} kg` : ''}
                 </div>
-                {p.nascimento && <div className="meta">Nascimento: {new Date(p.nascimento + 'T12:00:00').toLocaleDateString('pt-BR')}</div>}
+                {p.nascimento && (
+                  <div className="meta">
+                    Nascimento: {new Date(p.nascimento + 'T12:00:00').toLocaleDateString('pt-BR')}
+                  </div>
+                )}
                 {p.observacoes && <div className="meta">{p.observacoes}</div>}
               </div>
             </div>
             {podeEscrever && (
               <>
-                <FotoCadastro tipo="pet" id={p.id} temFoto={!!p.temFoto} aoSalvar={() => { void carregar(); aoMudar(); }} />
+                <FotoCadastro
+                  tipo="pet"
+                  id={p.id}
+                  temFoto={!!p.temFoto}
+                  aoSalvar={() => {
+                    void carregar();
+                    aoMudar();
+                  }}
+                />
                 <Historico petId={p.id} />
                 <Pacotes petId={p.id} podeReembolsar={podeReembolsar} />
                 <div className="acoes">
@@ -517,7 +529,8 @@ function HistoricoLista({ petId }: { petId: number }) {
         ) : (
           lista.dados.map((a) => (
             <li key={a.id}>
-              <EtapaIcone status={a.status} /> {new Date(a.inicio).toLocaleString('pt-BR')} · {a.servico} · {ROTULO_STATUS[a.status]}
+              <EtapaIcone status={a.status} /> {new Date(a.inicio).toLocaleString('pt-BR')} · {a.servico} ·{' '}
+              {ROTULO_STATUS[a.status]}
             </li>
           ))
         )}
