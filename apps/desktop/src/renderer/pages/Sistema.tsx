@@ -19,6 +19,9 @@ export function Sistema({
   modoLan?: boolean;
   licencaComercial?: { ativa: boolean; email: string | null; expiraEm: string | null };
 }) {
+  const validadeComercial = licencaComercial?.expiraEm
+    ? new Date(licencaComercial.expiraEm).toLocaleDateString('pt-BR')
+    : 'Vitalícia';
   const [usuarios, setUsuarios] = useState<Usuario[] | null>(null);
   const [erro, setErro] = useState<unknown>(null);
   const [novo, setNovo] = useState(false);
@@ -86,11 +89,7 @@ export function Sistema({
               <h2>Licença comercial</h2>
               <p>{licencaComercial.ativa ? 'Ativa' : 'Inativa'} · validação local</p>
               <p>E-mail: {licencaComercial.email}</p>
-              <p>
-                Validade: {licencaComercial.expiraEm
-                  ? new Date(licencaComercial.expiraEm).toLocaleDateString('pt-BR')
-                  : 'Vitalícia'}
-              </p>
+              <p>Validade: {validadeComercial}</p>
             </section>
           ) : (
             <Licenca />
