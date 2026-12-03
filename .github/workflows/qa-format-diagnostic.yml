@@ -1,0 +1,23 @@
+name: Diagnóstico de formatação
+on:
+  push:
+    branches: [qa/format-visual-diagnostic]
+permissions:
+  contents: read
+jobs:
+  diff:
+    runs-on: ubuntu-latest
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: |
+          pnpm exec prettier --write qa/capture-ui0.mjs
+          git diff -- qa/capture-ui0.mjs
+          pnpm format:check
