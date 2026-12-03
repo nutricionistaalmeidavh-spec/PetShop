@@ -101,7 +101,8 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await perfil.getByRole('button', { name: 'Abrir ficha completa' }).click();
   await expect(ficha).toBeVisible();
   await ficha.getByRole('button', { name: 'Fechar' }).click();
-  // Agendar
+  // Agendar com duas estações sequenciais
+  for(const [nome,tipo] of [['Banheira QA','banheira'],['Secador QA','secador']]){const r=await page.request.post('/api/estacoes',{data:{commandId:randomUUID(),nome,tipo}});expect(r.ok()).toBeTruthy();}
   await page.getByRole('navigation').getByRole('button', { name: 'Agenda' }).click();
   await page.getByRole('button', { name: 'Novo agendamento' }).click();
   const dlgAg = page.getByRole('dialog', { name: 'Novo agendamento' });
@@ -117,6 +118,10 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await dlgAg.getByRole('button', { name: /Thor/ }).click();
   await dlgAg.getByLabel('Serviço').selectOption({ label: 'Banho completo' });
   await dlgAg.getByLabel('Horário').fill('10:30');
+  await dlgAg.getByLabel('Banho — estação').selectOption({label:'Banheira QA'});
+  await dlgAg.getByLabel('Secagem — estação').selectOption({label:'Secador QA'});
+  await expect(dlgAg.getByLabel('Secagem — início (min)')).not.toHaveValue('0');
+  await page.screenshot({path:'test-results/reservas-formulario.png'});
   await expect(dlgAg.getByText(/R\$\s?70,00/)).toBeVisible();
   await dlgAg.getByRole('button', { name: 'Agendar' }).click();
 
@@ -155,13 +160,19 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   const detalhe = page.getByRole('dialog', { name: 'Detalhes do atendimento' });
   await expect(detalhe.getByRole('button', { name: 'Thor', exact: true })).toBeVisible();
   await detalhe.getByRole('button', { name: 'Fechar' }).click();
+  await page.getByRole('button',{name:'Por estação',exact:true}).click();
+  const estacoes=page.getByRole('region',{name:'Agenda por estação'});
+  await expect(estacoes.getByText('Banheira QA',{exact:true}).first()).toBeVisible();
+  await expect(estacoes.getByText('Secador QA',{exact:true}).first()).toBeVisible();
+  await expect(estacoes.getByRole('button',{name:/Thor/})).toHaveCount(2);
+  await page.screenshot({path:'test-results/reservas-estacoes.png'});
   await page.getByRole('button', { name: 'Jornada', exact: true }).click();
   await expect(
     page.getByLabel('Jornada dos pets').getByRole('region', { name: 'Chegou' }).getByTestId('agendamento')
   ).toContainText('Thor');
   await page.getByRole('button', { name: 'Lista', exact: true }).click();
   // Fluxo de status até a entrega
-  for (const acao of ['Iniciar banho', 'Pronto']) {
+  for (const acao of ['Iniciar banho','Iniciar secagem', 'Pronto']) {
     await cartao.getByRole('button', { name: acao, exact: true }).click();
   }
   await expect(cartao.getByText('Pronto', { exact: true })).toBeVisible();

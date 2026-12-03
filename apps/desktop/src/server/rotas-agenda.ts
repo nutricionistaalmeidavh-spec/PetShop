@@ -37,6 +37,7 @@ const SELECT_AGENDAMENTO = `
          t.id AS tutorId, t.nome AS tutor, t.telefone, (t.consentimento_whatsapp_em IS NOT NULL) AS aceitaWhatsapp,
          COALESCE((SELECT GROUP_CONCAT(s2.nome,' + ') FROM agendamento_servico asi JOIN servico s2 ON s2.id=asi.servico_id WHERE asi.agendamento_id=a.id),s.nome) AS servico,
          a.profissional_id AS profissionalId,u.nome AS profissional,a.estacao_id AS estacaoId,(SELECT nome FROM estacao WHERE id=a.estacao_id) AS estacao,a.global_id AS globalId,a.serie_id AS serieId,
+         EXISTS(SELECT 1 FROM agendamento_status ast WHERE ast.agendamento_id=a.id AND ast.para='em_secagem') AS secagemRealizada,
          (SELECT json_group_array(json_object('etapa',r.etapa,'estacaoId',r.estacao_id,'estacao',e.nome,'inicioMin',r.inicio_min,'duracaoMin',r.duracao_min,'inicio',r.inicio,'fim',r.fim)) FROM reserva_estacao r JOIN estacao e ON e.id=r.estacao_id WHERE r.agendamento_id=a.id) AS reservasJson,
          (SELECT GROUP_CONCAT(asi.categoria,',') FROM agendamento_servico asi WHERE asi.agendamento_id=a.id) AS categorias,
          (SELECT ac.tipo FROM atendimento_acerto ac JOIN atendimento at ON at.id=ac.atendimento_id WHERE at.agendamento_id=a.id) AS acerto,

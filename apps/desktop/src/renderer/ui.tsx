@@ -198,12 +198,14 @@ export function Kpi({
 
 export function BarraEtapas({
   categorias,
-  status
+  status,
+  secagem=false
 }: {
   categorias?: string | null;
   status: StatusAgendamento;
+  secagem?:boolean;
 }) {
-  const etapas = etapasVisuais(categorias);
+  const etapas = etapasVisuais(categorias,secagem||status==='em_secagem');
   const atual = status === 'confirmado' ? 'agendado' : status;
   if (!etapas.includes(atual))
     return (

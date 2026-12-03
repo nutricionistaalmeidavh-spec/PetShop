@@ -60,6 +60,9 @@ describe('Design system Balcão acolhedor', () => {
     expect(etapasVisuais('tosa')).toEqual(['agendado', 'check_in', 'em_tosa', 'pronto', 'entregue']);
     expect(etapasVisuais('banho_tosa')).toContain('em_banho');
     expect(etapasVisuais('banho_tosa')).toContain('em_tosa');
+    expect(etapasVisuais('banho_tosa',true)).toContain('em_secagem');
+    expect(etapasVisuais('tosa',true)).not.toContain('em_secagem');
+    expect(etapasVisuais('banho')).not.toContain('em_secagem');
     expect(etapasVisuais(null)).not.toContain('em_banho');
   });
 });

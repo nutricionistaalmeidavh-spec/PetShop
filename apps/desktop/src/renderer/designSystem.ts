@@ -26,11 +26,11 @@ export function categoriaVisual(categorias?: string | null): CategoriaVisual {
 }
 
 /** Apresentação de estados existentes; não implica histórico nem autoriza transições. */
-export function etapasVisuais(categorias?: string | null): StatusAgendamento[] {
+export function etapasVisuais(categorias?: string | null,secagem=false): StatusAgendamento[] {
   const cat = (categorias ?? '').split(',');
   const etapas: StatusAgendamento[] = ['agendado', 'check_in'];
   if (cat.some((c) => ['banho', 'banho_tosa', 'hidratacao'].includes(c)))
-    etapas.push('em_banho', 'em_secagem');
+    etapas.push('em_banho', ...(secagem?['em_secagem' as const]:[]));
   if (cat.some((c) => ['tosa', 'banho_tosa'].includes(c))) etapas.push('em_tosa');
   return [...etapas, 'pronto', 'entregue'];
 }

@@ -1546,7 +1546,7 @@ describe('reservas por etapa e secagem', () => {
     expect(b.status).toBe(200);
     expect((await criar(pets[2], '2026-12-03T13:10:00Z')).status).toBe(409);
     expect(
-      (await criar(pets[2], '2026-12-03T15:00:00Z', [{ ...etapas[0], duracaoMin: 45 }, etapas[1]])).status
+      (await criar(pets[2], '2026-12-03T15:00:00Z', etapas.slice(0,2).map((r,i)=>i===0?{...r,duracaoMin:45}:r))).status
     ).toBe(400);
     expect(
       (
@@ -1558,6 +1558,9 @@ describe('reservas por etapa e secagem', () => {
         })
       ).status
     ).toBe(409);
+    expect((await req('POST','/api/agenda',{commandId:cmd(),petId:pets[2],servicoId:servico.json.id,inicio:'2026-12-03T13:00:00Z',estacaoId:ids[0]})).status).toBe(409);
+    expect((await criar(pets[2],'2026-12-03T15:00:00Z',etapas.map(r=>({...r,estacaoId:ids[2]})))).status).toBe(400);
+    const nova=await req('POST','/api/agenda/'+b.json.id+'/reagendar',{commandId:cmd(),revision:1,inicio:'2026-12-03T13:25:00Z',profissionalId:null});expect(nova.status).toBe(200);expect(nova.json.reservas[0].inicio).toBe('2026-12-03T13:25:00.000Z');
     const lista = await req('GET', '/api/agenda?de=2026-12-03T00:00:00Z&ate=2026-12-04T00:00:00Z');
     expect(lista.json[0].reservas).toHaveLength(3);
     const mudar = (id: number, para: string, revision: number) =>
@@ -1565,12 +1568,12 @@ describe('reservas por etapa e secagem', () => {
     expect((await mudar(a.json.id, 'check_in', 1)).status).toBe(200);
     expect((await mudar(a.json.id, 'em_banho', 2)).status).toBe(200);
     expect((await mudar(a.json.id, 'em_tosa', 3)).status).toBe(409);
-    expect((await mudar(b.json.id, 'check_in', 1)).status).toBe(200);
-    expect((await mudar(b.json.id, 'em_banho', 2)).status).toBe(409);
+    expect((await mudar(b.json.id, 'check_in', 2)).status).toBe(200);
+    expect((await mudar(b.json.id, 'em_banho', 3)).status).toBe(409);
     expect((await mudar(a.json.id, 'em_secagem', 3)).status).toBe(200);
-    expect((await mudar(b.json.id, 'em_banho', 2)).status).toBe(200);
-    expect((await mudar(b.json.id, 'em_secagem', 3)).status).toBe(409);
+    expect((await mudar(b.json.id, 'em_banho', 3)).status).toBe(200);
+    expect((await mudar(b.json.id, 'em_secagem', 4)).status).toBe(409);
     expect((await mudar(a.json.id, 'em_tosa', 4)).status).toBe(200);
-    expect((await mudar(b.json.id, 'em_secagem', 3)).status).toBe(200);
+    expect((await mudar(b.json.id, 'em_secagem', 4)).status).toBe(200);
   });
 });
