@@ -81,10 +81,10 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await buscaGlobal.getByRole('textbox').press('ArrowDown');
   await page.keyboard.press('Enter');
   const perfil = page.getByRole('dialog', { name: 'Perfil do pet' });
-  await expect(perfil.getByRole('heading',{name:'Thor',exact:true})).toBeVisible();
+  await expect(perfil.getByRole('heading', { name: 'Thor', exact: true })).toBeVisible();
   await expect(perfil.getByText('Alergias: Shampoo com perfume')).toBeVisible();
-  await expect(page.getByRole('heading',{name:'Tutores e pets',includeHidden:true})).toHaveCount(1);
-  await perfil.getByRole('button',{name:'Abrir ficha completa'}).click();
+  await expect(page.getByRole('heading', { name: 'Tutores e pets', includeHidden: true })).toHaveCount(1);
+  await perfil.getByRole('button', { name: 'Abrir ficha completa' }).click();
   await expect(ficha).toBeVisible();
   await ficha.getByRole('button', { name: 'Fechar' }).click();
   // Agendar
@@ -127,23 +127,25 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
     .click();
   await jornada
     .getByRole('button', { name: 'Arrastar Thor para etapa válida' })
-    .dragTo(jornada.getByTestId('etapa-check_in'),{targetPosition:{x:30,y:20}});
+    .dragTo(jornada.getByTestId('etapa-check_in'), { targetPosition: { x: 30, y: 20 } });
   await expect(jornada.getByRole('region', { name: 'Chegou' }).getByTestId('agendamento')).toContainText(
     'Thor'
   );
   await page.screenshot({ path: 'test-results/ui3-hoje.png', fullPage: true });
   await page.getByRole('navigation').getByRole('button', { name: 'Agenda', exact: true }).click();
-  await page.getByRole('button',{name:'Por profissional',exact:true}).click();
-  const linha=page.getByRole('region',{name:'Agenda por profissional'});
-  await expect(linha.getByRole('button',{name:/Thor/})).toBeVisible();
-  await page.screenshot({path:'test-results/ui5-profissionais.png'});
-  await linha.getByRole('button',{name:/Thor/}).click();
-  const detalhe=page.getByRole('dialog',{name:'Detalhes do atendimento'});
-  await expect(detalhe.getByRole('button',{name:'Thor',exact:true})).toBeVisible();
-  await detalhe.getByRole('button',{name:'Fechar'}).click();
-  await page.getByRole('button',{name:'Jornada',exact:true}).click();
-  await expect(page.getByLabel('Jornada dos pets').getByRole('region',{name:'Chegou'}).getByTestId('agendamento')).toContainText('Thor');
-  await page.getByRole('button',{name:'Lista',exact:true}).click();
+  await page.getByRole('button', { name: 'Por profissional', exact: true }).click();
+  const linha = page.getByRole('region', { name: 'Agenda por profissional' });
+  await expect(linha.getByRole('button', { name: /Thor/ })).toBeVisible();
+  await page.screenshot({ path: 'test-results/ui5-profissionais.png' });
+  await linha.getByRole('button', { name: /Thor/ }).click();
+  const detalhe = page.getByRole('dialog', { name: 'Detalhes do atendimento' });
+  await expect(detalhe.getByRole('button', { name: 'Thor', exact: true })).toBeVisible();
+  await detalhe.getByRole('button', { name: 'Fechar' }).click();
+  await page.getByRole('button', { name: 'Jornada', exact: true }).click();
+  await expect(
+    page.getByLabel('Jornada dos pets').getByRole('region', { name: 'Chegou' }).getByTestId('agendamento')
+  ).toContainText('Thor');
+  await page.getByRole('button', { name: 'Lista', exact: true }).click();
   // Fluxo de status até a entrega
   for (const acao of ['Iniciar banho', 'Pronto']) {
     await cartao.getByRole('button', { name: acao, exact: true }).click();
@@ -168,15 +170,15 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await expect(cartao.getByText('Entregue', { exact: true })).toBeVisible();
 
   await page.screenshot({ path: 'test-results/agenda-entregue.png', fullPage: true });
-  await cartao.getByRole('button',{name:'Thor',exact:true}).click();
-  await expect(perfil.getByRole('button',{name:'Fotos',exact:true})).toBeVisible();
-  await perfil.getByRole('button',{name:'Fotos',exact:true}).click();
+  await cartao.getByRole('button', { name: 'Thor', exact: true }).click();
+  await expect(perfil.getByRole('button', { name: 'Fotos', exact: true })).toBeVisible();
+  await perfil.getByRole('button', { name: 'Fotos', exact: true }).click();
   await expect(perfil.getByAltText('Foto antes do atendimento')).toBeVisible();
   await expect(perfil.getByAltText('Foto depois do atendimento')).toBeVisible();
-  await page.screenshot({path:'test-results/ui4-perfil-fotos.png'});
-  await perfil.getByRole('button',{name:'Documentos',exact:true}).click();
-  await expect(perfil.getByRole('link',{name:'Ordem de serviço PDF'})).toBeVisible();
-  await perfil.getByRole('button',{name:'Fechar'}).click();
+  await page.screenshot({ path: 'test-results/ui4-perfil-fotos.png' });
+  await perfil.getByRole('button', { name: 'Documentos', exact: true }).click();
+  await expect(perfil.getByRole('link', { name: 'Ordem de serviço PDF' })).toBeVisible();
+  await perfil.getByRole('button', { name: 'Fechar' }).click();
   await page.getByLabel('Período', { exact: true }).selectOption('7');
   await expect(page.getByRole('region', { name: 'Grade semanal por horário' })).toBeVisible();
   await page.screenshot({ path: 'test-results/agenda-semanal.png', fullPage: true });

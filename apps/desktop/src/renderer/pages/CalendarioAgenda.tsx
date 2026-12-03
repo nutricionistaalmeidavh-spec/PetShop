@@ -58,7 +58,13 @@ function EventoBotao({
       aria-label={hora(e.inicio) + ' ' + e.pet + ' ' + ROTULO_STATUS[e.status]}
     >
       <strong>
-        <PetAvatar nome={e.pet} especie={e.especie} pequeno foto={e.temFoto&&e.petId?'/api/fotos/pet/'+e.petId:undefined}/> <EtapaIcone status={e.status} /> {hora(e.inicio)} {e.pet}
+        <PetAvatar
+          nome={e.pet}
+          especie={e.especie}
+          pequeno
+          foto={e.temFoto && e.petId ? '/api/fotos/pet/' + e.petId : undefined}
+        />{' '}
+        <EtapaIcone status={e.status} /> {hora(e.inicio)} {e.pet}
       </strong>
       <ChipServico categorias={e.categorias}>{e.servico}</ChipServico>
       <small>
@@ -178,7 +184,15 @@ export function CalendarioAgenda({
                 )}
               </div>
             ))}
-            {d===hoje && agora.getHours()+agora.getMinutes()/60>=ini && agora.getHours()+agora.getMinutes()/60<fim && <div className="cal-agora" style={{top:(agora.getHours()+agora.getMinutes()/60-ini)*64}} aria-label="Horário atual"/>}
+            {d === hoje &&
+              agora.getHours() + agora.getMinutes() / 60 >= ini &&
+              agora.getHours() + agora.getMinutes() / 60 < fim && (
+                <div
+                  className="cal-agora"
+                  style={{ top: (agora.getHours() + agora.getMinutes() / 60 - ini) * 64 }}
+                  aria-label="Horário atual"
+                />
+              )}
             {itens.map((x) => (
               <EventoBotao
                 key={x.evento.id}
@@ -200,45 +214,125 @@ export function CalendarioAgenda({
   );
 }
 
-function useAgora(){
-  const [agora,setAgora]=useState(()=>new Date());
-  useEffect(()=>{const t=setInterval(()=>setAgora(new Date()),60000);return()=>clearInterval(t);},[]);
+function useAgora() {
+  const [agora, setAgora] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setAgora(new Date()), 60000);
+    return () => clearInterval(t);
+  }, []);
   return agora;
 }
 
-export function LinhaProfissionais({dia,eventos,equipe,aoAbrir,aoNovo}:{
-  dia:string; eventos:Evento[]; equipe:{id:number;nome:string}[]; aoAbrir:(id:number)=>void; aoNovo?:(dia:string,hora:string,profissionalId?:number)=>void;
-}){
-  const agora=useAgora();
-  const grupos=new Map<string,{nome:string;id?:number;eventos:Evento[]}>();
-  for(const p of equipe)grupos.set(String(p.id),{nome:p.nome,id:p.id,eventos:[]});
-  for(const e of eventosDia(eventos,dia)){
-    const chave=String(e.profissionalId??'sem');
-    const g=grupos.get(chave)??{nome:e.profissional??'Sem atribuição',id:e.profissionalId??undefined,eventos:[]};
-    g.eventos.push(e);grupos.set(chave,g);
+export function LinhaProfissionais({
+  dia,
+  eventos,
+  equipe,
+  aoAbrir,
+  aoNovo
+}: {
+  dia: string;
+  eventos: Evento[];
+  equipe: { id: number; nome: string }[];
+  aoAbrir: (id: number) => void;
+  aoNovo?: (dia: string, hora: string, profissionalId?: number) => void;
+}) {
+  const agora = useAgora();
+  const grupos = new Map<string, { nome: string; id?: number; eventos: Evento[] }>();
+  for (const p of equipe) grupos.set(String(p.id), { nome: p.nome, id: p.id, eventos: [] });
+  for (const e of eventosDia(eventos, dia)) {
+    const chave = String(e.profissionalId ?? 'sem');
+    const g = grupos.get(chave) ?? {
+      nome: e.profissional ?? 'Sem atribuição',
+      id: e.profissionalId ?? undefined,
+      eventos: []
+    };
+    g.eventos.push(e);
+    grupos.set(chave, g);
   }
-  if(!grupos.has('sem'))grupos.set('sem',{nome:'Sem atribuição',eventos:[]});
-  const rows=Array.from(grupos.entries()).map(([id,g])=>({chave:id,...g,grade:colunasDia(g.eventos,dia)}));
-  const todos=rows.flatMap(r=>r.grade.itens);
-  const ini=Math.max(0,Math.min(7,Math.floor(Math.min(420,...todos.map(x=>x.inicio))/60)));
-  const fim=Math.min(24,Math.max(20,Math.ceil(Math.max(1200,...todos.map(x=>x.fim))/60)));
-  const horas=Array.from({length:fim-ini},(_,i)=>ini+i);
-  const largura=(fim-ini)*132;
-  const minutoAgora=agora.getHours()*60+agora.getMinutes();
-  const mostraAgora=dataChave(agora)===dia&&minutoAgora>=ini*60&&minutoAgora<fim*60;
-  return <section className="agenda-linha" aria-label="Agenda por profissional">
-    <p className="meta">Tempo reservado no dia, sem dupla contagem de sobreposições. Não representa jornada contratual.</p>
-    <div className="agenda-linha-scroll"><div className="agenda-linha-grid" style={{minWidth:largura+185}}>
-      <div className="agenda-linha-rotulo">Profissional</div>
-      <div className="agenda-linha-horas" style={{width:largura}}>{horas.map(h=><span key={h}>{fmtMin(h*60)}</span>)}</div>
-      {rows.map(r=><div className="agenda-linha-row" key={r.chave}>
-        <div className="agenda-linha-rotulo"><strong>{r.nome}</strong><small>{r.eventos.length} atendimento(s)</small><small>{Math.round(minutosOcupados(r.grade.itens.filter(x=>!['cancelado','faltou'].includes(x.evento.status))))} min reservados</small></div>
-        <div className="agenda-linha-trilho" style={{width:largura,height:Math.max(108,r.grade.faixas*90+12)}}>
-          {horas.map((h,i)=><div className="agenda-linha-slot" key={h} style={{left:i*132}}>{aoNovo&&<button type="button" className="cal-slot-btn" aria-label={'Agendar '+r.nome+' às '+fmtMin(h*60)} onClick={()=>aoNovo(dia,fmtMin(h*60),r.id)}>+</button>}</div>)}
-          {r.grade.itens.map(x=><EventoBotao key={x.evento.id} evento={x.evento} aoAbrir={aoAbrir} style={{position:'absolute',left:(x.inicio-ini*60)*2.2,top:6+x.faixa*90,width:Math.max(16,(x.fim-x.inicio)*2.2),height:84}}/>)}
-          {mostraAgora&&<div className="agenda-linha-agora" style={{left:(minutoAgora-ini*60)*2.2}} aria-label="Horário atual"/>}
+  if (!grupos.has('sem')) grupos.set('sem', { nome: 'Sem atribuição', eventos: [] });
+  const rows = Array.from(grupos.entries()).map(([id, g]) => ({
+    chave: id,
+    ...g,
+    grade: colunasDia(g.eventos, dia)
+  }));
+  const todos = rows.flatMap((r) => r.grade.itens);
+  const ini = Math.max(0, Math.min(7, Math.floor(Math.min(420, ...todos.map((x) => x.inicio)) / 60)));
+  const fim = Math.min(24, Math.max(20, Math.ceil(Math.max(1200, ...todos.map((x) => x.fim)) / 60)));
+  const horas = Array.from({ length: fim - ini }, (_, i) => ini + i);
+  const largura = (fim - ini) * 132;
+  const minutoAgora = agora.getHours() * 60 + agora.getMinutes();
+  const mostraAgora = dataChave(agora) === dia && minutoAgora >= ini * 60 && minutoAgora < fim * 60;
+  return (
+    <section className="agenda-linha" aria-label="Agenda por profissional">
+      <p className="meta">
+        Tempo reservado no dia, sem dupla contagem de sobreposições. Não representa jornada contratual.
+      </p>
+      <div className="agenda-linha-scroll">
+        <div className="agenda-linha-grid" style={{ minWidth: largura + 185 }}>
+          <div className="agenda-linha-rotulo">Profissional</div>
+          <div className="agenda-linha-horas" style={{ width: largura }}>
+            {horas.map((h) => (
+              <span key={h}>{fmtMin(h * 60)}</span>
+            ))}
+          </div>
+          {rows.map((r) => (
+            <div className="agenda-linha-row" key={r.chave}>
+              <div className="agenda-linha-rotulo">
+                <strong>{r.nome}</strong>
+                <small>{r.eventos.length} atendimento(s)</small>
+                <small>
+                  {Math.round(
+                    minutosOcupados(
+                      r.grade.itens.filter((x) => !['cancelado', 'faltou'].includes(x.evento.status))
+                    )
+                  )}{' '}
+                  min reservados
+                </small>
+              </div>
+              <div
+                className="agenda-linha-trilho"
+                style={{ width: largura, height: Math.max(108, r.grade.faixas * 90 + 12) }}
+              >
+                {horas.map((h, i) => (
+                  <div className="agenda-linha-slot" key={h} style={{ left: i * 132 }}>
+                    {aoNovo && (
+                      <button
+                        type="button"
+                        className="cal-slot-btn"
+                        aria-label={'Agendar ' + r.nome + ' às ' + fmtMin(h * 60)}
+                        onClick={() => aoNovo(dia, fmtMin(h * 60), r.id)}
+                      >
+                        +
+                      </button>
+                    )}
+                  </div>
+                ))}
+                {r.grade.itens.map((x) => (
+                  <EventoBotao
+                    key={x.evento.id}
+                    evento={x.evento}
+                    aoAbrir={aoAbrir}
+                    style={{
+                      position: 'absolute',
+                      left: (x.inicio - ini * 60) * 2.2,
+                      top: 6 + x.faixa * 90,
+                      width: Math.max(16, (x.fim - x.inicio) * 2.2),
+                      height: 84
+                    }}
+                  />
+                ))}
+                {mostraAgora && (
+                  <div
+                    className="agenda-linha-agora"
+                    style={{ left: (minutoAgora - ini * 60) * 2.2 }}
+                    aria-label="Horário atual"
+                  />
+                )}
+              </div>
+            </div>
+          ))}
         </div>
-      </div>)}
-    </div></div>
-  </section>;
+      </div>
+    </section>
+  );
 }

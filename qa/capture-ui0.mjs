@@ -47,14 +47,19 @@ try {
     await page.getByRole('heading', { name: heading, exact: true, level: 1 }).waitFor();
     await screenshot(name);
     if (label === 'Agenda') {
-      const perfil=page.getByRole('dialog',{name:'Perfil do pet'});
-      const pet=page.locator('.pet-nome-link').first();
-      if(await pet.count()){await pet.click();await perfil.getByRole('button',{name:'Abrir ficha completa'}).waitFor();await screenshot('01-perfil-pet');await perfil.getByRole('button',{name:'Fechar'}).click();}
-      await page.getByRole('button',{name:'Por profissional',exact:true}).click();
+      const perfil = page.getByRole('dialog', { name: 'Perfil do pet' });
+      const pet = page.locator('.pet-nome-link').first();
+      if (await pet.count()) {
+        await pet.click();
+        await perfil.getByRole('button', { name: 'Abrir ficha completa' }).waitFor();
+        await screenshot('01-perfil-pet');
+        await perfil.getByRole('button', { name: 'Fechar' }).click();
+      }
+      await page.getByRole('button', { name: 'Por profissional', exact: true }).click();
       await screenshot('01-por-profissional');
-      await page.getByRole('button',{name:'Jornada',exact:true}).click();
+      await page.getByRole('button', { name: 'Jornada', exact: true }).click();
       await screenshot('01-jornada');
-      await page.getByRole('button',{name:'Lista',exact:true}).click();
+      await page.getByRole('button', { name: 'Lista', exact: true }).click();
       for (const [value, suffix] of [
         ['7', 'semana'],
         ['30', 'mes']

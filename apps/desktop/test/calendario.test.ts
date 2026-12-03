@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { intervaloAgenda, navegar, colunasDia, eventosDia, minutosOcupados } from '../src/renderer/calendario.ts';
+import {
+  intervaloAgenda,
+  navegar,
+  colunasDia,
+  eventosDia,
+  minutosOcupados
+} from '../src/renderer/calendario.ts';
 describe('grade civil', () => {
   it('alinha semana na segunda e mês em semanas inteiras, incluindo fevereiro bissexto', () => {
     expect(intervaloAgenda('2026-12-01', 7)).toMatchObject({ inicio: '2026-11-30', fim: '2026-12-07' });
@@ -31,4 +37,15 @@ describe('grade civil', () => {
   });
 });
 
-describe('ocupação por profissional',()=>{it('não conta horários sobrepostos duas vezes',()=>{expect(minutosOcupados([{inicio:60,fim:120},{inicio:90,fim:150},{inicio:180,fim:210}])).toBe(120);expect(minutosOcupados([])).toBe(0);});});
+describe('ocupação por profissional', () => {
+  it('não conta horários sobrepostos duas vezes', () => {
+    expect(
+      minutosOcupados([
+        { inicio: 60, fim: 120 },
+        { inicio: 90, fim: 150 },
+        { inicio: 180, fim: 210 }
+      ])
+    ).toBe(120);
+    expect(minutosOcupados([])).toBe(0);
+  });
+});

@@ -110,7 +110,12 @@ export function Dialogo(props: {
     if (!props.aberto && d.open) d.close();
   }, [props.aberto]);
   return (
-    <dialog ref={ref} className={props.lateral ? "dialogo perfil-lateral" : "dialogo"} onClose={props.aoFechar} aria-label={props.titulo}>
+    <dialog
+      ref={ref}
+      className={props.lateral ? 'dialogo perfil-lateral' : 'dialogo'}
+      onClose={props.aoFechar}
+      aria-label={props.titulo}
+    >
       <header>
         <h2>{props.titulo}</h2>
         <button type="button" className="icone" onClick={props.aoFechar} aria-label="Fechar">

@@ -529,7 +529,13 @@ function Historico({ petId }: { petId: number }) {
     </div>
   );
 }
-export function HistoricoLista({ petId, modo = 'historico' }: { petId: number; modo?: 'historico' | 'fotos' | 'documentos' }) {
+export function HistoricoLista({
+  petId,
+  modo = 'historico'
+}: {
+  petId: number;
+  modo?: 'historico' | 'fotos' | 'documentos';
+}) {
   const lista = useDados<
     {
       id: number;
@@ -545,52 +551,65 @@ export function HistoricoLista({ petId, modo = 'historico' }: { petId: number; m
     <>
       <Erro erro={lista.erro} />
       <Paginador lista={lista} />
-      {modo==='fotos' && !lista.carregando && lista.dados.length>0 && !lista.dados.some(a=>a.fotos.length) && <p className="meta">Nenhuma foto nesta página do histórico.</p>}
+      {modo === 'fotos' &&
+        !lista.carregando &&
+        lista.dados.length > 0 &&
+        !lista.dados.some((a) => a.fotos.length) && (
+          <p className="meta">Nenhuma foto nesta página do histórico.</p>
+        )}
       <ul className="perfil-timeline">
         {lista.dados.length === 0 && !lista.carregando ? (
           <li>Sem atendimentos</li>
         ) : (
-          lista.dados.filter(a => modo !== 'fotos' || a.fotos.length > 0).map((a) => (
-            <li key={a.id}>
-              <EtapaIcone status={a.status} /> {new Date(a.inicio).toLocaleString('pt-BR')} ·{' '}
-              <ChipServico categorias={a.categorias}>{a.servico}</ChipServico> · {ROTULO_STATUS[a.status]}
-              {modo !== 'fotos' && <p className="meta">Valor do serviço: {formatarCentavos(a.precoCentavos)}</p>}
-              {modo === 'documentos' && <a className="botao secundario" href={'/api/relatorios/ordem/' + a.id + '.pdf'} download>Ordem de serviço PDF</a>}
-              {modo !== 'documentos' && a.fotos.length > 0 && (
-                <div className="pet-historico-fotos" aria-label="Galeria do atendimento">
-                  {(['antes', 'depois'] as const).map((tipo) => (
-                    <div key={tipo}>
-                      <h4>{tipo === 'antes' ? 'Antes' : 'Depois'}</h4>
-                      <div className="anexos-pet">
-                        {a.fotos
-                          .filter((f) => f.tipo === tipo)
-                          .map((f) => {
-                            const url = '/api/agenda/' + a.id + '/anexos/' + f.id;
-                            return (
-                              <figure key={f.id}>
-                                <a href={url} target="_blank" rel="noreferrer">
-                                  <img
-                                    src={url}
-                                    loading="lazy"
-                                    alt={
-                                      tipo === 'antes'
-                                        ? 'Foto antes do atendimento'
-                                        : 'Foto depois do atendimento'
-                                    }
-                                  />
-                                </a>
-                                <figcaption>{new Date(f.em).toLocaleString('pt-BR')}</figcaption>
-                              </figure>
-                            );
-                          })}
-                        {!a.fotos.some((f) => f.tipo === tipo) && <p className="meta">Sem fotos</p>}
+          lista.dados
+            .filter((a) => modo !== 'fotos' || a.fotos.length > 0)
+            .map((a) => (
+              <li key={a.id}>
+                <EtapaIcone status={a.status} /> {new Date(a.inicio).toLocaleString('pt-BR')} ·{' '}
+                <ChipServico categorias={a.categorias}>{a.servico}</ChipServico> · {ROTULO_STATUS[a.status]}
+                {modo !== 'fotos' && (
+                  <p className="meta">Valor do serviço: {formatarCentavos(a.precoCentavos)}</p>
+                )}
+                {modo === 'documentos' && (
+                  <a className="botao secundario" href={'/api/relatorios/ordem/' + a.id + '.pdf'} download>
+                    Ordem de serviço PDF
+                  </a>
+                )}
+                {modo !== 'documentos' && a.fotos.length > 0 && (
+                  <div className="pet-historico-fotos" aria-label="Galeria do atendimento">
+                    {(['antes', 'depois'] as const).map((tipo) => (
+                      <div key={tipo}>
+                        <h4>{tipo === 'antes' ? 'Antes' : 'Depois'}</h4>
+                        <div className="anexos-pet">
+                          {a.fotos
+                            .filter((f) => f.tipo === tipo)
+                            .map((f) => {
+                              const url = '/api/agenda/' + a.id + '/anexos/' + f.id;
+                              return (
+                                <figure key={f.id}>
+                                  <a href={url} target="_blank" rel="noreferrer">
+                                    <img
+                                      src={url}
+                                      loading="lazy"
+                                      alt={
+                                        tipo === 'antes'
+                                          ? 'Foto antes do atendimento'
+                                          : 'Foto depois do atendimento'
+                                      }
+                                    />
+                                  </a>
+                                  <figcaption>{new Date(f.em).toLocaleString('pt-BR')}</figcaption>
+                                </figure>
+                              );
+                            })}
+                          {!a.fotos.some((f) => f.tipo === tipo) && <p className="meta">Sem fotos</p>}
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </li>
-          ))
+                    ))}
+                  </div>
+                )}
+              </li>
+            ))
         )}
       </ul>
     </>

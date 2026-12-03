@@ -103,7 +103,7 @@ export function Comercial({
   destino,
   aoAbrirPet
 }: {
-  aoAbrirPet?: (pet:PetReferencia)=>void;
+  aoAbrirPet?: (pet: PetReferencia) => void;
   pagina: 'pdv' | 'estoque' | 'financeiro';
   admin: boolean;
   destino?: DestinoBusca | null;
@@ -251,7 +251,7 @@ function PDV({
   destino,
   aoAbrirPet
 }: {
-  aoAbrirPet?: (pet:PetReferencia)=>void;
+  aoAbrirPet?: (pet: PetReferencia) => void;
   destino?: DestinoBusca | null;
   produtos: Produto[];
   caixa: Caixa | null;
@@ -374,7 +374,7 @@ function PDV({
       );
     } else if (r.tipo === 'tutor') {
       setTutor(String(r.id));
-      setTutorEscolhido({id:Number(r.id),nome:r.nome});
+      setTutorEscolhido({ id: Number(r.id), nome: r.nome });
       setBuscaTutor(r.nome);
     }
   }, [destino, caixa]);
@@ -644,7 +644,22 @@ function PDV({
                 <tr>
                   <td>
                     Serviço: {selecionado.pet}
-                    {aoAbrirPet&&<button type="button" className="link" onClick={()=>aoAbrirPet({id:selecionado.petId,tutorId:selecionado.tutorId,nome:selecionado.pet,tutor:selecionado.tutor})}>Perfil de {selecionado.pet}</button>}
+                    {aoAbrirPet && (
+                      <button
+                        type="button"
+                        className="link"
+                        onClick={() =>
+                          aoAbrirPet({
+                            id: selecionado.petId,
+                            tutorId: selecionado.tutorId,
+                            nome: selecionado.pet,
+                            tutor: selecionado.tutor
+                          })
+                        }
+                      >
+                        Perfil de {selecionado.pet}
+                      </button>
+                    )}
                     {selecionado.servico && (
                       <div>
                         <ChipServico categorias={selecionado.categorias}>{selecionado.servico}</ChipServico>
