@@ -30,7 +30,10 @@ try {
   ];
   async function screenshot(name) {
     await page.waitForLoadState('networkidle');
-    const carregando = page.getByText(/^Carregando(?:.*)…$/).filter({ visible: true }).first();
+    const carregando = page
+      .getByText(/^Carregando(?:.*)…$/)
+      .filter({ visible: true })
+      .first();
     await carregando.waitFor({ state: 'hidden', timeout: 15000 });
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: dir + '/' + name + '.png', animations: 'disabled' });
