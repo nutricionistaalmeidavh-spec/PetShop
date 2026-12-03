@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
@@ -1249,4 +1249,362 @@ it('pagina todo o catálogo sem truncar e encontra produto além da primeira pá
   });
   expect(search.json()).toHaveLength(1);
   expect(search.json()[0].codigo).toBe('COD10004');
+});
+
+describe('busca global e lembretes', () => {
+  it('exige sessão, limita resultados por grupo e respeita perfil banhista', async () => {
+    expect((await req('GET', '/api/busca-global?q=Thor', undefined, '')).status).toBe(401);
+    await configurar();
+    const t = await req('POST', '/api/tutores', {
+      commandId: cmd(),
+      nome: 'Ana Busca',
+      telefone: '11988887777',
+      consentimentoWhatsapp: false
+    });
+    expect(t.status).toBe(200);
+    const p = await req('POST', '/api/pets', {
+      commandId: cmd(),
+      tutorId: t.json.id,
+      nome: 'Thor',
+      especie: 'cao',
+      porte: 'G',
+      nascimento: '2020-12-03'
+    });
+    expect(p.status).toBe(200);
+    const achou = await req('GET', '/api/busca-global?q=11988887777');
+    expect(achou.status).toBe(200);
+    expect(achou.json.pets[0].nome).toBe('Thor');
+    expect(achou.json.tutores[0].nome).toBe('Ana Busca');
+    expect((await req('GET', '/api/busca-global?q=%25')).json.pets).toEqual([]);
+    expect((await req('GET', '/api/hoje/lembretes?dia=2026-12-03')).json.aniversarios[0].nome).toBe('Thor');
+    const novo = await req('POST', '/api/usuarios', {
+      commandId: cmd(),
+      nome: 'Banhista Busca',
+      login: 'banhista-busca',
+      senha: SENHA,
+      perfil: 'banhista'
+    });
+    expect(novo.status).toBe(200);
+    const login = await req('POST', '/api/login', { login: 'banhista-busca', senha: SENHA }, '');
+    const c = extrairCookie(login.setCookie);
+    const restrito = await req('GET', '/api/busca-global?q=Thor', undefined, c);
+    expect(restrito.json.pets).toEqual([]);
+    expect(restrito.json.tutores).toEqual([]);
+    expect(restrito.json.produtos).toEqual([]);
+    expect(restrito.json.agendamentos).toEqual([]);
+    expect((await req('GET', '/api/hoje/lembretes?dia=2026-12-03', undefined, c)).status).toBe(403);
+  });
+});
+
+describe('recursos operacionais UI', () => {
+  it('CPF opcional validado, busca por homônimos e expansão sem expor CPF no resultado', async () => {
+    await configurar();
+    const t = await req('POST', '/api/tutores', {
+      commandId: cmd(),
+      nome: 'Ana CPF',
+      telefone: '11911112222',
+      cpf: '529.982.247-25'
+    });
+    expect(t.status).toBe(200);
+    expect((await req('GET', '/api/tutores/' + t.json.id)).json.cpf).toBe('52998224725');
+    expect(
+      (
+        await req('POST', '/api/tutores', {
+          commandId: cmd(),
+          nome: 'Inválido',
+          telefone: '11911112223',
+          cpf: '11111111111'
+        })
+      ).status
+    ).toBe(400);
+    for (let i = 0; i < 10; i++)
+      expect(
+        (
+          await req('POST', '/api/pets', {
+            commandId: cmd(),
+            tutorId: t.json.id,
+            nome: 'Thor',
+            especie: 'cao',
+            porte: 'P'
+          })
+        ).status
+      ).toBe(200);
+    const inicial = await req('GET', '/api/busca-global?q=52998224725');
+    expect(inicial.json.pets).toHaveLength(8);
+    const mais = await req('GET', '/api/busca-global?q=52998224725&limite=24');
+    expect(mais.json.pets).toHaveLength(10);
+    expect(mais.json.tutores[0].cpf).toBeUndefined();
+  });
+  it('registra, edita, arquiva vacina e evita lembrete de dose anterior', async () => {
+    await configurar();
+    const t = await req('POST', '/api/tutores', { commandId: cmd(), nome: 'Ana', telefone: '11911112222' });
+    const p = await req('POST', '/api/pets', {
+      commandId: cmd(),
+      tutorId: t.json.id,
+      nome: 'Luna',
+      especie: 'cao',
+      porte: 'P'
+    });
+    const url = '/api/pets/' + p.json.id + '/vacinas';
+    expect(
+      (
+        await req('POST', url, {
+          commandId: cmd(),
+          nome: 'V10',
+          aplicacao: '2026-01-01',
+          proxima: '2025-12-31'
+        })
+      ).status
+    ).toBe(400);
+    const v = await req('POST', url, {
+      commandId: cmd(),
+      nome: 'V10',
+      aplicacao: '2026-01-01',
+      proxima: '2026-12-10'
+    });
+    expect(v.status).toBe(200);
+    expect((await req('GET', '/api/hoje/lembretes?dia=2026-12-03')).json.vacinas).toHaveLength(1);
+    const n = await req('POST', url, {
+      commandId: cmd(),
+      nome: 'V10',
+      aplicacao: '2026-12-02',
+      proxima: '2027-12-02'
+    });
+    expect(n.status).toBe(200);
+    expect((await req('GET', '/api/hoje/lembretes?dia=2026-12-03')).json.vacinas).toHaveLength(0);
+    expect(
+      (
+        await req('POST', url, {
+          commandId: cmd(),
+          vacinaId: n.json.id,
+          nome: 'V10',
+          aplicacao: '2026-12-02',
+          proxima: '2027-12-03'
+        })
+      ).status
+    ).toBe(200);
+    expect((await req('POST', url + '/arquivar', { commandId: cmd(), vacinaId: v.json.id })).status).toBe(
+      200
+    );
+    expect((await req('GET', url)).json).toHaveLength(1);
+    expect((await req('GET', url, undefined, '')).status).toBe(401);
+  });
+  it('bloqueia conflito de estação inclusive na recorrência e reagendamento', async () => {
+    await configurar();
+    const t = await req('POST', '/api/tutores', { commandId: cmd(), nome: 'Ana', telefone: '11911112222' });
+    const pets = [];
+    for (const nome of ['Luna', 'Thor'])
+      pets.push(
+        (
+          await req('POST', '/api/pets', {
+            commandId: cmd(),
+            tutorId: t.json.id,
+            nome,
+            especie: 'cao',
+            porte: 'P'
+          })
+        ).json.id
+      );
+    const s = await req('POST', '/api/servicos', {
+      commandId: cmd(),
+      nome: 'Banho',
+      categoria: 'banho',
+      tabela
+    });
+    const est = await req('POST', '/api/estacoes', {
+      commandId: cmd(),
+      nome: 'Banheira 1',
+      tipo: 'banheira'
+    });
+    expect(est.status).toBe(200);
+    const criar = (petId: number, inicio: string) =>
+      req('POST', '/api/agenda', {
+        commandId: cmd(),
+        petId,
+        servicoId: s.json.id,
+        estacaoId: est.json.id,
+        inicio
+      });
+    const a = await criar(pets[0], '2026-12-03T13:00:00Z');
+    expect(a.status).toBe(200);
+    expect((await criar(pets[1], '2026-12-03T13:30:00Z')).status).toBe(409);
+    const livre = await criar(pets[1], '2026-12-03T14:00:00Z');
+    expect(livre.status).toBe(200);
+    expect(
+      (
+        await req('POST', '/api/agenda/' + livre.json.id + '/reagendar', {
+          commandId: cmd(),
+          revision: 1,
+          inicio: '2026-12-03T13:00:00Z',
+          profissionalId: null
+        })
+      ).status
+    ).toBe(409);
+    expect(
+      (
+        await req('POST', '/api/estacoes', {
+          commandId: cmd(),
+          id: est.json.id,
+          nome: 'Banheira 1',
+          tipo: 'banheira',
+          ativa: false
+        })
+      ).status
+    ).toBe(409);
+    expect(
+      (await req('POST', '/api/lembretes/config', { commandId: cmd(), diasBanho: 20, diasVacina: 10 })).status
+    ).toBe(200);
+    expect((await req('GET', '/api/lembretes/config')).json).toEqual({ diasBanho: 20, diasVacina: 10 });
+  });
+});
+
+it('audita acesso anônimo em todas as rotas estáticas protegidas declaradas no servidor', async () => {
+  await configurar();
+  const pasta = join(import.meta.dirname, '../src/server');
+  const rotas = new Set<string>();
+  for (const p of readdirSync(pasta).filter((p) => p.endsWith('.ts'))) {
+    const c = readFileSync(join(pasta, p), 'utf8');
+    for (const match of c.matchAll(/app\.(get|post)\(\s*['"]([^'"]+)['"]/g)) {
+      const metodo = match[1]?.toUpperCase(),
+        rota = match[2];
+      if (rota?.startsWith('/api/') && metodo) rotas.add(metodo + ' ' + rota);
+    }
+  }
+  const publicas = new Set([
+    'GET /api/estado',
+    'POST /api/login',
+    'POST /api/logout',
+    'POST /api/setup',
+    'POST /api/parear',
+    'POST /api/comercial/ativar'
+  ]);
+  const excecoes: string[] = [];
+  for (const r of rotas) {
+    if (publicas.has(r)) continue;
+    const [method, path] = r.split(' ');
+    if (!path || !method) continue;
+    const url = path.replace(/:[a-zA-Z_][a-zA-Z0-9_]*/g, '1');
+    // Rotas montadas apenas em LAN e edições opcionais retornam 404 na instância local.
+    const res = await app.inject({
+      method: method as 'GET' | 'POST',
+      url,
+      ...(method === 'POST' ? { payload: {} } : {})
+    });
+    if (![401, 403, 404].includes(res.statusCode)) excecoes.push(r + ' → ' + res.statusCode);
+  }
+  expect(rotas.size).toBeGreaterThan(70);
+  expect(excecoes).toEqual([]);
+});
+
+describe('reservas por etapa e secagem', () => {
+  it('compartilha estações em intervalos distintos, impede conflitos, exige secagem reservada e preserva reagendamento', async () => {
+    await configurar();
+    const t = await req('POST', '/api/tutores', {
+      commandId: cmd(),
+      nome: 'Tutor etapas',
+      telefone: '11911112222'
+    });
+    const pets: number[] = [];
+    for (const nome of ['Luna', 'Thor', 'Mel'])
+      pets.push(
+        (
+          await req('POST', '/api/pets', {
+            commandId: cmd(),
+            tutorId: t.json.id,
+            nome,
+            especie: 'cao',
+            porte: 'P'
+          })
+        ).json.id
+      );
+    const servico = await req('POST', '/api/servicos', {
+      commandId: cmd(),
+      nome: 'Banho e tosa',
+      categoria: 'banho_tosa',
+      tabela
+    });
+    const ids: number[] = [];
+    for (const [nome, tipo] of [
+      ['Banheira A', 'banheira'],
+      ['Secador A', 'secador'],
+      ['Mesa A', 'mesa']
+    ]) {
+      const est = await req('POST', '/api/estacoes', { commandId: cmd(), nome, tipo });
+      expect(est.status).toBe(200);
+      ids.push(est.json.id);
+    }
+    const etapas = [
+      { etapa: 'em_banho', estacaoId: ids[0], inicioMin: 0, duracaoMin: 20 },
+      { etapa: 'em_secagem', estacaoId: ids[1], inicioMin: 20, duracaoMin: 20 },
+      { etapa: 'em_tosa', estacaoId: ids[2], inicioMin: 40, duracaoMin: 20 }
+    ];
+    const criar = (petId: number, inicio: string, reservas = etapas) =>
+      req('POST', '/api/agenda', { commandId: cmd(), petId, servicoId: servico.json.id, inicio, reservas });
+    const a = await criar(pets[0] ?? 0, '2026-12-03T13:00:00Z');
+    expect(a.status).toBe(200);
+    const b = await criar(pets[1] ?? 0, '2026-12-03T13:20:00Z');
+    expect(b.status).toBe(200);
+    expect((await criar(pets[2] ?? 0, '2026-12-03T13:10:00Z')).status).toBe(409);
+    expect(
+      (
+        await criar(
+          pets[2] ?? 0,
+          '2026-12-03T15:00:00Z',
+          etapas.slice(0, 2).map((r, i) => (i === 0 ? { ...r, duracaoMin: 45 } : r))
+        )
+      ).status
+    ).toBe(400);
+    expect(
+      (
+        await req('POST', '/api/agenda/' + b.json.id + '/reagendar', {
+          commandId: cmd(),
+          revision: 1,
+          inicio: '2026-12-03T13:10:00Z',
+          profissionalId: null
+        })
+      ).status
+    ).toBe(409);
+    expect(
+      (
+        await req('POST', '/api/agenda', {
+          commandId: cmd(),
+          petId: pets[2] ?? 0,
+          servicoId: servico.json.id,
+          inicio: '2026-12-03T13:00:00Z',
+          estacaoId: ids[0]
+        })
+      ).status
+    ).toBe(409);
+    expect(
+      (
+        await criar(
+          pets[2] ?? 0,
+          '2026-12-03T15:00:00Z',
+          etapas.map((r) => ({ ...r, estacaoId: ids[2] }))
+        )
+      ).status
+    ).toBe(400);
+    const nova = await req('POST', '/api/agenda/' + b.json.id + '/reagendar', {
+      commandId: cmd(),
+      revision: 1,
+      inicio: '2026-12-03T13:25:00Z',
+      profissionalId: null
+    });
+    expect(nova.status).toBe(200);
+    expect(nova.json.reservas[0].inicio).toBe('2026-12-03T13:25:00.000Z');
+    const lista = await req('GET', '/api/agenda?de=2026-12-03T00:00:00Z&ate=2026-12-04T00:00:00Z');
+    expect(lista.json[0].reservas).toHaveLength(3);
+    const mudar = (id: number, para: string, revision: number) =>
+      req('POST', '/api/agenda/' + id + '/status', { commandId: cmd(), para, revision });
+    expect((await mudar(a.json.id, 'check_in', 1)).status).toBe(200);
+    expect((await mudar(a.json.id, 'em_banho', 2)).status).toBe(200);
+    expect((await mudar(a.json.id, 'em_tosa', 3)).status).toBe(409);
+    expect((await mudar(b.json.id, 'check_in', 2)).status).toBe(200);
+    expect((await mudar(b.json.id, 'em_banho', 3)).status).toBe(409);
+    expect((await mudar(a.json.id, 'em_secagem', 3)).status).toBe(200);
+    expect((await mudar(b.json.id, 'em_banho', 3)).status).toBe(200);
+    expect((await mudar(b.json.id, 'em_secagem', 4)).status).toBe(409);
+    expect((await mudar(a.json.id, 'em_tosa', 4)).status).toBe(200);
+    expect((await mudar(b.json.id, 'em_secagem', 4)).status).toBe(200);
+  });
 });

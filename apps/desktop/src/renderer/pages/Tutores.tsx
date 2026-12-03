@@ -1,14 +1,24 @@
+import type { PetReferencia } from '../perfilPet.ts';
 import { PetLoading } from '../Mascote.tsx';
 import { FotoCadastro } from '../FotoCadastro.tsx';
 import { EtapaIcone } from '../PetVisual.tsx';
 import { ROTULO_STATUS, type StatusAgendamento } from '@petshop/domain';
-import { PetAvatar } from '../PetVisual.tsx';
 import { useDados, Paginador } from '../useDados.tsx';
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, Plus, Search, Users } from 'lucide-react';
-import { PORTES, ROTULO_PORTE } from '@petshop/domain';
+import { Plus, Search, Users } from 'lucide-react';
+import { PORTES, ROTULO_PORTE, formatarCentavos } from '@petshop/domain';
 import { api } from '../api.ts';
-import { Campo, Dialogo, Erro, useEnvio, Vazio } from '../ui.tsx';
+import {
+  Campo,
+  Dialogo,
+  Erro,
+  useEnvio,
+  Vazio,
+  PetAvatar,
+  PetCard,
+  ChipServico,
+  SeloAlerta
+} from '../ui.tsx';
 import { Pacotes } from './Pacotes.tsx';
 
 interface TutorLinha {
@@ -32,6 +42,7 @@ interface Pet {
   observacoes?: string | null;
 }
 interface TutorDetalhe extends TutorLinha {
+  cpf?: string | null;
   observacoes: string | null;
   consentimentoWhatsappEm: string | null;
   pets: never;
@@ -48,17 +59,22 @@ const ESPECIE: Record<string, string> = { cao: 'Cão', gato: 'Gato', outro: 'Out
 
 export function Tutores({
   podeEscrever,
-  podeReembolsar = false
+  podeReembolsar = false,
+  tutorInicial,
+  aoAbrirPet
 }: {
+  aoAbrirPet?: (p: PetReferencia) => void;
+  tutorInicial?: number;
   podeEscrever: boolean;
   podeReembolsar?: boolean;
 }) {
   const [busca, setBusca] = useState('');
+  const [visao, setVisao] = useState<'tabela' | 'pets'>('tabela');
   const [pagina, setPagina] = useState(1);
   const [dados, setDados] = useState<{ itens: TutorLinha[]; total: number } | null>(null);
   const [erro, setErro] = useState<unknown>(null);
   const [novo, setNovo] = useState(false);
-  const [aberto, setAberto] = useState<number | null>(null);
+  const [aberto, setAberto] = useState<number | null>(tutorInicial ?? null);
 
   const carregar = useCallback(async () => {
     setErro(null);
@@ -103,62 +119,91 @@ export function Tutores({
           }}
         />
       </div>
-      <Erro erro={erro} />
-      {dados === null && !erro && <PetLoading texto="Carregando tutores e pets…" skeleton />}
-      {dados?.total === 0 && (
-        <Vazio
-          icone={<Users size={32} />}
-          titulo={busca ? 'Nada encontrado' : 'Nenhum tutor cadastrado'}
-          texto={busca ? 'Tente outro nome ou telefone.' : 'Cadastre o primeiro tutor e os pets dele.'}
-          acao={
-            !busca && podeEscrever ? (
-              <button className="primario" onClick={() => setNovo(true)}>
-                Cadastrar tutor
-              </button>
-            ) : undefined
-          }
+      <div className="acoes" aria-label="Visualização de tutores e pets">
+        <button
+          className={visao === 'tabela' ? 'primario' : 'secundario'}
+          aria-pressed={visao === 'tabela'}
+          onClick={() => setVisao('tabela')}
+        >
+          Tabela de tutores
+        </button>
+        <button
+          className={visao === 'pets' ? 'primario' : 'secundario'}
+          aria-pressed={visao === 'pets'}
+          onClick={() => setVisao('pets')}
+        >
+          Grade de pets
+        </button>
+      </div>
+      {visao === 'pets' && (
+        <GradePets
+          busca={busca}
+          aoAbrirPet={(p) => (aoAbrirPet ? aoAbrirPet(p) : setAberto(p.tutorId ?? null))}
         />
       )}
-      {!!dados?.itens.length && (
-        <div className="tabela-rolagem">
-          <table className="tabela">
-            <thead>
-              <tr>
-                <th>Tutor</th>
-                <th>Telefone</th>
-                <th>Pets</th>
-              </tr>
-            </thead>
-            <tbody>
-              {dados.itens.map((t) => (
-                <tr key={t.id} onClick={() => setAberto(t.id)} className="clicavel">
-                  <td>
-                    <button className="link" onClick={() => setAberto(t.id)}>
-                      {t.nome}
-                    </button>
-                  </td>
-                  <td>{formatarTelefone(t.telefone)}</td>
-                  <td>{t.pets ?? <span className="meta">Nenhum</span>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {visao === 'tabela' && (
+        <>
+          <Erro erro={erro} />
+          {dados === null && !erro && <PetLoading texto="Carregando tutores e pets…" skeleton />}
+          {dados?.total === 0 && (
+            <Vazio
+              icone={<Users size={32} />}
+              titulo={busca ? 'Nada encontrado' : 'Nenhum tutor cadastrado'}
+              texto={busca ? 'Tente outro nome ou telefone.' : 'Cadastre o primeiro tutor e os pets dele.'}
+              acao={
+                !busca && podeEscrever ? (
+                  <button className="primario" onClick={() => setNovo(true)}>
+                    Cadastrar tutor
+                  </button>
+                ) : undefined
+              }
+            />
+          )}
+          {!!dados?.itens.length && (
+            <div className="tabela-rolagem">
+              <table className="tabela">
+                <thead>
+                  <tr>
+                    <th>Tutor</th>
+                    <th>Telefone</th>
+                    <th>Pets</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dados.itens.map((t) => (
+                    <tr key={t.id} onClick={() => setAberto(t.id)} className="clicavel">
+                      <td>
+                        <button className="link" onClick={() => setAberto(t.id)}>
+                          {t.nome}
+                        </button>
+                      </td>
+                      <td>{formatarTelefone(t.telefone)}</td>
+                      <td>{t.pets ?? <span className="meta">Nenhum</span>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {paginas > 1 && (
+            <div className="paginacao">
+              <button className="secundario" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>
+                Anterior
+              </button>
+              <span>
+                Página {pagina} de {paginas} · {dados?.total} tutores
+              </span>
+              <button
+                className="secundario"
+                disabled={pagina >= paginas}
+                onClick={() => setPagina(pagina + 1)}
+              >
+                Próxima
+              </button>
+            </div>
+          )}
+        </>
       )}
-      {paginas > 1 && (
-        <div className="paginacao">
-          <button className="secundario" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>
-            Anterior
-          </button>
-          <span>
-            Página {pagina} de {paginas} · {dados?.total} tutores
-          </span>
-          <button className="secundario" disabled={pagina >= paginas} onClick={() => setPagina(pagina + 1)}>
-            Próxima
-          </button>
-        </div>
-      )}
-
       <Dialogo titulo="Novo tutor" aberto={novo} aoFechar={() => setNovo(false)}>
         <NovoTutor
           aoSalvar={(id) => {
@@ -197,6 +242,7 @@ function NovoTutor({
     nome: inicial?.nome ?? '',
     telefone: inicial?.telefone ?? '',
     email: inicial?.email ?? '',
+    cpf: inicial?.cpf ?? '',
     observacoes: inicial?.observacoes ?? '',
     consentimentoWhatsapp: !!inicial?.consentimentoWhatsappEm
   });
@@ -225,6 +271,14 @@ function NovoTutor({
           onChange={(e) => setF({ ...f, telefone: e.target.value })}
         />
       </Campo>
+      <Campo rotulo="CPF (opcional)">
+        <input
+          inputMode="numeric"
+          maxLength={20}
+          value={f.cpf}
+          onChange={(e) => setF({ ...f, cpf: e.target.value })}
+        />
+      </Campo>
       <Campo rotulo="E-mail (opcional)">
         <input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
       </Campo>
@@ -249,7 +303,7 @@ function NovoTutor({
   );
 }
 
-function FichaTutor({
+export function FichaTutor({
   id,
   podeEscrever,
   podeReembolsar,
@@ -330,9 +384,13 @@ function FichaTutor({
       {t.pets.length === 0 && !novoPet && <p className="meta">Nenhum pet cadastrado ainda.</p>}
       <ul className="lista-pets">
         {t.pets.map((p) => (
-          <li key={p.id}>
+          <PetCard as="li" key={p.id}>
             <div className="pet-ficha-cabecalho">
-              <PetAvatar especie={p.especie} foto={p.temFoto ? '/api/fotos/pet/' + p.id : undefined} />
+              <PetAvatar
+                nome={p.nome}
+                especie={p.especie}
+                foto={p.temFoto ? '/api/fotos/pet/' + p.id : undefined}
+              />
               <div>
                 <strong>{p.nome}</strong>
                 <div className="meta">
@@ -388,12 +446,11 @@ function FichaTutor({
               </>
             )}
             {(p.alergias || p.temperamento) && (
-              <span className="aviso-pet">
-                <AlertTriangle size={14} aria-hidden />{' '}
+              <SeloAlerta>
                 {[p.alergias && `Alergias: ${p.alergias}`, p.temperamento].filter(Boolean).join(' · ')}
-              </span>
+              </SeloAlerta>
             )}
-          </li>
+          </PetCard>
         ))}
       </ul>
     </div>
@@ -515,13 +572,21 @@ function Historico({ petId }: { petId: number }) {
     </div>
   );
 }
-function HistoricoLista({ petId }: { petId: number }) {
+export function HistoricoLista({
+  petId,
+  modo = 'historico'
+}: {
+  petId: number;
+  modo?: 'historico' | 'fotos' | 'documentos';
+}) {
   const lista = useDados<
     {
       id: number;
       inicio: string;
       servico: string;
+      categorias?: string | null;
       status: StatusAgendamento;
+      precoCentavos: number;
       fotos: { id: string; tipo: 'antes' | 'depois'; em: string }[];
     }[]
   >('/api/pets/' + petId + '/historico', []);
@@ -529,49 +594,65 @@ function HistoricoLista({ petId }: { petId: number }) {
     <>
       <Erro erro={lista.erro} />
       <Paginador lista={lista} />
-      <ul>
+      {modo === 'fotos' &&
+        !lista.carregando &&
+        lista.dados.length > 0 &&
+        !lista.dados.some((a) => a.fotos.length) && (
+          <p className="meta">Nenhuma foto nesta página do histórico.</p>
+        )}
+      <ul className="perfil-timeline">
         {lista.dados.length === 0 && !lista.carregando ? (
           <li>Sem atendimentos</li>
         ) : (
-          lista.dados.map((a) => (
-            <li key={a.id}>
-              <EtapaIcone status={a.status} /> {new Date(a.inicio).toLocaleString('pt-BR')} · {a.servico} ·{' '}
-              {ROTULO_STATUS[a.status]}
-              {a.fotos.length > 0 && (
-                <div className="pet-historico-fotos" aria-label="Galeria do atendimento">
-                  {(['antes', 'depois'] as const).map((tipo) => (
-                    <div key={tipo}>
-                      <h4>{tipo === 'antes' ? 'Antes' : 'Depois'}</h4>
-                      <div className="anexos-pet">
-                        {a.fotos
-                          .filter((f) => f.tipo === tipo)
-                          .map((f) => {
-                            const url = '/api/agenda/' + a.id + '/anexos/' + f.id;
-                            return (
-                              <figure key={f.id}>
-                                <a href={url} target="_blank" rel="noreferrer">
-                                  <img
-                                    src={url}
-                                    loading="lazy"
-                                    alt={
-                                      tipo === 'antes'
-                                        ? 'Foto antes do atendimento'
-                                        : 'Foto depois do atendimento'
-                                    }
-                                  />
-                                </a>
-                                <figcaption>{new Date(f.em).toLocaleString('pt-BR')}</figcaption>
-                              </figure>
-                            );
-                          })}
-                        {!a.fotos.some((f) => f.tipo === tipo) && <p className="meta">Sem fotos</p>}
+          lista.dados
+            .filter((a) => modo !== 'fotos' || a.fotos.length > 0)
+            .map((a) => (
+              <li key={a.id}>
+                <EtapaIcone status={a.status} /> {new Date(a.inicio).toLocaleString('pt-BR')} ·{' '}
+                <ChipServico categorias={a.categorias}>{a.servico}</ChipServico> · {ROTULO_STATUS[a.status]}
+                {modo !== 'fotos' && (
+                  <p className="meta">Valor do serviço: {formatarCentavos(a.precoCentavos)}</p>
+                )}
+                {modo === 'documentos' && (
+                  <a className="botao secundario" href={'/api/relatorios/ordem/' + a.id + '.pdf'} download>
+                    Ordem de serviço PDF
+                  </a>
+                )}
+                {modo !== 'documentos' && a.fotos.length > 0 && (
+                  <div className="pet-historico-fotos" aria-label="Galeria do atendimento">
+                    {(['antes', 'depois'] as const).map((tipo) => (
+                      <div key={tipo}>
+                        <h4>{tipo === 'antes' ? 'Antes' : 'Depois'}</h4>
+                        <div className="anexos-pet">
+                          {a.fotos
+                            .filter((f) => f.tipo === tipo)
+                            .map((f) => {
+                              const url = '/api/agenda/' + a.id + '/anexos/' + f.id;
+                              return (
+                                <figure key={f.id}>
+                                  <a href={url} target="_blank" rel="noreferrer">
+                                    <img
+                                      src={url}
+                                      loading="lazy"
+                                      alt={
+                                        tipo === 'antes'
+                                          ? 'Foto antes do atendimento'
+                                          : 'Foto depois do atendimento'
+                                      }
+                                    />
+                                  </a>
+                                  <figcaption>{new Date(f.em).toLocaleString('pt-BR')}</figcaption>
+                                </figure>
+                              );
+                            })}
+                          {!a.fotos.some((f) => f.tipo === tipo) && <p className="meta">Sem fotos</p>}
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </li>
-          ))
+                    ))}
+                  </div>
+                )}
+              </li>
+            ))
         )}
       </ul>
     </>
@@ -606,5 +687,43 @@ function Arquivar({ caminho, nome, aoSalvar }: { caminho: string; nome: string; 
         </div>
       )}
     </div>
+  );
+}
+
+function GradePets({ busca, aoAbrirPet }: { busca: string; aoAbrirPet: (p: PetReferencia) => void }) {
+  const [consulta, setConsulta] = useState(busca);
+  useEffect(() => {
+    const t = setTimeout(() => setConsulta(busca), 200);
+    return () => clearTimeout(t);
+  }, [busca]);
+  const lista = useDados<PetReferencia[]>('/api/pets?porPagina=24&busca=' + encodeURIComponent(consulta), []);
+  return (
+    <section aria-label="Grade de pets">
+      <Erro erro={lista.erro} />
+      {lista.carregando && <PetLoading texto="Carregando pets…" />}
+      {!lista.carregando && !lista.dados.length && <p className="meta">Nenhum pet encontrado.</p>}
+      <div className="grade-pets">
+        {lista.dados.map((p) => (
+          <PetCard key={p.id} className="grade-pet">
+            <button type="button" className="grade-pet-abrir" onClick={() => aoAbrirPet(p)}>
+              <PetAvatar
+                nome={p.nome}
+                especie={p.especie}
+                foto={p.temFoto ? '/api/fotos/pet/' + p.id : undefined}
+              />
+              <strong>{p.nome}</strong>
+              <span>
+                {p.raca || 'Raça não informada'} · {p.porte ? ROTULO_PORTE[p.porte] : ''}
+              </span>
+              <small>Tutor: {p.tutor}</small>
+            </button>
+            {(p.alergias || p.temperamento) && (
+              <SeloAlerta>{[p.alergias, p.temperamento].filter(Boolean).join(' · ')}</SeloAlerta>
+            )}
+          </PetCard>
+        ))}
+      </div>
+      <Paginador lista={lista} />
+    </section>
   );
 }

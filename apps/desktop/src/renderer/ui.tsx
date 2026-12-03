@@ -1,6 +1,10 @@
+import { ROTULO_STATUS, type StatusAgendamento } from '@petshop/domain';
+import { categoriaVisual, etapasVisuais } from './designSystem.ts';
+import { EtapaIcone } from './PetVisual.tsx';
+export { PetAvatar } from './PetVisual.tsx';
 import { IlustracaoPet } from './PetVisual.tsx';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { CircleHelp, X } from 'lucide-react';
+import { AlertTriangle, Bell, CircleHelp, X } from 'lucide-react';
 import type { CenaMascote } from './Mascote.tsx';
 import { ErroApi, mensagemDeErro } from './api.ts';
 import { helpContent, type HelpKey } from './helpContent.ts';
@@ -93,6 +97,7 @@ export function Erro({ erro }: { erro: unknown }) {
 /** Diálogo modal acessível: foco preso, Escape fecha. */
 export function Dialogo(props: {
   titulo: string;
+  lateral?: boolean;
   aberto: boolean;
   aoFechar: () => void;
   children: ReactNode;
@@ -105,7 +110,12 @@ export function Dialogo(props: {
     if (!props.aberto && d.open) d.close();
   }, [props.aberto]);
   return (
-    <dialog ref={ref} className="dialogo" onClose={props.aoFechar} aria-label={props.titulo}>
+    <dialog
+      ref={ref}
+      className={props.lateral ? 'dialogo perfil-lateral' : 'dialogo'}
+      onClose={props.aoFechar}
+      aria-label={props.titulo}
+    >
       <header>
         <h2>{props.titulo}</h2>
         <button type="button" className="icone" onClick={props.aoFechar} aria-label="Fechar">
@@ -142,4 +152,98 @@ export function useEnvio<T, A extends unknown[] = []>(fn: (commandId: string, ..
     }
   }
   return { enviar, enviando, erro };
+}
+
+export function PetCard({
+  as: Tag = 'article',
+  className = '',
+  children
+}: {
+  as?: 'article' | 'div' | 'li';
+  className?: string;
+  children: ReactNode;
+}) {
+  return <Tag className={'ds-pet-card ' + className}>{children}</Tag>;
+}
+
+export function ChipServico({ categorias, children }: { categorias?: string | null; children: ReactNode }) {
+  return <span className={'ds-chip ds-servico-' + categoriaVisual(categorias)}>{children}</span>;
+}
+
+export function SeloAlerta({ children }: { children: ReactNode }) {
+  return (
+    <span className="ds-alerta">
+      <AlertTriangle size={15} aria-hidden="true" />
+      {children}
+    </span>
+  );
+}
+
+export function Kpi({
+  rotulo,
+  valor,
+  status
+}: {
+  rotulo: ReactNode;
+  valor: ReactNode;
+  status?: StatusAgendamento;
+}) {
+  return (
+    <div className="ds-kpi" data-status={status}>
+      <span className="meta">{rotulo}</span>
+      <strong>{valor}</strong>
+    </div>
+  );
+}
+
+export function BarraEtapas({
+  categorias,
+  status,
+  secagem = false
+}: {
+  categorias?: string | null;
+  status: StatusAgendamento;
+  secagem?: boolean;
+}) {
+  const etapas = etapasVisuais(categorias, secagem || status === 'em_secagem');
+  const atual = status === 'confirmado' ? 'agendado' : status;
+  if (!etapas.includes(atual))
+    return (
+      <span className="meta" aria-label={'Etapa atual: ' + ROTULO_STATUS[status]}>
+        <EtapaIcone status={status} />
+      </span>
+    );
+  return (
+    <ol className="ds-etapas" aria-label={'Etapa atual: ' + ROTULO_STATUS[status]}>
+      {etapas.map((e) => (
+        <li
+          key={e}
+          aria-current={e === atual ? 'step' : undefined}
+          aria-label={ROTULO_STATUS[e]}
+          title={ROTULO_STATUS[e]}
+        />
+      ))}
+    </ol>
+  );
+}
+
+export function Lembrete({
+  titulo,
+  children,
+  acao
+}: {
+  titulo: string;
+  children: ReactNode;
+  acao?: ReactNode;
+}) {
+  return (
+    <article className="ds-lembrete">
+      <Bell size={20} aria-hidden="true" />
+      <div>
+        <strong>{titulo}</strong>
+        <p>{children}</p>
+        {acao}
+      </div>
+    </article>
+  );
 }

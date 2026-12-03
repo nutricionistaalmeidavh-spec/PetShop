@@ -2,6 +2,7 @@ import { Mascote, type CenaMascote } from './Mascote.tsx';
 import { useState } from 'react';
 import {
   Bath,
+  Wind,
   Bone,
   CalendarCheck,
   Cat,
@@ -20,10 +21,12 @@ import {
 export function PetAvatar({
   especie,
   pequeno = false,
+  nome,
   foto
 }: {
   especie?: string;
   pequeno?: boolean;
+  nome?: string;
   foto?: string;
 }) {
   const [falha, setFalha] = useState('');
@@ -37,6 +40,8 @@ export function PetAvatar({
     >
       {foto && falha !== foto ? (
         <img src={foto} alt="" loading="lazy" onError={() => setFalha(foto)} />
+      ) : nome?.trim() ? (
+        <span className="ds-inicial">{Array.from(nome.trim())[0]?.toLocaleUpperCase('pt-BR')}</span>
       ) : (
         <Icon size={pequeno ? 17 : 25} />
       )}
@@ -50,6 +55,7 @@ export function EtapaIcone({ status }: { status: string }) {
     confirmado: CalendarCheck,
     check_in: PawPrint,
     em_banho: Bath,
+    em_secagem: Wind,
     em_tosa: Scissors,
     pronto: CheckCircle,
     entregue: ShoppingBag,

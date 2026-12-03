@@ -216,12 +216,13 @@ export function rotasErp(app: FastifyInstance, db: Db) {
   app.get('/api/erp/produtos', async (req, rep) => {
     const u = exigir(db, req, 'erp.vender');
     const { busca } = validar(listaSchema, req.query);
-    const { codigo, categoria, ativos, favoritos } = validar(
+    const { codigo, categoria, ativos, favoritos, produtoId } = validar(
       z.object({
         codigo: z.string().max(100).optional(),
         categoria: z.string().max(100).optional(),
         ativos: z.literal('1').optional(),
-        favoritos: z.literal('1').optional()
+        favoritos: z.literal('1').optional(),
+        produtoId: z.string().max(80).optional()
       }),
       req.query
     );
@@ -229,7 +230,7 @@ export function rotasErp(app: FastifyInstance, db: Db) {
       db,
       req,
       rep,
-      `SELECT p.id,p.nome,p.codigo,p.unidade,p.preco_centavos AS precoCentavos,p.minimo,p.categoria,p.marca,p.ativo,(p.foto IS NOT NULL) AS temFoto, EXISTS(SELECT 1 FROM pdv_favorito f WHERE f.usuario_id=? AND f.produto_id=p.id) AS favorito,COALESCE((SELECT SUM(m.quantidade) FROM lote l JOIN estoque_mov m ON m.lote_id=l.id WHERE l.produto_id=p.id),0) AS saldo,COALESCE((SELECT SUM(m.quantidade) FROM lote l JOIN estoque_mov m ON m.lote_id=l.id WHERE l.produto_id=p.id AND (l.validade IS NULL OR l.validade>=?)),0) AS disponivel FROM produto p WHERE (?='' OR p.nome LIKE ? ESCAPE '\\' OR p.codigo=? ) AND (? IS NULL OR p.codigo=?) AND (? IS NULL OR p.categoria=?) AND (? IS NULL OR EXISTS(SELECT 1 FROM pdv_favorito f WHERE f.usuario_id=? AND f.produto_id=p.id)) AND (? IS NULL OR p.ativo=1) ORDER BY p.nome COLLATE NOCASE,p.id`,
+      `SELECT p.id,p.nome,p.codigo,p.unidade,p.preco_centavos AS precoCentavos,p.minimo,p.categoria,p.marca,p.ativo,(p.foto IS NOT NULL) AS temFoto, EXISTS(SELECT 1 FROM pdv_favorito f WHERE f.usuario_id=? AND f.produto_id=p.id) AS favorito,COALESCE((SELECT SUM(m.quantidade) FROM lote l JOIN estoque_mov m ON m.lote_id=l.id WHERE l.produto_id=p.id),0) AS saldo,COALESCE((SELECT SUM(m.quantidade) FROM lote l JOIN estoque_mov m ON m.lote_id=l.id WHERE l.produto_id=p.id AND (l.validade IS NULL OR l.validade>=?)),0) AS disponivel FROM produto p WHERE (?='' OR p.nome LIKE ? ESCAPE '\\' OR p.codigo=? ) AND (? IS NULL OR p.codigo=?) AND (? IS NULL OR p.categoria=?) AND (? IS NULL OR EXISTS(SELECT 1 FROM pdv_favorito f WHERE f.usuario_id=? AND f.produto_id=p.id)) AND (? IS NULL OR p.ativo=1) AND (? IS NULL OR p.id=?) ORDER BY p.nome COLLATE NOCASE,p.id`,
       [
         u.id,
         hoje(),
@@ -242,7 +243,9 @@ export function rotasErp(app: FastifyInstance, db: Db) {
         categoria ?? null,
         favoritos ?? null,
         u.id,
-        ativos ?? null
+        ativos ?? null,
+        produtoId ?? null,
+        produtoId ?? null
       ]
     );
   });
@@ -513,7 +516,9 @@ export function rotasErp(app: FastifyInstance, db: Db) {
     exigir(db, req, 'erp.vender');
     const { id } = validar(params, req.params);
     const v = db
-      .prepare('SELECT v.*,t.nome AS tutor FROM venda v LEFT JOIN tutor t ON t.id=v.tutor_id WHERE v.id=?')
+      .prepare(
+        'SELECT v.*,t.nome AS tutor,p.id AS petId,p.nome AS pet,(p.foto IS NOT NULL AND p.arquivado_em IS NULL) AS temFoto FROM venda v LEFT JOIN tutor t ON t.id=v.tutor_id LEFT JOIN atendimento at ON at.id=v.atendimento_id LEFT JOIN agendamento a ON a.id=at.agendamento_id LEFT JOIN pet p ON p.id=a.pet_id WHERE v.id=?'
+      )
       .get(id);
     if (!v) throw naoEncontrado('Venda');
     return {

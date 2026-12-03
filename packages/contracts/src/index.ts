@@ -36,7 +36,25 @@ export const usuarioCriarSchema = comandoBase.extend({
   perfil: z.enum(PERFIS)
 });
 
+export function cpfValido(c: string) {
+  if (!/^\d{11}$/.test(c) || /^(\d)\1{10}$/.test(c)) return false;
+  const digito = (n: number) => {
+    const s = Array.from(c.slice(0, n)).reduce((a, d, i) => a + Number(d) * (n + 1 - i), 0);
+    const r = (s * 10) % 11;
+    return r === 10 ? 0 : r;
+  };
+  return digito(9) === Number(c[9]) && digito(10) === Number(c[10]);
+}
 export const tutorSchema = comandoBase.extend({
+  cpf: z
+    .string()
+    .trim()
+    .max(20)
+    .transform((v) => v.replace(/[.\-\s]/g, ''))
+    .refine((v) => v === '' || cpfValido(v), 'CPF inválido')
+    .transform((v) => v || null)
+    .nullable()
+    .optional(),
   nome: texto(120),
   telefone: z
     .string()
@@ -87,11 +105,20 @@ export const servicoSchema = comandoBase.extend({
 });
 export type ServicoInput = z.infer<typeof servicoSchema>;
 
+export const reservaEstacaoSchema = z.object({
+  etapa: z.enum(['em_banho', 'em_secagem', 'em_tosa']),
+  estacaoId: z.number().int().positive(),
+  inicioMin: z.number().int().min(0).max(30240),
+  duracaoMin: z.number().int().positive().max(30240)
+});
+export type ReservaEstacaoInput = z.infer<typeof reservaEstacaoSchema>;
 export const agendamentoSchema = comandoBase.extend({
   petId: z.number().int().positive(),
   servicoId: z.number().int().positive(),
   servicosAdicionais: z.array(z.number().int().positive()).max(20).default([]),
   profissionalId: z.number().int().positive().nullable().optional(),
+  estacaoId: z.number().int().positive().nullable().optional(),
+  reservas: z.array(reservaEstacaoSchema).max(3).optional(),
   recorrencia: z
     .object({
       intervaloDias: z.union([z.literal(7), z.literal(14), z.literal(28)]),

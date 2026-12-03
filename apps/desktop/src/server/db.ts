@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { mkdirSync, existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { MIGRATIONS } from './migrations.ts';
 
 export type Db = DatabaseSync;
@@ -9,6 +10,18 @@ export function abrirBanco(arquivo: string): Db {
   if (arquivo !== ':memory:') mkdirSync(dirname(arquivo), { recursive: true });
   const db = new DatabaseSync(arquivo);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+  if (
+    arquivo !== ':memory:' &&
+    existsSync(arquivo) &&
+    db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='schema_migrations'").get()
+  ) {
+    const v = db.prepare('SELECT MAX(id) AS id FROM schema_migrations').get() as { id: number | null };
+    if (v.id && v.id < (MIGRATIONS.at(-1)?.id ?? 0)) {
+      const pasta = join(dirname(arquivo), 'backups');
+      mkdirSync(pasta, { recursive: true });
+      db.prepare('VACUUM INTO ?').run(join(pasta, 'petshop-pre-migracao-' + randomUUID() + '.sqlite'));
+    }
+  }
   migrar(db);
   return db;
 }

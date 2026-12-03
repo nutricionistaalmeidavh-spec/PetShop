@@ -13,7 +13,7 @@
 
 1. **Agenda do dia** (tela inicial da recepção): colunas por status ou por profissional, arrastar para mudar status, botão "Avisar tutor" quando pronto.
 2. **Ficha do pet**: dados, alertas (alergia, temperamento) em destaque no topo, vacinas, histórico com fotos.
-3. **PDV**: foco permanente no campo de leitura; F2 nova venda, F3 foco no bipe, F6 pagamento, F8 finalizar; puxar atendimentos prontos do tutor para a venda.
+3. **PDV**: foco permanente no campo de leitura; F2 foco na leitura, F3 quantidade, F6 pagamento, F8 finalizar; puxar atendimentos prontos do tutor para a venda.
 4. **PWA do banhista**: lista do dia, toque grande para avançar status, checklist de entrada, câmera para antes/depois.
 5. **Dashboard**: atendimentos do dia, faturamento, ocupação da agenda, vacinas vencendo, estoque abaixo do mínimo.
 

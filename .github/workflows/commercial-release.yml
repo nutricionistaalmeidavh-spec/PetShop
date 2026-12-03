@@ -86,9 +86,12 @@ jobs:
           $tag = "petshop-comercial-v$v"
           $exe = "artifacts/PetShop-ArtiSys-Comercial-Setup-x64.exe"
           $pdf = "artifacts/Manual-PetShop-ArtiSys.pdf"
-          if (-not (Test-Path $exe) -or -not (Test-Path $pdf)) { throw "Artefatos ausentes" }
-          @($exe,$pdf) | ForEach-Object { "$( (Get-FileHash $_ -Algorithm SHA256).Hash.ToLower() )  $(Split-Path $_ -Leaf)" } | Set-Content -Encoding ascii artifacts/SHA256SUMS
+          $manifesto = 'artifacts/latest.yml'
+          $blockmap = "$exe.blockmap"
+          if (-not (Test-Path $exe) -or -not (Test-Path $pdf) -or -not (Test-Path $manifesto) -or -not (Test-Path $blockmap)) { throw "Artefatos de instalação ou atualização ausentes" }
+          if (-not (Select-String -Path $manifesto -Pattern 'PetShop-ArtiSys-Comercial-Setup-x64.exe' -SimpleMatch -Quiet)) { throw "Manifesto não pertence à edição comercial" }
+          @($exe,$pdf,$manifesto,$blockmap) | ForEach-Object { "$( (Get-FileHash $_ -Algorithm SHA256).Hash.ToLower() )  $(Split-Path $_ -Leaf)" } | Set-Content -Encoding ascii artifacts/SHA256SUMS
           gh release view $tag 2>$null
           if ($LASTEXITCODE -eq 0) { throw "Release comercial já existe; não será sobrescrita." }
-          gh release create $tag $exe $pdf artifacts/SHA256SUMS --target "${{ github.sha }}" --title "PetShop ArtiSys Comercial v$v" --notes "Ativação pela Central ArtiSys. Windows x64. Manual PDF e hashes incluídos. Atualização manual." --latest=false
+          gh release create $tag $exe $pdf $manifesto $blockmap artifacts/SHA256SUMS --target "${{ github.sha }}" --title "PetShop ArtiSys Comercial v$v" --notes "Ativação pela Central ArtiSys. Windows x64. Manual PDF e hashes incluídos. Atualização com consentimento para versões compatíveis." --latest=false
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

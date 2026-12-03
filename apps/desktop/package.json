@@ -21,6 +21,7 @@
     "exceljs": "4.4.0"
   },
   "devDependencies": {
+    "@fontsource-variable/nunito": "5.2.7",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^5.0.0",

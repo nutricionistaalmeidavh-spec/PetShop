@@ -1,0 +1,53 @@
+name: QA visual UI-0
+on:
+  push:
+    branches: [chatgpt/ui0-balcao-acolhedor]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: qa-ui0-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  baseline:
+    if: github.ref == 'refs/heads/chatgpt/ui0-balcao-acolhedor'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      TZ: America/Sao_Paulo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Capturar referência anterior ao redesign
+        run: |
+          export PETSHOP_DATA_DIR="$(mktemp -d)"
+          export PETSHOP_PORT=4790
+          export PETSHOP_HOST=127.0.0.1
+          pnpm --filter @petshop/desktop run servidor > /tmp/petshop-ui0.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4790/api/estado; then break; fi
+            sleep 1
+          done
+          node qa/capture-ui0.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: petshop-ui0-baseline
+          path: qa/ui-baseline/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Versionar capturas na branch de QA
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f qa/ui-baseline/*.png qa/ui-baseline/origem.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "qa: congelar capturas UI-0 anteriores ao redesign"
+          git push origin HEAD:chatgpt/ui0-balcao-acolhedor

@@ -8,13 +8,13 @@ const etapas: { cena: CenaMascote; titulo: string; texto: string; dica: string }
     cena: 'boas-vindas',
     titulo: 'Boas-vindas ao PetShop ArtiSys',
     texto: 'Organize seus pets, agenda e vendas em um só lugar.',
-    dica: 'Comece pelos serviços e pelos tutores. Cadastre os animais com raça, porte, peso e alertas.'
+    dica: 'Use Hoje para a jornada, Vender para o PDV, Pets para tutores e Gestão para os demais módulos. Os atalhos diretos continuam visíveis.'
   },
   {
     cena: 'agenda',
     titulo: 'Agende banhos e tosas',
     texto: 'Acompanhe cada etapa do atendimento, do agendamento à entrega do pet.',
-    dica: 'Use a agenda e a ordem de serviço para fotos de antes e depois, checklist e aviso ao tutor.'
+    dica: 'Clique no nome do pet para abrir seu perfil sem sair da tela. Use a jornada, agenda por profissional e ordem de serviço para checklist, fotos e aviso ao tutor.'
   },
   {
     cena: 'resultados',

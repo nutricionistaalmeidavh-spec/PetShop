@@ -26,6 +26,7 @@ export function rotasRelatorios(app: FastifyInstance, db: Db) {
         'PetShop'
     );
   app.get('/api/relatorios/:tipo.pdf', async (req, rep) => {
+    exigir(db, req);
     const { tipo } = validar(
       z.object({ tipo: z.enum(['financeiro', 'agenda', 'estoque', 'comissoes', 'vendas']) }),
       req.params
@@ -194,12 +195,99 @@ export function rotasRelatorios(app: FastifyInstance, db: Db) {
       .header('X-Content-Type-Options', 'nosniff')
       .send(pdf);
   });
+  app.get('/api/relatorios/recibo/:id.pdf', async (req, rep) => {
+    exigir(db, req, 'erp.vender');
+    const { id } = validar(z.object({ id: z.string().min(1).max(80) }), req.params);
+    const v = db
+      .prepare(
+        'SELECT v.*,t.nome AS tutor,p.nome AS pet,p.foto FROM venda v LEFT JOIN tutor t ON t.id=v.tutor_id LEFT JOIN atendimento at ON at.id=v.atendimento_id LEFT JOIN agendamento a ON a.id=at.agendamento_id LEFT JOIN pet p ON p.id=a.pet_id WHERE v.id=?'
+      )
+      .get(id);
+    if (!v) throw naoEncontrado('Venda');
+    const itens = db.prepare('SELECT descricao,total FROM venda_item WHERE venda_id=? ORDER BY id').all(id);
+    const pagamentos = db
+      .prepare("SELECT forma,valor FROM financeiro_mov WHERE origem=? AND tipo='venda'")
+      .all(id);
+    const devolvido = db
+      .prepare('SELECT COALESCE(SUM(total),0) AS valor FROM devolucao WHERE venda_id=?')
+      .get(id);
+    const pdf = gerarPdf({
+      loja: loja(),
+      titulo: 'Comprovante não fiscal',
+      subtitulo: 'Venda ' + id,
+      foto: v.foto as Uint8Array | null,
+      notas: [
+        v.estornado_em
+          ? 'VENDA ESTORNADA — sem validade como recebimento'
+          : 'Venda registrada em ' + dataHora(v.em)
+      ],
+      colunas: [col('Campo / item', 275), col('Registro / valor', 236)],
+      registros: [
+        ['Tutor', v.tutor ?? 'Avulsa'],
+        ['Pet', v.pet ?? 'Sem atendimento vinculado'],
+        ...itens.map((i) => [i.descricao, money(i.total)]),
+        ['Total original', money(v.total)],
+        ...pagamentos.map((p) => ['Pagamento · ' + p.forma, money(p.valor)]),
+        ['Total devolvido', money(devolvido?.valor)]
+      ]
+    });
+    return rep
+      .type('application/pdf')
+      .header('Content-Disposition', 'attachment; filename="comprovante.pdf"')
+      .send(pdf);
+  });
+  app.get('/api/relatorios/pet/:id.pdf', async (req, rep) => {
+    exigir(db, req, 'tutores.ler');
+    const { id } = validar(z.object({ id: z.coerce.number().int().positive() }), req.params);
+    const p = db
+      .prepare(
+        'SELECT p.*,t.nome AS tutor,t.telefone FROM pet p JOIN tutor t ON t.id=p.tutor_id WHERE p.id=? AND p.arquivado_em IS NULL AND t.arquivado_em IS NULL'
+      )
+      .get(id);
+    if (!p) throw naoEncontrado('Pet');
+    const pdf = gerarPdf({
+      loja: loja(),
+      titulo: 'Ficha do pet #' + id,
+      subtitulo: 'Cadastro e informações de atendimento',
+      foto: p.foto as Uint8Array | null,
+      colunas: [col('Campo', 145), col('Registro', 366)],
+      registros: [
+        ['Nome', p.nome],
+        ['Tutor', p.tutor],
+        ['Telefone', p.telefone],
+        [
+          'Espécie',
+          ({ cao: 'Cão', gato: 'Gato', outro: 'Outro' } as Record<string, string>)[String(p.especie)]
+        ],
+        ['Raça', p.raca],
+        ['Porte', p.porte],
+        ['Peso', p.peso_gramas == null ? 'Não informado' : Number(p.peso_gramas) / 1000 + ' kg'],
+        ['Nascimento', p.nascimento],
+        ['Alergias', p.alergias],
+        ['Temperamento', p.temperamento],
+        ['Observações', p.observacoes],
+        ...db
+          .prepare(
+            'SELECT nome,aplicacao,proxima FROM pet_vacina WHERE pet_id=? AND arquivada_em IS NULL ORDER BY aplicacao DESC,id DESC'
+          )
+          .all(id)
+          .map((v) => [
+            'Vacina · ' + v.nome,
+            String(v.aplicacao) + ' / próxima: ' + (v.proxima ?? 'Não informada')
+          ])
+      ]
+    });
+    return rep
+      .type('application/pdf')
+      .header('Content-Disposition', 'attachment; filename="pet-' + id + '.pdf"')
+      .send(pdf);
+  });
   app.get('/api/relatorios/ordem/:id.pdf', async (req, rep) => {
     const u = exigir(db, req, 'agenda.ler'),
       { id } = validar(z.object({ id: z.coerce.number().int().positive() }), req.params);
     const a = db
       .prepare(
-        `SELECT a.id,a.inicio,a.fim,a.status,a.preco_centavos,p.nome AS pet,p.alergias,p.temperamento,t.nome AS tutor,u.nome AS profissional,at.id AS atendimentoId,at.check_in,at.check_out,at.checklist_entrada,at.checklist_saida,at.observacoes,COALESCE((SELECT GROUP_CONCAT(s2.nome,' + ') FROM agendamento_servico asi JOIN servico s2 ON s2.id=asi.servico_id WHERE asi.agendamento_id=a.id),s.nome) AS servico FROM agendamento a JOIN atendimento at ON at.agendamento_id=a.id JOIN pet p ON p.id=a.pet_id JOIN tutor t ON t.id=p.tutor_id JOIN servico s ON s.id=a.servico_id LEFT JOIN usuario u ON u.id=a.profissional_id WHERE a.id=? AND (?!='banhista' OR a.profissional_id=?)`
+        `SELECT a.id,a.inicio,a.fim,a.status,a.preco_centavos,p.nome AS pet,p.foto AS foto,p.alergias,p.temperamento,t.nome AS tutor,u.nome AS profissional,at.id AS atendimentoId,at.check_in,at.check_out,at.checklist_entrada,at.checklist_saida,at.observacoes,COALESCE((SELECT GROUP_CONCAT(s2.nome,' + ') FROM agendamento_servico asi JOIN servico s2 ON s2.id=asi.servico_id WHERE asi.agendamento_id=a.id),s.nome) AS servico FROM agendamento a JOIN atendimento at ON at.agendamento_id=a.id JOIN pet p ON p.id=a.pet_id JOIN tutor t ON t.id=p.tutor_id JOIN servico s ON s.id=a.servico_id LEFT JOIN usuario u ON u.id=a.profissional_id WHERE a.id=? AND (?!='banhista' OR a.profissional_id=?)`
       )
       .get(id, u.perfil, u.id) as Record<string, unknown> | undefined;
     if (!a) throw naoEncontrado('Ordem de serviço');
@@ -225,6 +313,7 @@ export function rotasRelatorios(app: FastifyInstance, db: Db) {
       loja: loja(),
       titulo: 'Ordem de serviço #' + id,
       subtitulo: 'Registro operacional',
+      foto: a.foto as Uint8Array | null,
       notas: [
         'Fotos e assinatura originais permanecem na ordem de serviço do sistema; este documento lista seus registros.'
       ],

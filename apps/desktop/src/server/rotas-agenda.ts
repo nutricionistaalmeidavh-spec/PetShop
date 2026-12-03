@@ -1,3 +1,10 @@
+import {
+  validarEstacao,
+  validarReservas,
+  gravarReservas,
+  reservasDo,
+  validarOcupacaoAtual
+} from './recursos-pet.ts';
 import { paginaLista } from './paginacao.ts';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -5,7 +12,7 @@ import { randomUUID } from 'node:crypto';
 import { registrarAcerto } from './erp.ts';
 import { validarDisponibilidade } from './escala.ts';
 import { consumirPacote } from './rotas-operacao.ts';
-import { agendamentoSchema, statusSchema } from '@petshop/contracts';
+import { agendamentoSchema, statusSchema, reservaEstacaoSchema } from '@petshop/contracts';
 import {
   precoParaPorte,
   proximosStatus,
@@ -29,7 +36,9 @@ const SELECT_AGENDAMENTO = `
          p.id AS petId, p.nome AS pet, p.porte, p.especie, p.raca, (p.foto IS NOT NULL) AS temFoto, p.alergias, p.temperamento,
          t.id AS tutorId, t.nome AS tutor, t.telefone, (t.consentimento_whatsapp_em IS NOT NULL) AS aceitaWhatsapp,
          COALESCE((SELECT GROUP_CONCAT(s2.nome,' + ') FROM agendamento_servico asi JOIN servico s2 ON s2.id=asi.servico_id WHERE asi.agendamento_id=a.id),s.nome) AS servico,
-         a.profissional_id AS profissionalId,u.nome AS profissional,a.global_id AS globalId,a.serie_id AS serieId,
+         a.profissional_id AS profissionalId,u.nome AS profissional,a.estacao_id AS estacaoId,(SELECT nome FROM estacao WHERE id=a.estacao_id) AS estacao,a.global_id AS globalId,a.serie_id AS serieId,
+         EXISTS(SELECT 1 FROM agendamento_status ast WHERE ast.agendamento_id=a.id AND ast.para='em_secagem') AS secagemRealizada,
+         (SELECT json_group_array(json_object('etapa',r.etapa,'estacaoId',r.estacao_id,'estacao',e.nome,'inicioMin',r.inicio_min,'duracaoMin',r.duracao_min,'inicio',r.inicio,'fim',r.fim)) FROM reserva_estacao r JOIN estacao e ON e.id=r.estacao_id WHERE r.agendamento_id=a.id) AS reservasJson,
          (SELECT GROUP_CONCAT(asi.categoria,',') FROM agendamento_servico asi WHERE asi.agendamento_id=a.id) AS categorias,
          (SELECT ac.tipo FROM atendimento_acerto ac JOIN atendimento at ON at.id=ac.atendimento_id WHERE at.agendamento_id=a.id) AS acerto,
          COALESCE((SELECT SUM(d.total) FROM devolucao d JOIN atendimento at ON at.id=d.atendimento_id WHERE at.agendamento_id=a.id),0) AS reembolsadoCentavos,
@@ -40,22 +49,33 @@ const SELECT_AGENDAMENTO = `
   JOIN servico s ON s.id = a.servico_id LEFT JOIN usuario u ON u.id=a.profissional_id`;
 
 type Linha = { status: StatusAgendamento; aceitaWhatsapp: number } & Record<string, unknown>;
-function proximosPorServico(status: StatusAgendamento, categorias: string) {
+function proximosPorServico(status: StatusAgendamento, categorias: string, secagemReservada = false) {
   const cat = categorias.split(',');
   const banho = cat.some((c) => ['banho', 'banho_tosa', 'hidratacao'].includes(c));
   const tosa = cat.some((c) => ['tosa', 'banho_tosa'].includes(c));
   return proximosStatus(status).filter((p) => {
     if (status === 'check_in' && (banho || tosa))
       return p === 'cancelado' || (banho ? p === 'em_banho' : p === 'em_tosa');
-    if (status === 'em_banho') return tosa ? p === 'em_tosa' : p === 'pronto';
+    if (status === 'em_banho')
+      return p === 'em_secagem' || (!secagemReservada && (tosa ? p === 'em_tosa' : p === 'pronto'));
+    if (status === 'em_secagem') return tosa ? p === 'em_tosa' : p === 'pronto';
     return true;
   });
 }
-const comProximos = (r: Linha) => ({
-  ...r,
-  aceitaWhatsapp: !!r.aceitaWhatsapp,
-  proximos: proximosPorServico(r.status, String(r.categorias ?? ''))
-});
+const comProximos = (r: Linha) => {
+  const { reservasJson, ...dados } = r;
+  const reservas = JSON.parse(String(reservasJson ?? '[]')) as { etapa: string }[];
+  return {
+    ...dados,
+    reservas,
+    aceitaWhatsapp: !!r.aceitaWhatsapp,
+    proximos: proximosPorServico(
+      r.status,
+      String(r.categorias ?? ''),
+      reservas.some((x) => x.etapa === 'em_secagem')
+    )
+  };
+};
 
 export function rotasAgenda(app: FastifyInstance, db: Db) {
   const idSchema = z.object({ id: z.coerce.number().int().positive() });
@@ -184,6 +204,8 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
             .get(d.profissionalId)
         )
           throw naoEncontrado('Profissional');
+        if (d.estacaoId && d.reservas?.length)
+          throw new ErroHttp(400, 'Escolha reserva integral ou por etapa.');
         const serieId = d.recorrencia ? randomUUID() : null;
         const criados: { id: number; fim: string }[] = [];
         for (let i = 0; i < (d.recorrencia?.quantidade ?? 1); i++) {
@@ -192,6 +214,14 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
           );
           const fim = new Date(inicio.getTime() + duracaoMin * 60_000);
           validarDisponibilidade(db, d.profissionalId, inicio.toISOString(), fim.toISOString());
+          validarEstacao(db, d.estacaoId, inicio.toISOString(), fim.toISOString());
+          const reservas = validarReservas(
+            db,
+            d.reservas ?? [],
+            linhas.map((l) => l.categoria).join(','),
+            inicio.toISOString(),
+            duracaoMin
+          );
           if (
             db
               .prepare(
@@ -202,8 +232,8 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
             throw new ErroHttp(409, 'Horário ocupado para o pet ou profissional.');
           const r = db
             .prepare(
-              `INSERT INTO agendamento (pet_id, servico_id, inicio, fim, preco_centavos, status, observacoes, criado_por, criado_em, profissional_id,serie_id)
-           VALUES (?, ?, ?, ?, ?, 'agendado', ?, ?, ?, ?, ?)`
+              `INSERT INTO agendamento (pet_id, servico_id, inicio, fim, preco_centavos, status, observacoes, criado_por, criado_em, profissional_id,serie_id,estacao_id)
+           VALUES (?, ?, ?, ?, ?, 'agendado', ?, ?, ?, ?, ?,?)`
             )
             .run(
               d.petId,
@@ -215,9 +245,11 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
               u.id,
               agora(),
               d.profissionalId ?? null,
-              serieId
+              serieId,
+              d.estacaoId ?? null
             );
           const id = Number(r.lastInsertRowid);
+          gravarReservas(db, id, reservas);
           for (const l of linhas)
             db.prepare(
               'INSERT INTO agendamento_servico(agendamento_id,servico_id,preco_centavos,duracao_min,categoria) VALUES (?,?,?,?,?)'
@@ -244,7 +276,9 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
         commandId: z.string().uuid(),
         revision: z.number().int().positive(),
         inicio: z.string().datetime({ offset: true }),
-        profissionalId: z.number().int().positive().nullable()
+        profissionalId: z.number().int().positive().nullable(),
+        estacaoId: z.number().int().positive().nullable().optional(),
+        reservas: z.array(reservaEstacaoSchema).max(3).optional()
       }),
       req.body
     );
@@ -254,9 +288,16 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
       'agenda.reagendar.' + id,
       () => {
         const a = db
-          .prepare('SELECT pet_id,inicio,fim,status,revision FROM agendamento WHERE id=?')
+          .prepare('SELECT pet_id,inicio,fim,status,revision,estacao_id FROM agendamento WHERE id=?')
           .get(id) as
-          | { pet_id: number; inicio: string; fim: string; status: string; revision: number }
+          | {
+              pet_id: number;
+              inicio: string;
+              fim: string;
+              status: string;
+              revision: number;
+              estacao_id: number | null;
+            }
           | undefined;
         if (!a) throw naoEncontrado('Agendamento');
         if (!['agendado', 'confirmado'].includes(a.status) || a.revision !== d.revision)
@@ -281,9 +322,27 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
         )
           throw new ErroHttp(409, 'Horário ocupado.');
         validarDisponibilidade(db, d.profissionalId, inicio, fim);
+        const estacao = d.estacaoId === undefined ? a.estacao_id : d.estacaoId;
+        const plano = d.reservas ?? reservasDo(db, id);
+        if (estacao && plano.length) throw new ErroHttp(400, 'Escolha reserva integral ou por etapa.');
+        const cat = db
+          .prepare(
+            "SELECT GROUP_CONCAT(categoria,',') AS cat FROM agendamento_servico WHERE agendamento_id=?"
+          )
+          .get(id) as { cat: string | null };
+        const reservas = validarReservas(
+          db,
+          plano,
+          cat.cat ?? '',
+          inicio,
+          (Date.parse(fim) - Date.parse(inicio)) / 60000,
+          id
+        );
+        validarEstacao(db, estacao, inicio, fim, id);
         db.prepare(
-          'UPDATE agendamento SET inicio=?,fim=?,profissional_id=?,revision=revision+1 WHERE id=?'
-        ).run(inicio, fim, d.profissionalId, id);
+          'UPDATE agendamento SET inicio=?,fim=?,profissional_id=?,estacao_id=?,revision=revision+1 WHERE id=?'
+        ).run(inicio, fim, d.profissionalId, estacao, id);
+        gravarReservas(db, id, reservas);
         auditar(db, u.id, 'reagendar', 'agendamento', id, { anterior: a.inicio, novo: inicio });
         return comProximos(db.prepare(SELECT_AGENDAMENTO + ' WHERE a.id=?').get(id) as Linha);
       },
@@ -340,13 +399,20 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
             "SELECT GROUP_CONCAT(categoria,',') AS cat FROM agendamento_servico WHERE agendamento_id=?"
           )
           .get(id) as { cat: string | null };
-        if (!proximosPorServico(atual.status, cat.cat ?? '').includes(d.para))
+        if (
+          !proximosPorServico(
+            atual.status,
+            cat.cat ?? '',
+            reservasDo(db, id).some((r) => r.etapa === 'em_secagem')
+          ).includes(d.para)
+        )
           throw new ErroHttp(409, 'Etapa incompatível com os serviços contratados.');
         try {
           validarTransicao({ de: atual.status, para: d.para, motivo: d.motivo });
         } catch (e) {
           throw new ErroHttp(e instanceof TransicaoInvalidaError ? 409 : 400, (e as Error).message);
         }
+        validarOcupacaoAtual(db, id, d.para);
         if (d.para === 'check_in')
           db.prepare('INSERT INTO atendimento(agendamento_id,check_in) VALUES (?,?)').run(id, agora());
         if (d.para === 'entregue') {

@@ -375,5 +375,29 @@ ALTER TABLE produto ADD COLUMN foto BLOB;
     sql: `
 CREATE TABLE pdv_favorito(usuario_id INTEGER NOT NULL REFERENCES usuario(id) ON DELETE CASCADE, produto_id TEXT NOT NULL REFERENCES produto(id) ON DELETE CASCADE, PRIMARY KEY(usuario_id,produto_id));
 `
+  },
+  {
+    id: 17,
+    nome: 'cadastros_operacionais_ui',
+    sql: `
+ALTER TABLE tutor ADD COLUMN cpf TEXT;
+CREATE INDEX tutor_cpf_idx ON tutor(cpf);
+CREATE TABLE estacao(id INTEGER PRIMARY KEY,nome TEXT NOT NULL COLLATE NOCASE UNIQUE,tipo TEXT NOT NULL CHECK(tipo IN ('banheira','mesa','secador','outro')),ativa INTEGER NOT NULL DEFAULT 1 CHECK(ativa IN(0,1)));
+ALTER TABLE agendamento ADD COLUMN estacao_id INTEGER REFERENCES estacao(id);
+CREATE INDEX agendamento_estacao_intervalo ON agendamento(estacao_id,inicio,fim);
+CREATE TABLE pet_vacina(id INTEGER PRIMARY KEY,pet_id INTEGER NOT NULL REFERENCES pet(id),nome TEXT NOT NULL,aplicacao TEXT NOT NULL,proxima TEXT,observacoes TEXT,criado_por INTEGER NOT NULL REFERENCES usuario(id),criado_em TEXT NOT NULL,arquivada_em TEXT);
+CREATE INDEX vacina_pet ON pet_vacina(pet_id,aplicacao);
+CREATE INDEX vacina_proxima ON pet_vacina(proxima) WHERE arquivada_em IS NULL;
+CREATE TABLE lembrete_config(id INTEGER PRIMARY KEY CHECK(id=1),dias_banho INTEGER NOT NULL CHECK(dias_banho BETWEEN 1 AND 365),dias_vacina INTEGER NOT NULL CHECK(dias_vacina BETWEEN 0 AND 90));
+INSERT INTO lembrete_config(id,dias_banho,dias_vacina) VALUES(1,60,30);
+`
+  },
+  {
+    id: 18,
+    nome: 'reservas_por_etapa',
+    sql: `
+CREATE TABLE reserva_estacao(agendamento_id INTEGER NOT NULL REFERENCES agendamento(id),etapa TEXT NOT NULL CHECK(etapa IN ('em_banho','em_secagem','em_tosa')),estacao_id INTEGER NOT NULL REFERENCES estacao(id),inicio_min INTEGER NOT NULL CHECK(inicio_min>=0),duracao_min INTEGER NOT NULL CHECK(duracao_min>0),inicio TEXT NOT NULL,fim TEXT NOT NULL CHECK(fim>inicio),PRIMARY KEY(agendamento_id,etapa));
+CREATE INDEX reserva_estacao_intervalo ON reserva_estacao(estacao_id,inicio,fim);
+`
   }
 ];

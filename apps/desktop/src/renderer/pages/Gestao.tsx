@@ -3,7 +3,7 @@ import { useDados, Paginador } from '../useDados.tsx';
 import { useState } from 'react';
 import { api } from '../api.ts';
 import { xlsxParaCsv } from '../planilha.ts';
-import { Campo, Erro, useEnvio, HelpHeading } from '../ui.tsx';
+import { Campo, Erro, useEnvio, HelpHeading, Kpi } from '../ui.tsx';
 import { formatarCentavos as moeda, ROTULO_STATUS } from '@petshop/domain';
 const hoje = () => new Date().toLocaleDateString('sv-SE');
 function iso(d: string) {
@@ -33,14 +33,17 @@ type Dashboard = {
   equipe: { nome: string; atendimentos: number; valorNominal: number; comissao: number; insumos: number }[];
   estoque: { id: string; nome: string; minimo: number; saldo: number }[];
 };
-export function Gestao() {
+export function Gestao({
+  aoFinanceiro,
+  aoEstoque
+}: { aoFinanceiro?: () => void; aoEstoque?: () => void } = {}) {
   const [tab, setTab] = useState('indicadores');
   return (
     <section className="pagina">
       <header className="pagina-topo">
         <h1>Gestão e indicadores</h1>
       </header>
-      <div className="acoes" role="group" aria-label="Módulos da gestão">
+      <div className="acoes gestao-modulos" role="group" aria-label="Módulos da gestão">
         {(
           [
             ['indicadores', 'Indicadores'],
@@ -55,6 +58,18 @@ export function Gestao() {
             {n}
           </button>
         ))}
+      </div>
+      <div className="acoes gestao-acessos">
+        {aoFinanceiro && (
+          <button className="secundario" onClick={aoFinanceiro}>
+            Abrir financeiro
+          </button>
+        )}
+        {aoEstoque && (
+          <button className="secundario" onClick={aoEstoque}>
+            Abrir estoque
+          </button>
+        )}
       </div>
       {tab === 'indicadores' && <Indicadores />}
       {tab === 'comissoes' && <Comissoes />}
@@ -122,27 +137,32 @@ function Indicadores() {
       </section>
       {d && (
         <>
-          <div className="indicadores-grid">
-            {[
-              ['Entradas financeiras', moeda(d.financeiro.entradas)],
-              ['Saídas financeiras', moeda(d.financeiro.saidas)],
-              ['Fluxo líquido', moeda(d.financeiro.entradas - d.financeiro.saidas)],
-              ['Agendamentos', d.agenda.reduce((n, a) => n + a.quantidade, 0)],
-              ['Entregues', d.agenda.find((a) => a.status === 'entregue')?.quantidade ?? 0],
-              [
-                'Horas agendadas',
-                (
-                  d.agenda
-                    .filter((a) => !['cancelado', 'faltou'].includes(a.status))
-                    .reduce((n, a) => n + a.minutos, 0) / 60
-                ).toFixed(1)
-              ]
-            ].map(([n, x]) => (
-              <div className="cartao indicador" key={n}>
-                <span className="meta">{n}</span>
-                <strong>{x}</strong>
-              </div>
-            ))}
+          <div className="gestao-resultados">
+            <div className="gestao-destaque">
+              <p>Resultado financeiro do período</p>
+              <strong>{moeda(d.financeiro.entradas - d.financeiro.saidas)}</strong>
+              <span>
+                Entradas {moeda(d.financeiro.entradas)} · Saídas {moeda(d.financeiro.saidas)}
+              </span>
+            </div>
+            <div className="indicadores-grid gestao-resumo">
+              {[
+                ['Entradas financeiras', moeda(d.financeiro.entradas)],
+                ['Saídas financeiras', moeda(d.financeiro.saidas)],
+                ['Agendamentos', d.agenda.reduce((n, a) => n + a.quantidade, 0)],
+                ['Entregues', d.agenda.find((a) => a.status === 'entregue')?.quantidade ?? 0],
+                [
+                  'Horas agendadas',
+                  (
+                    d.agenda
+                      .filter((a) => !['cancelado', 'faltou'].includes(a.status))
+                      .reduce((n, a) => n + a.minutos, 0) / 60
+                  ).toFixed(1)
+                ]
+              ].map(([n, x]) => (
+                <Kpi key={n} rotulo={n} valor={x} />
+              ))}
+            </div>
           </div>
           <section className="cartao" aria-label="Indicadores especializados do petshop">
             <h2>Operação petshop</h2>
@@ -155,14 +175,11 @@ function Indicadores() {
                 [
                   'Em atendimento',
                   d.agenda
-                    .filter((a) => ['check_in', 'em_banho', 'em_tosa'].includes(a.status))
+                    .filter((a) => ['check_in', 'em_banho', 'em_secagem', 'em_tosa'].includes(a.status))
                     .reduce((n, a) => n + a.quantidade, 0)
                 ]
               ].map(([n, x]) => (
-                <div className="pet-resumo" key={n}>
-                  <span>{n}</span>
-                  <strong>{x}</strong>
-                </div>
+                <Kpi key={n} rotulo={n} valor={x} />
               ))}
             </div>
             <div className="grade-2 pet-graficos">
@@ -703,23 +720,27 @@ function Exportacoes() {
       <HelpHeading help="exportacao">Exportar dados</HelpHeading>
       <p>CSV UTF-8 para planilhas. Os arquivos contêm dados da loja; guarde-os em local protegido.</p>
       <div className="acoes">
-        {['produtos', 'tutores', 'pets', 'financeiro', 'vendas', 'comissoes'].map((x) => (
-          <a className="botao" href={'/api/gestao/exportar/' + x} download={x + '.csv'} key={x}>
-            Exportar {x}
-          </a>
-        ))}
+        {['produtos', 'tutores', 'pets', 'financeiro', 'vendas', 'comissoes', 'vacinas', 'estacoes'].map(
+          (x) => (
+            <a className="botao" href={'/api/gestao/exportar/' + x} download={x + '.csv'} key={x}>
+              Exportar {x}
+            </a>
+          )
+        )}
       </div>
       <div className="acoes">
-        {['produtos', 'tutores', 'pets', 'financeiro', 'vendas', 'comissoes'].map((x) => (
-          <a
-            className="botao"
-            href={'/api/gestao/exportar/' + x + '?formato=xlsx'}
-            download={x + '.xlsx'}
-            key={x}
-          >
-            Excel: {x}
-          </a>
-        ))}
+        {['produtos', 'tutores', 'pets', 'financeiro', 'vendas', 'comissoes', 'vacinas', 'estacoes'].map(
+          (x) => (
+            <a
+              className="botao"
+              href={'/api/gestao/exportar/' + x + '?formato=xlsx'}
+              download={x + '.xlsx'}
+              key={x}
+            >
+              Excel: {x}
+            </a>
+          )
+        )}
       </div>
       <button className="secundario" onClick={() => window.print()}>
         Imprimir / salvar página em PDF

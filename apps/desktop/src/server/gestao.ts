@@ -462,12 +462,26 @@ export function rotasGestao(app: FastifyInstance, db: Db) {
   app.get('/api/gestao/exportar/:tipo', async (req, rep) => {
     exigir(db, req, 'gestao.ler');
     const { tipo } = validar(
-      z.object({ tipo: z.enum(['produtos', 'tutores', 'pets', 'financeiro', 'vendas', 'comissoes']) }),
+      z.object({
+        tipo: z.enum([
+          'produtos',
+          'tutores',
+          'pets',
+          'financeiro',
+          'vendas',
+          'comissoes',
+          'vacinas',
+          'estacoes'
+        ])
+      }),
       req.params
     );
     const sql = {
       produtos: 'SELECT nome,codigo,unidade,preco_centavos,minimo,categoria,marca,ativo FROM produto',
-      tutores: 'SELECT nome,telefone,email,observacoes FROM tutor WHERE arquivado_em IS NULL',
+      tutores: 'SELECT nome,telefone,email,observacoes,cpf FROM tutor WHERE arquivado_em IS NULL',
+      vacinas:
+        'SELECT p.nome AS pet,t.nome AS tutor,v.nome AS vacina,v.aplicacao,v.proxima,v.observacoes,v.arquivada_em FROM pet_vacina v JOIN pet p ON p.id=v.pet_id JOIN tutor t ON t.id=p.tutor_id ORDER BY p.id,v.aplicacao',
+      estacoes: 'SELECT nome,tipo,ativa FROM estacao ORDER BY nome',
       pets: 'SELECT p.nome,p.especie,p.raca,p.porte,p.nascimento,p.peso_gramas,t.telefone AS tutor_telefone,p.temperamento,p.alergias,p.observacoes FROM pet p JOIN tutor t ON t.id=p.tutor_id WHERE p.arquivado_em IS NULL',
       financeiro: 'SELECT em,tipo,forma,valor,descricao FROM financeiro_mov',
       vendas: 'SELECT id,em,total,estornado_em FROM venda',

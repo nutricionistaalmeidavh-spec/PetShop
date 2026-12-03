@@ -1,0 +1,21 @@
+export type TipoBusca = 'pet' | 'tutor' | 'produto' | 'agendamento' | 'venda';
+export type ResultadoBusca = {
+  tipo: TipoBusca;
+  id: string;
+  nome: string;
+  tutorId?: number;
+  petId?: number;
+  tutor?: string;
+  telefone?: string;
+  especie?: string;
+  raca?: string | null;
+  porte?: string;
+  temFoto?: number;
+  codigo?: string | null;
+  unidade?: string;
+  inicio?: string;
+  status?: string;
+  totalCentavos?: number;
+  em?: string;
+};
+export type DestinoBusca = { resultado: ResultadoBusca; nonce: number; modo?: 'adicionar' | 'consultar' };
