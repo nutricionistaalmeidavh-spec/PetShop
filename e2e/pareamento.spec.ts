@@ -116,7 +116,7 @@ test('admin gera QR, celular autentica por HTTPS e revogação corta acesso', as
     await page.getByLabel('Senha', { exact: true }).fill(SENHA);
     await page.getByLabel('Confirmar senha').fill(SENHA);
     await page.getByRole('button', { name: 'Criar acesso e entrar' }).click();
-    await expect(page.getByRole('heading', { name: 'Agenda' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Hoje no petshop' })).toBeVisible();
     const tutor = await (
       await page.request.post(url + '/api/tutores', {
         data: { commandId: crypto.randomUUID(), nome: 'Tutor QA', telefone: '11988887777' }
@@ -170,7 +170,7 @@ test('admin gera QR, celular autentica por HTTPS e revogação corta acesso', as
     await mobile.getByLabel('Login').fill('admin');
     await mobile.getByLabel('Senha').fill(SENHA);
     await mobile.getByRole('button', { name: 'Entrar', exact: true }).click();
-    await expect(mobile.getByRole('heading', { name: 'Agenda' })).toBeVisible();
+    await expect(mobile.getByRole('heading', { name: 'Hoje no petshop' })).toBeVisible();
     const card = mobile.getByTestId('agendamento');
     await expect(card).toContainText('Pet Offline QA');
     await celular.setOffline(true);

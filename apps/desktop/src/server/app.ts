@@ -8,6 +8,7 @@ import { auditar, exigir, validar } from './contexto.ts';
 import { criarBackup, listarBackups, agendarRestauracao, restauracaoPendente } from './backup.ts';
 import { z } from 'zod';
 import { rotasAcesso } from './rotas-acesso.ts';
+import { rotasBuscaGlobal } from './busca-global.ts';
 import { rotasCadastros } from './rotas-cadastros.ts';
 import { rotasFotos } from './fotos.ts';
 import { rotasAgenda } from './rotas-agenda.ts';
@@ -104,6 +105,7 @@ export async function criarApp({
       return licencaComercial.ativar(validar(ativacaoSchema, req.body));
     });
   rotasCadastros(app, db);
+  rotasBuscaGlobal(app, db);
   rotasAgenda(app, db);
   rotasFotos(app, db);
   rotasOperacao(app, db);

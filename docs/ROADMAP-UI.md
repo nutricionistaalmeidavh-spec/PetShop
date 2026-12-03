@@ -48,6 +48,8 @@ Implementação na branch UI-1; checklist de aceite permanece aberto até testes
 
 ## UI-2 — Navegação e busca global
 
+Implementação na branch UI-2/3: quatro áreas e atalhos diretos visíveis; busca local limitada a oito resultados por grupo com autorização por perfil. CPF não existe no cadastro atual. Produto fracionado exige escolha explícita de quantidade. Perfil lateral fica para UI-4; busca abre a ficha existente. Endpoint somente leitura é exceção planejada ao congelamento de backend.
+
 - [ ] Substituir o menu lateral de 9 itens por **4 áreas** no topo: **Hoje, Vender, Pets, Gestão**. Táxi dog, Estoque, Financeiro, Serviços e Equipe passam para Gestão (ou contexto); permissões continuam filtrando o que aparece.
 - [ ] Barra superior com logo/mascote, áreas, busca global e botão **+ Check-in**.
 - [ ] Busca global (Ctrl+K e campo fixo): endpoint agregador **somente leitura** sobre as buscas paginadas já existentes no servidor; resultados agrupados (Pets, Tutores, Produtos, Agendamentos, Vendas).
@@ -58,6 +60,8 @@ Implementação na branch UI-1; checklist de aceite permanece aberto até testes
 - [ ] E2E: buscar por nome repetido, por telefone e por código de barras.
 
 ## UI-3 — Tela "Hoje" (nova inicial da recepção)
+
+Implementação na branch UI-2/3: estados reais, incluindo tosa (sem secagem fictícia); entrega via formulário de acerto; lembretes de aniversário e retorno em 60 dias com dados persistidos. Vacinas não são cadastradas nesta versão. Aceite pendente de validação automatizada.
 
 - [ ] Saudação com data e total de pets do dia; 3 KPIs operacionais (agendados, no banho agora, previsto hoje).
 - [ ] **Jornada em colunas:** Chegou → No banho → Secagem → Pronto → Entregue, mapeada sobre a máquina de estados existente (sem estados novos no backend; "Secagem" só aparece se o estado existir ou for configurado como etapa visual).

@@ -1,3 +1,4 @@
+import type { DestinoBusca } from '../navegacao.ts';
 import { Mascote, PetLoading } from '../Mascote.tsx';
 import { confirmarOperacao } from '../GuiaPet.tsx';
 import { Star } from 'lucide-react';
@@ -93,8 +94,9 @@ const formaOp = (
     <option value="cartao">Cartão</option>
   </>
 );
-export function Comercial({ pagina, admin }: { pagina: 'pdv' | 'estoque' | 'financeiro'; admin: boolean }) {
-  const [buscaEstoque, setBuscaEstoque] = useState('');
+export function Comercial({ pagina, admin, destino }: { pagina: 'pdv' | 'estoque' | 'financeiro'; admin: boolean; destino?: DestinoBusca | null }) {
+  const [buscaEstoque, setBuscaEstoque] = useState(destino?.resultado.tipo==='produto'?destino.resultado.nome:'');
+  useEffect(()=>{if(pagina==='estoque'&&destino?.resultado.tipo==='produto') setBuscaEstoque(destino.resultado.nome);},[pagina,destino]);
   const produtos = useDados<Produto[]>('/api/erp/produtos?busca=' + encodeURIComponent(buscaEstoque), []),
     caixa = useDados<Caixa | null>('/api/erp/caixa', null);
   const refresh = () => {
@@ -117,7 +119,7 @@ export function Comercial({ pagina, admin }: { pagina: 'pdv' | 'estoque' | 'fina
       {pagina === 'pdv' && (
         <>
           <ControleCaixa caixa={caixa.dados} refresh={refresh} />
-          <PDV produtos={produtos.dados} caixa={caixa.dados} refresh={refresh} admin={admin} />
+          <PDV produtos={produtos.dados} caixa={caixa.dados} refresh={refresh} admin={admin} destino={destino} />
         </>
       )}
       {pagina === 'estoque' && admin && (
@@ -220,14 +222,16 @@ function PDV({
   produtos,
   caixa,
   refresh,
-  admin
+  admin,
+  destino
 }: {
+  destino?: DestinoBusca | null;
   produtos: Produto[];
   caixa: Caixa | null;
   refresh: () => void;
   admin: boolean;
 }) {
-  const [busca, setBusca] = useState(''),
+  const [busca, setBusca] = useState(destino?.resultado.tipo==='produto'?destino.resultado.codigo??destino.resultado.nome:''),
     [qtd, setQtd] = useState('1'),
     [carrinho, setCarrinho] = useState<Record<string, number>>({}),
     [tutor, setTutor] = useState(''),
@@ -308,6 +312,28 @@ function PDV({
   const estorno = useEnvio((commandId, id: string, motivo: string) =>
     api('POST', '/api/erp/vendas/' + id + '/estornar', { commandId, motivo })
   );
+  const destinoTratado = useRef<number | null>(null);
+  useEffect(()=>{
+    if(!destino||destinoTratado.current===destino.nonce) return;
+    destinoTratado.current=destino.nonce;
+    const r=destino.resultado;
+    if(r.tipo==='produto'){
+      setBusca(r.codigo??r.nome);
+      if(destino.modo==='adicionar'&&caixa&&r.unidade==='un'){
+        void api<Produto[]>('GET','/api/erp/produtos?ativos=1&produtoId='+encodeURIComponent(r.id)+'&porPagina=1').then(rows=>{
+          const p=rows[0];
+          if(!p||p.disponivel<1){setErro(new Error('Produto indisponível.'));return;}
+          setProdutosCarrinho(prev=>({...prev,[p.id]:p}));
+          setCarrinho(prev=>({...prev,[p.id]:(prev[p.id]??0)+1}));
+          setBusca('');setErro(null);input.current?.focus();
+        },setErro);
+      } else {input.current?.focus();}
+    } else if(r.tipo==='venda'){
+      void api<NonNullable<typeof recibo>>('GET','/api/erp/vendas/'+encodeURIComponent(r.id)).then(setRecibo,setErro);
+    } else if(r.tipo==='tutor'){
+      setTutor(String(r.id));setBuscaTutor(r.nome);
+    }
+  },[destino,caixa]);
   function add(p: Produto) {
     const q = quantidade(p, qtd);
     if (!Number.isInteger(q) || q <= 0) return setErro(new Error('Quantidade inválida'));

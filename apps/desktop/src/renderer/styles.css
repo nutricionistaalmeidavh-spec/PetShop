@@ -1983,3 +1983,81 @@ select {
     padding: 1rem;
   }
 }
+
+/* UI-2/3 — balcão com áreas e destinos sempre explícitos. */
+.app.app-balcao { display: block; min-width: 0; }
+.app-balcao .menu { position: sticky; top: 0; bottom: auto; height: auto; z-index: 10; display: grid; grid-template-columns: minmax(145px, auto) minmax(260px,1fr) minmax(160px,300px) auto auto; align-items: center; gap: .65rem 1rem; padding: .75rem clamp(.75rem,2vw,1.8rem) .45rem; background: #0f4d42; }
+.app-balcao .menu .marca { padding: 0; min-width: 0; }
+.app-balcao .menu .marca > span { overflow-wrap: anywhere; }
+.app-balcao .menu .usuario { padding: 0; border: 0; gap: .4rem; }
+.balcao-areas, .balcao-destinos, .balcao-grupo { display: flex; align-items: center; gap: .3rem; }
+.balcao-areas { justify-content: center; }
+.balcao-areas button, .balcao-destinos button { background: transparent; color: #f0f7ef; white-space: nowrap; border-radius: 999px; }
+.balcao-areas button.ativo, .balcao-destinos button.ativo { background: #e9f2e7; color: #0f4d42; font-weight: 700; }
+.balcao-areas button:hover:not(.ativo), .balcao-destinos button:hover:not(.ativo) { background: #286459; }
+.balcao-destinos { grid-column: 1/-1; overflow-x: auto; padding-top: .35rem; border-top: 1px solid #ffffff30; }
+.balcao-grupo:not(:empty) + .balcao-grupo:not(:empty) { border-left: 1px solid #ffffff30; padding-left: .4rem; }
+.balcao-destinos button { padding: .35rem .65rem; font-size: .85rem; }
+.balcao-destinos button svg { width: 16px; height: 16px; }
+.busca-global-trigger { min-width: 0; width: 100%; justify-content: flex-start; background: #fff; color: #314f44; border-radius: 999px; font-size: .85rem; padding: .55rem .7rem; }
+.busca-global-trigger span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.busca-global-trigger svg { flex-shrink: 0; }
+.busca-global-trigger kbd { margin-left: auto; font-size: .75rem; color: var(--muted); white-space: nowrap; }
+.balcao-checkin { background: var(--destaque); color: var(--destaque-texto); border-radius: 999px; white-space: nowrap; }
+.balcao-checkin:hover:not(:disabled) { background: #f09761; }
+.busca-global-corpo { max-height: min(70vh, 620px); overflow-y: auto; }
+.busca-global-lista { display: grid; gap: .35rem; margin: .4rem 0 .8rem; }
+.busca-global-lista button { width: 100%; text-align: left; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 12px; }
+.busca-global-lista button:hover, .busca-global-lista button:focus-visible { background: #e8f2e7; }
+.busca-global-lista button > span:not(.pet-avatar) { min-width: 0; }
+.busca-global-lista small { display: block; color: var(--muted); overflow-wrap: anywhere; }
+.app-balcao .conteudo { padding: 1rem clamp(.8rem,2vw,2rem) 2rem; }
+.central-hoje { max-width: none; }
+.hoje-cabecalho { display: flex; justify-content: space-between; align-items: end; gap: 1rem; flex-wrap: wrap; padding: 1rem 0; }
+.hoje-cabecalho p { margin: .25rem 0; }
+.hoje-kpis { display: grid; grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); gap: .75rem; margin: .5rem 0 1.25rem; }
+.hoje-lembretes { margin: 1rem 0; }
+.hoje-lembretes h2 { font-size: var(--tipo-subtitulo); margin-bottom: .5rem; }
+.hoje-lembretes-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(290px,100%),1fr)); gap: .75rem; }
+.hoje-lembrete-item { display: block; }
+.hoje-lembrete-item .link { font-weight: 700; }
+.hoje-jornada { display: grid; grid-template-columns: repeat(7,minmax(285px,1fr)); align-items: start; gap: .8rem; overflow-x: auto; padding: .5rem 0 1rem; }
+.hoje-coluna { background: var(--ds-espera-bg); border-radius: 20px; padding: .8rem; min-height: 210px; }
+.hoje-coluna h2 { display: flex; align-items: center; justify-content: space-between; gap: .4rem; font-size: 1.05rem; margin-bottom: .8rem; }
+.hoje-coluna h2 span { background: var(--surface); color: var(--brand); border-radius: 999px; padding: .25rem .55rem; font-variant-numeric: tabular-nums; }
+.hoje-check_in { background: var(--ds-chegou-bg); }
+.hoje-em_banho { background: var(--ds-banho-bg); }
+.hoje-em_tosa { background: var(--ds-tosa-bg); }
+.hoje-pronto { background: var(--ds-pronto-bg); }
+.hoje-entregue { background: var(--ds-entregue-bg); }
+.hoje-cancelado { background: var(--ds-cancelado-bg); }
+.hoje-coluna .cartao-agenda { display: grid; grid-template-columns: minmax(0,1fr); padding: .75rem; box-shadow: none; gap: .4rem; }
+.hoje-coluna .cartao-agenda .hora { display: flex; align-items: baseline; gap: .4rem; flex-wrap: wrap; }
+.hoje-coluna .cartao-agenda .hora small { font-size: .75rem; }
+.hoje-coluna .pet-avatar { width: 46px; height: 46px; }
+.hoje-coluna .corpo { min-width: 0; overflow-wrap: anywhere; }
+.hoje-coluna .acoes button, .hoje-coluna .acoes .botao { padding: .4rem .6rem; }
+.hoje-coluna .hoje-arraste { cursor: grab; min-height: 36px; font-size: .75rem; justify-content: center; color: var(--muted); border-style: dashed; }
+.hoje-coluna-vazia { text-align: center; padding: 1.4rem .4rem; }
+@media(max-width:1100px) {
+  .app-balcao .menu { grid-template-columns: minmax(0,1fr) auto auto; }
+  .app-balcao .balcao-areas { grid-row: 2; grid-column: 1/-1; justify-content: flex-start; flex-wrap: wrap; }
+  .app-balcao .busca-global-trigger { grid-column: 1; grid-row: 3; }
+  .app-balcao .balcao-checkin { grid-row: 3; grid-column: 2; }
+  .app-balcao .menu .usuario { grid-column: 3; grid-row: 1; }
+}
+@media(max-width:760px) {
+  .app-balcao .menu { position: relative; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .35rem; padding: .6rem; }
+  .app-balcao .menu .marca, .app-balcao .menu .usuario { display: flex; }
+  .app-balcao .menu .usuario { grid-column: 2; grid-row: 1; }
+  .app-balcao .menu .usuario > div { display: none; }
+  .app-balcao .balcao-areas button { padding: .4rem .55rem; min-height: 44px; font-size: .82rem; }
+  .app-balcao .balcao-areas button svg { width: 17px; }
+  .app-balcao .balcao-destinos { flex-wrap: wrap; overflow: visible; }
+  .app-balcao .balcao-grupo { flex-wrap: wrap; }
+  .app-balcao .balcao-destinos button { min-height: 44px; }
+  .app-balcao .busca-global-trigger kbd { display: none; }
+  .hoje-jornada { grid-template-columns: repeat(7,minmax(265px,85vw)); }
+  .hoje-coluna .hoje-arraste { display: none; }
+}
+@media print { .app-balcao .menu { display: none; } }

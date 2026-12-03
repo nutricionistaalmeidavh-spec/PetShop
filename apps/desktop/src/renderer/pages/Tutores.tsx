@@ -57,8 +57,10 @@ const ESPECIE: Record<string, string> = { cao: 'Cão', gato: 'Gato', outro: 'Out
 
 export function Tutores({
   podeEscrever,
-  podeReembolsar = false
+  podeReembolsar = false,
+  tutorInicial
 }: {
+  tutorInicial?: number;
   podeEscrever: boolean;
   podeReembolsar?: boolean;
 }) {
@@ -67,7 +69,7 @@ export function Tutores({
   const [dados, setDados] = useState<{ itens: TutorLinha[]; total: number } | null>(null);
   const [erro, setErro] = useState<unknown>(null);
   const [novo, setNovo] = useState(false);
-  const [aberto, setAberto] = useState<number | null>(null);
+  const [aberto, setAberto] = useState<number | null>(tutorInicial ?? null);
 
   const carregar = useCallback(async () => {
     setErro(null);

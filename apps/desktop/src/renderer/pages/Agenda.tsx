@@ -1,7 +1,8 @@
+import type { DestinoBusca } from '../navegacao.ts';
 import { PetLoading } from '../Mascote.tsx';
 import { confirmarOperacao } from '../GuiaPet.tsx';
 import { EtapaIcone } from '../PetVisual.tsx';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CalendarPlus, ChevronLeft, ChevronRight, MessageCircle, PawPrint } from 'lucide-react';
 import { formatarCentavos, ROTULO_PORTE, ROTULO_STATUS, type StatusAgendamento } from '@petshop/domain';
 import { api, ErroApi } from '../api.ts';
@@ -17,7 +18,8 @@ import {
   ChipServico,
   SeloAlerta,
   Kpi,
-  BarraEtapas
+  BarraEtapas,
+  Lembrete
 } from '../ui.tsx';
 import { useDados, Paginador } from '../useDados.tsx';
 import { Anexos } from './Anexos.tsx';
@@ -72,17 +74,34 @@ const ROTULO_ACAO: Partial<Record<StatusAgendamento, string>> = {
 export function Agenda({
   podeAgendar,
   escopo,
-  podeReembolsar = false
+  podeReembolsar = false,
+  central = false,
+  destino,
+  checkinTick = 0,
+  usuarioNome = '',
+  podeLembretes = false,
+  aoAbrirTutor,
+  aoAbrirAgenda
 }: {
+  central?: boolean;
+  destino?: DestinoBusca | null;
+  checkinTick?: number;
+  usuarioNome?: string;
+  podeLembretes?: boolean;
+  aoAbrirTutor?: (id:number)=>void;
+  aoAbrirAgenda?: ()=>void;
   podeAgendar: boolean;
   escopo?: Escopo | null;
   podeReembolsar?: boolean;
 }) {
-  const [dia, setDia] = useState(hoje());
+  const [dia, setDia] = useState(destino?.resultado.inicio ? dataChave(new Date(destino.resultado.inicio)) : hoje());
   const [periodo, setPeriodo] = useState(1);
   const [filtro, setFiltro] = useState('');
   const [painel, setPainel] = useState(false);
-  const [selecionado, setSelecionado] = useState<number | null>(null);
+  const [selecionado, setSelecionado] = useState<number | null>(destino?.resultado.tipo==='agendamento'?Number(destino.resultado.id):null);
+  const [checkinAberto,setCheckinAberto]=useState(checkinTick>0);
+  useEffect(()=>{if(checkinTick>0)setCheckinAberto(true);},[checkinTick]);
+  const arraste=useRef<{a:Agendamento; mudar:(s:StatusAgendamento)=>void}|null>(null);
   const [novoDia, setNovoDia] = useState(dia),
     [novoHorario, setNovoHorario] = useState('09:00');
   const intervalo = intervaloAgenda(dia, periodo);
@@ -151,8 +170,8 @@ export function Agenda({
   };
 
   return (
-    <section className="pagina">
-      <header className="pagina-topo">
+    <section className={central?"pagina central-hoje":"pagina"}>
+      {central ? <header className="hoje-cabecalho"><div><p className="meta">Balcão · {titulo}</p><h1>Hoje no petshop</h1><p>Olá, {usuarioNome.split(" ")[0] || "equipe"}. Acompanhe a jornada dos pets de hoje.</p></div><div className="acoes">{podeAgendar&&<button className="primario" onClick={()=>abrirNovo()}><CalendarPlus size={18}/> Novo agendamento</button>}<button className="secundario" onClick={aoAbrirAgenda}>Abrir agenda completa</button></div></header> : <header className="pagina-topo">
         <div>
           <h1>Agenda</h1>
           <div className="nav-dia">
@@ -191,8 +210,9 @@ export function Agenda({
             <CalendarPlus size={18} /> Novo agendamento
           </button>
         )}
-      </header>
+      </header>}
 
+      {!central && <>
       <div className="acoes">
         <Campo rotulo="Período">
           <select
@@ -274,6 +294,7 @@ export function Agenda({
           aoNovo={podeAgendar ? abrirNovo : undefined}
         />
       )}
+      </>}
       <Dialogo titulo="Detalhes do atendimento" aberto={!!detalhe} aoFechar={() => setSelecionado(null)}>
         {detalhe && (
           <ul className="lista-agenda">
@@ -295,7 +316,9 @@ export function Agenda({
       </Dialogo>
       <Erro erro={erro} />
       {itens === null && !erro && <PetLoading texto="Carregando agenda…" skeleton />}
-      {itens !== null && filtrados.length > 0 && (
+      {central && itens!==null && <section className="hoje-kpis" aria-label="Indicadores de hoje"><Kpi rotulo="Agendados / confirmados" valor={filtrados.filter(a=>['agendado','confirmado'].includes(a.status)).length} status="agendado"/><Kpi rotulo="Em banho agora" valor={filtrados.filter(a=>a.status==='em_banho').length} status="em_banho"/><Kpi rotulo="Previstos hoje" valor={filtrados.filter(a=>!['cancelado','faltou'].includes(a.status)).length}/><Kpi rotulo="Prontos para entrega" valor={filtrados.filter(a=>a.status==='pronto').length} status="pronto"/></section>}
+      {central&&podeLembretes&&<LembretesHoje dia={dia} aoAbrirTutor={aoAbrirTutor}/>}
+      {!central && itens !== null && filtrados.length > 0 && (
         <section className="pet-resumo-grid" aria-label="Resumo operacional da agenda">
           {(['agendado', 'check_in', 'em_banho', 'em_tosa', 'pronto', 'entregue'] as const).map((s) => (
             <Kpi
@@ -331,7 +354,26 @@ export function Agenda({
           }
         />
       )}
-      {(periodo === 1 || painel) && (
+      {central && itens!==null && <div className="hoje-jornada" aria-label="Jornada dos pets">
+        {([
+          {id:'agendado',nome:'Aguardando chegada',status:['agendado','confirmado']},
+          {id:'check_in',nome:'Chegou',status:['check_in']},
+          {id:'em_banho',nome:'No banho',status:['em_banho']},
+          {id:'em_tosa',nome:'Na tosa',status:['em_tosa']},
+          {id:'pronto',nome:'Pronto para entregar',status:['pronto']},
+          {id:'entregue',nome:'Entregue',status:['entregue']},
+          {id:'cancelado',nome:'Cancelados e faltas',status:['cancelado','faltou']}
+        ] as {id:StatusAgendamento;nome:string;status:StatusAgendamento[]}[]).map(col=>{
+          const rows=filtrados.filter(a=>col.status.includes(a.status));
+          return <section key={col.id} className={'hoje-coluna hoje-'+col.id} aria-label={col.nome} onDragOver={e=>{const r=arraste.current;if(r&&r.a.proximos.includes(col.id)&&col.id!=='cancelado')e.preventDefault();}} onDrop={e=>{e.preventDefault();const r=arraste.current;arraste.current=null;if(!r||!r.a.proximos.includes(col.id)||col.id==='cancelado')return;if(col.id==='entregue'){if(podeAgendar)setSelecionado(r.a.id);return;}r.mudar(col.id);}}>
+            <h2>{col.nome} <span>{rows.length}</span></h2>
+            <ul className="lista-agenda">{rows.map(a=><CartaoAgendamento key={a.id} a={a} podeAgendar={podeAgendar} modelos={modelos} escopo={escopo} podeReembolsar={podeReembolsar} aoAtualizar={n=>setItens(l=>l?.map(x=>x.id===n.id?n:x)??null)} aoConflito={carregar} aoCancelar={()=>setCancelando(a)} aoArrastar={(mudar)=>{arraste.current={a,mudar};}} aoFimArraste={()=>{arraste.current=null;}} />)}</ul>
+            {!rows.length&&<p className="meta hoje-coluna-vazia">Nenhum pet nesta etapa</p>}
+          </section>;
+        })}
+      </div>}
+      {central && <Dialogo titulo="Check-in de hoje" aberto={checkinAberto} aoFechar={()=>setCheckinAberto(false)}><p>Selecione um atendimento para confirmar a chegada.</p>{filtrados.filter(a=>a.proximos.includes('check_in')).map(a=><button className="secundario" key={a.id} onClick={()=>{setCheckinAberto(false);setSelecionado(a.id);}}>{a.pet} · {a.tutor} · {hora(a.inicio)}</button>)}{!filtrados.some(a=>a.proximos.includes('check_in'))&&<p>Nenhum pet aguardando chegada.</p>}{podeAgendar&&<button className="primario" onClick={()=>{setCheckinAberto(false);abrirNovo();}}>Novo agendamento</button>}</Dialogo>}
+      {!central && (periodo === 1 || painel) && (
         <div className={painel ? 'painel-operacional' : ''}>
           {(painel
             ? ([
@@ -409,6 +451,8 @@ function CartaoAgendamento(props: {
   aoAtualizar: (a: Agendamento) => void;
   aoConflito: () => void;
   aoCancelar: () => void;
+  aoArrastar?: (mudar:(s:StatusAgendamento)=>void)=>void;
+  aoFimArraste?: ()=>void;
 }) {
   const { a } = props;
   const [ordem, setOrdem] = useState(false);
@@ -503,6 +547,7 @@ function CartaoAgendamento(props: {
 
   return (
     <li className={`cartao-agenda status-${a.status}`} data-testid="agendamento">
+      {props.aoArrastar && !pendente && !envio.enviando && avanco.length>0 && <button type="button" className="hoje-arraste secundario" draggable onDragStart={e=>{e.dataTransfer.setData("text/plain",String(a.id)); e.dataTransfer.effectAllowed="move";props.aoArrastar?.(s=>{if(avanco.includes(s)&&s!=="entregue")void mudar(s);});}} onDragEnd={props.aoFimArraste} aria-label={"Arrastar "+a.pet+" para etapa válida"} title="Arraste para uma etapa válida ou use os botões abaixo">Mover atendimento</button>}
       <div className="hora">
         <strong>{hora(a.inicio)}</strong>
         <small>até {hora(a.fim)}</small>
@@ -1106,4 +1151,12 @@ function ReembolsoServico({ a, aoAtualizar }: { a: Agendamento; aoAtualizar: () 
       </Dialogo>
     </>
   );
+}
+
+function LembretesHoje({dia,aoAbrirTutor}:{dia:string;aoAbrirTutor?:(id:number)=>void}){
+  const dados=useDados<{aniversarios:{id:number;nome:string;tutor:string;tutorId:number}[];retornos:{id:number;nome:string;tutor:string;tutorId:number;ultimo:string}[]}>('/api/hoje/lembretes?dia='+encodeURIComponent(dia),{aniversarios:[],retornos:[]});
+  return <section className="hoje-lembretes" aria-label="Lembretes de hoje"><h2>Lembretes do balcão</h2><Erro erro={dados.erro}/>{dados.carregando?<p className="meta">Carregando lembretes…</p>:<div className="hoje-lembretes-grid">
+    <Lembrete titulo="Aniversariantes">{dados.dados.aniversarios.length?dados.dados.aniversarios.map(p=><span className="hoje-lembrete-item" key={p.id}><button className="link" onClick={()=>aoAbrirTutor?.(p.tutorId)}>{p.nome}</button> · {p.tutor}</span>):'Nenhum aniversário cadastrado para hoje.'}</Lembrete>
+    <Lembrete titulo="Retorno sugerido · 60 dias">{dados.dados.retornos.length?dados.dados.retornos.map(p=><span className="hoje-lembrete-item" key={p.id}><button className="link" onClick={()=>aoAbrirTutor?.(p.tutorId)}>{p.nome}</button> · último atendimento {new Date(p.ultimo).toLocaleDateString('pt-BR')}</span>):'Nenhum retorno encontrado neste critério.'}</Lembrete>
+  </div>}</section>;
 }

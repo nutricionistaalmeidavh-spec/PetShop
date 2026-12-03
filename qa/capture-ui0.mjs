@@ -34,6 +34,14 @@ try {
   }
   await screenshot('00-primeiros-passos');
   await page.getByRole('button', { name: 'Pular guia', exact: true }).click();
+  if(await page.getByRole('heading',{name:'Hoje no petshop'}).count()){
+    await screenshot('00-hoje');
+    await page.keyboard.press('Control+k');
+    await page.getByRole('dialog',{name:'Busca global'}).getByRole('textbox').fill('Ana');
+    await page.getByRole('dialog',{name:'Busca global'}).locator('[data-resultado]').first().waitFor();
+    await screenshot('00-busca-global');
+    await page.keyboard.press('Escape');
+  }
   for (const [label, name, heading] of expected) {
     await menu.getByRole('button', { name: label, exact: true }).click();
     await page.getByRole('heading', { name: heading, exact: true, level: 1 }).waitFor();

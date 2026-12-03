@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 const SENHA = 'banho e tosa 2026';
 
 test('primeiro acesso → tutor e pet → serviço → agendar → entregar', async ({ page }) => {
-  test.setTimeout(90000);
+  test.setTimeout(120000);
   await page.goto('/');
 
   // Primeiro acesso (sem usuário padrão)
@@ -16,6 +16,7 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await page.getByLabel('Confirmar senha').fill(SENHA);
   await page.getByRole('button', { name: 'Criar acesso e entrar' }).click();
 
+  await expect(page.getByRole('heading', { name: 'Hoje no petshop' })).toBeVisible();
   // Agenda vazia orienta
   await expect(page.getByText('Nenhum atendimento neste dia')).toBeVisible();
   await expect(page.getByRole('complementary', { name: 'Primeiros passos' })).toBeVisible();
@@ -73,6 +74,14 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await ficha.getByRole('button', { name: 'Fechar' }).click();
   await expect(page.getByRole('cell', { name: 'Thor' })).toBeVisible();
 
+  await page.keyboard.press('Control+k');
+  const buscaGlobal = page.getByRole('dialog', { name: 'Busca global' });
+  await buscaGlobal.getByRole('textbox').fill('11988887777');
+  await expect(buscaGlobal.getByRole('button', {name: /Thor.*7777/})).toBeVisible();
+  await buscaGlobal.getByRole('textbox').press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(ficha).toBeVisible();
+  await ficha.getByRole('button', { name: 'Fechar' }).click();
   // Agendar
   await page.getByRole('navigation').getByRole('button', { name: 'Agenda' }).click();
   await page.getByRole('button', { name: 'Novo agendamento' }).click();
@@ -98,8 +107,18 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await expect(cartao).toContainText('Alergias: Shampoo com perfume');
   await expect(page.getByRole('region', { name: 'Resumo operacional da agenda' })).toBeVisible();
 
+  await page.getByRole('navigation').getByRole('button', {name:'Hoje',exact:true}).click();
+  const jornada = page.getByLabel('Jornada dos pets');
+  await expect(jornada.getByRole('region',{name:'Aguardando chegada'}).getByTestId('agendamento')).toContainText('Thor');
+  await page.getByRole('button',{name:'Check-in',exact:true}).click();
+  await expect(page.getByRole('dialog',{name:'Check-in de hoje'}).getByRole('button',{name:/Thor/})).toBeVisible();
+  await page.getByRole('dialog',{name:'Check-in de hoje'}).getByRole('button',{name:'Fechar'}).click();
+  await jornada.getByRole('button',{name:'Arrastar Thor para etapa válida'}).dragTo(jornada.getByRole('region',{name:'Chegou'}));
+  await expect(jornada.getByRole('region',{name:'Chegou'}).getByTestId('agendamento')).toContainText('Thor');
+  await page.screenshot({path:'test-results/ui3-hoje.png',fullPage:true});
+  await page.getByRole('navigation').getByRole('button',{name:'Agenda',exact:true}).click();
   // Fluxo de status até a entrega
-  for (const acao of ['Chegou', 'Iniciar banho', 'Pronto']) {
+  for (const acao of ['Iniciar banho', 'Pronto']) {
     await cartao.getByRole('button', { name: acao, exact: true }).click();
   }
   await expect(cartao.getByText('Pronto', { exact: true })).toBeVisible();
@@ -158,6 +177,11 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await expect(
     page.getByRole('region', { name: 'Catálogo visual do PDV' }).getByRole('button', { name: /^Ração QA/ })
   ).toBeVisible();
+  await page.keyboard.press('Control+k');
+  await buscaGlobal.getByRole('textbox').fill('7890001');
+  await expect(buscaGlobal.getByRole('button',{name:/Ração QA.*7890001/})).toBeVisible();
+  await buscaGlobal.getByRole('button',{name:/Ração QA.*7890001/}).click();
+  await expect(page.getByRole('textbox',{name:'Produto / código de barras (F2)'})).toHaveValue('7890001');
   await page.getByRole('button', { name: 'Favoritar: Ração QA' }).click();
   await expect(page.getByRole('button', { name: 'Remover dos favoritos: Ração QA' })).toBeVisible();
   await page.getByRole('navigation').getByRole('button', { name: 'Estoque', exact: true }).click();
