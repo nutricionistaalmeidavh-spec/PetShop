@@ -2803,3 +2803,26 @@ select {
 .app-balcao [hidden] {
   display: none !important;
 }
+
+/* Secagem e navegação móvel fixa, com área segura do dispositivo. */
+.status-em_secagem,.hoje-em_secagem {background:#e0f2f5;border-color:#a8cdd4;}
+.pill-em_secagem {background:#d9eef3;color:#16465a;}
+.ds-kpi[data-status='em_secagem'] {border-top-color:#26748a;}
+.cal-evento.status-em_secagem {background:#e0f2f5;color:#16465a;}
+.hoje-jornada {grid-template-columns:repeat(8,minmax(245px,1fr));}
+.reservas-etapas {display:grid;gap:0.6rem;margin:0.8rem 0;}
+.reserva-etapa {padding:0.6rem;border:1px solid var(--border);border-radius:12px;}
+.reserva-resumo {font-size:0.85rem;margin:0.3rem 0;padding-left:1.2rem;}
+.balcao-mobile {display:none;}
+@media (max-width:760px) {
+ .app-balcao .balcao-areas,.app-balcao .balcao-destinos {display:none;}
+ .app-balcao .conteudo {padding-bottom:calc(96px + env(safe-area-inset-bottom,0px));}
+ .app-balcao .balcao-mobile {display:block;position:fixed;bottom:0;left:0;right:0;z-index:20;background:#0f4d42;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -2px 12px #0002;}
+ .balcao-mobile-barra {display:flex;gap:4px;align-items:stretch;}
+ .balcao-mobile-barra button {flex:1;min-width:0;min-height:54px;display:flex;flex-direction:column;gap:3px;justify-content:center;align-items:center;background:transparent;color:#f0f7ef;font-size:0.76rem;padding:4px;border-radius:12px;}
+ .balcao-mobile-barra button.ativo,.balcao-mobile-mais button[aria-current='page'] {background:#e9f2e7;color:#0f4d42;font-weight:700;}
+ .balcao-mobile-mais {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:45dvh;overflow:auto;padding:6px 0;}
+ .balcao-mobile-mais button {min-height:44px;display:flex;justify-content:flex-start;gap:8px;background:#286459;color:#fff;}
+ .hoje-jornada {grid-template-columns:repeat(8,minmax(265px,85vw));}
+}
+@media print {.balcao-mobile {display:none!important;}}

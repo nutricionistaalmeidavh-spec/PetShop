@@ -10,7 +10,8 @@ import {
   Settings,
   Dog,
   House,
-  Plus
+  Plus,
+  MoreHorizontal
 } from 'lucide-react';
 import { ROTULO_PERFIL, type Perfil, type Permissao } from '@petshop/domain';
 import { PerfilPet } from './PerfilPet.tsx';
@@ -56,6 +57,7 @@ type Pagina =
 export function App() {
   const [estado, setEstado] = useState<Estado | null>(null);
   const [erro, setErro] = useState<unknown>(null);
+  const [menuMobile,setMenuMobile]=useState(false);
   const [pagina, setPagina] = useState<Pagina>('hoje');
   const [pdvVisitado, setPdvVisitado] = useState(false);
   const [pdvPendente, setPdvPendente] = useState(false);
@@ -163,6 +165,7 @@ export function App() {
   const visiveis = menu.filter((m) => m.visivel);
   const grupoAtual = grupos.find((g) => g.ids.includes(atual));
   function ir(p: Pagina) {
+    setMenuMobile(false);
     setDestino(null);
     setPagina(p);
   }
@@ -380,6 +383,11 @@ export function App() {
           <Sistema modoLan={estado.modoLan} licencaComercial={estado.licencaComercial} />
         )}
       </main>
+      <nav className="balcao-mobile" aria-label="Navegação inferior">
+        {menuMobile&&<div className="balcao-mobile-mais" id="balcao-mobile-mais">{visiveis.filter(m=>!['hoje','agenda','pdv','tutores'].includes(m.id)).map(m=><button key={m.id} type="button" aria-current={atual===m.id?'page':undefined} onClick={()=>ir(m.id)}>{m.icone}<span>{m.rotulo}</span></button>)}</div>}
+        <div className="balcao-mobile-barra">{['hoje','agenda','pdv','tutores'].map(id=>visiveis.find(m=>m.id===id)).filter(m=>m!==undefined).map(m=><button key={m.id} type="button" className={atual===m.id?'ativo':''} aria-current={atual===m.id?'page':undefined} onClick={()=>ir(m.id)}>{m.icone}<span>{m.rotulo}</span></button>)}
+        {visiveis.some(m=>!['hoje','agenda','pdv','tutores'].includes(m.id))&&<button type="button" aria-expanded={menuMobile} onClick={()=>setMenuMobile(v=>!v)} className={!['hoje','agenda','pdv','tutores'].includes(atual)?'ativo':''}><MoreHorizontal size={20}/><span>Mais</span></button>}</div>
+      </nav>
       {perfilPet && (
         <PerfilPet
           key={perfilPet.id}

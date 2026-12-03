@@ -3,7 +3,7 @@ export type Escopo = { empresaId: string; unidadeId: string; usuarioId: number; 
 export type ComandoFila = {
   commandId: string;
   id: number;
-  para: 'confirmado' | 'check_in' | 'em_banho' | 'em_tosa' | 'pronto' | 'faltou';
+  para: 'confirmado' | 'check_in' | 'em_banho' | 'em_secagem' | 'em_tosa' | 'pronto' | 'faltou';
   revision: number;
   estado: 'pendente' | 'conflito';
   mensagem?: string;

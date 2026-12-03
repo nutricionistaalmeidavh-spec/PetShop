@@ -175,7 +175,7 @@ function Indicadores() {
                 [
                   'Em atendimento',
                   d.agenda
-                    .filter((a) => ['check_in', 'em_banho', 'em_tosa'].includes(a.status))
+                    .filter((a) => ['check_in', 'em_banho','em_secagem', 'em_tosa'].includes(a.status))
                     .reduce((n, a) => n + a.quantidade, 0)
                 ]
               ].map(([n, x]) => (

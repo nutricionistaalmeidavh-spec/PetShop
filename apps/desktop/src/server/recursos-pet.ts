@@ -1,3 +1,4 @@
+import type {ReservaEstacaoInput} from '@petshop/contracts';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { agora, type Db } from './db.ts';
@@ -24,7 +25,46 @@ export function validarEstacao(
       .get(id, exc ?? 0, fim, inicio)
   )
     throw new ErroHttp(409, 'Estação ocupada neste horário.');
+  if(db.prepare("SELECT 1 FROM reserva_estacao r JOIN agendamento a ON a.id=r.agendamento_id WHERE r.estacao_id=? AND a.id<>? AND a.status NOT IN ('cancelado','faltou','entregue') AND r.inicio<? AND r.fim>?").get(id,exc??0,fim,inicio))throw new ErroHttp(409,'Estação ocupada neste horário.');
 }
+const tipos={em_banho:'banheira',em_secagem:'secador',em_tosa:'mesa'} as const;
+const ordem=['em_banho','em_secagem','em_tosa'];
+export function etapasPermitidas(categorias:string){
+ const cat=categorias.split(',');
+ const banho=cat.some(c=>['banho','banho_tosa','hidratacao'].includes(c)),tosa=cat.some(c=>['tosa','banho_tosa'].includes(c));
+ return [...(banho?['em_banho','em_secagem']:[]),...(tosa?['em_tosa']:[])];
+}
+export function reservasDo(db:Db,id:number):ReservaEstacaoInput[]{
+ return db.prepare('SELECT etapa,estacao_id AS estacaoId,inicio_min AS inicioMin,duracao_min AS duracaoMin FROM reserva_estacao WHERE agendamento_id=? ORDER BY inicio_min').all(id) as ReservaEstacaoInput[];
+}
+export function validarReservas(db:Db,reservas:ReservaEstacaoInput[],categorias:string,inicio:string,duracao:number,exc?:number){
+ const permitidas=etapasPermitidas(categorias),lista=[...reservas].sort((a,b)=>a.inicioMin-b.inicioMin);
+ let fimAnterior=0,etapaAnterior=-1;
+ return lista.map(r=>{
+  const indice=ordem.indexOf(r.etapa);
+  if(!permitidas.includes(r.etapa)||indice<=etapaAnterior||r.inicioMin<fimAnterior||r.inicioMin+r.duracaoMin>duracao)throw new ErroHttp(400,'Etapas incompatíveis, sobrepostas, repetidas ou fora da duração do serviço.');
+  etapaAnterior=indice;fimAnterior=r.inicioMin+r.duracaoMin;
+  const e=db.prepare('SELECT tipo FROM estacao WHERE id=? AND ativa=1').get(r.estacaoId) as {tipo:string}|undefined;
+  if(!e)throw new ErroHttp(409,'Estação inativa ou inexistente.');
+  if(e.tipo!==tipos[r.etapa]&&e.tipo!=='outro')throw new ErroHttp(400,'Tipo de estação incompatível com a etapa.');
+  const de=new Date(Date.parse(inicio)+r.inicioMin*60000).toISOString(),ate=new Date(Date.parse(inicio)+fimAnterior*60000).toISOString();
+  validarEstacao(db,r.estacaoId,de,ate,exc);return {...r,inicio:de,fim:ate};
+ });
+}
+export function gravarReservas(db:Db,id:number,reservas:ReturnType<typeof validarReservas>){
+ db.prepare('DELETE FROM reserva_estacao WHERE agendamento_id=?').run(id);
+ const stmt=db.prepare('INSERT INTO reserva_estacao(agendamento_id,etapa,estacao_id,inicio_min,duracao_min,inicio,fim) VALUES(?,?,?,?,?,?,?)');
+ for(const r of reservas)stmt.run(id,r.etapa,r.estacaoId,r.inicioMin,r.duracaoMin,r.inicio,r.fim);
+}
+export function validarOcupacaoAtual(db:Db,id:number,para:string){
+ const operacional=['check_in','em_banho','em_secagem','em_tosa'];
+ if(!operacional.includes(para))return;
+ const alvo=db.prepare('SELECT COALESCE((SELECT estacao_id FROM reserva_estacao WHERE agendamento_id=a.id AND etapa=?),a.estacao_id) AS estacao FROM agendamento a WHERE id=?').get(para,id) as {estacao:number|null};
+ if(!alvo.estacao)return;
+ const outro=db.prepare("SELECT 1 FROM agendamento a WHERE a.id<>? AND a.status IN ('check_in','em_banho','em_secagem','em_tosa') AND (a.estacao_id=? OR EXISTS(SELECT 1 FROM reserva_estacao r WHERE r.agendamento_id=a.id AND r.etapa=a.status AND r.estacao_id=?))").get(id,alvo.estacao,alvo.estacao);
+ if(outro)throw new ErroHttp(409,'Estação ainda em uso por outro pet. Finalize a etapa anterior.');
+}
+
 function petAtivo(db: Db, id: number) {
   if (
     !db
@@ -63,11 +103,12 @@ export function rotasRecursosPet(app: FastifyInstance, db: Db) {
           !d.ativa &&
           db
             .prepare(
-              "SELECT 1 FROM agendamento WHERE estacao_id=? AND status NOT IN ('cancelado','faltou','entregue')"
+              "SELECT 1 FROM agendamento a WHERE a.status NOT IN ('cancelado','faltou','entregue') AND (a.estacao_id=? OR EXISTS(SELECT 1 FROM reserva_estacao r WHERE r.agendamento_id=a.id AND r.estacao_id=?))"
             )
-            .get(d.id)
+            .get(d.id,d.id)
         )
           throw new ErroHttp(409, 'Remova as reservas ativas antes de desativar.');
+        if(d.id&&db.prepare("SELECT 1 FROM estacao e JOIN reserva_estacao r ON r.estacao_id=e.id JOIN agendamento a ON a.id=r.agendamento_id WHERE e.id=? AND e.tipo<>? AND a.status NOT IN ('cancelado','faltou','entregue')").get(d.id,d.tipo))throw new ErroHttp(409,'Não altere o tipo de uma estação com reservas ativas.');
         let id = d.id;
         if (id) {
           if (

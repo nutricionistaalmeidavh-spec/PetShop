@@ -26,7 +26,7 @@ describe('upgrade SQLite anterior ao redesign', () => {
       migrar(db);
       migrar(db);
       expect(db.prepare('SELECT id,nome,telefone FROM tutor').all()).toEqual(antes);
-      expect(db.prepare('SELECT MAX(id) AS id FROM schema_migrations').get()).toEqual({ id: 17 });
+      expect(db.prepare('SELECT MAX(id) AS id FROM schema_migrations').get()).toEqual({ id: 18 });
       expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
       expect(db.prepare('PRAGMA integrity_check').get()).toEqual({ integrity_check: 'ok' });
     } finally {

@@ -2,6 +2,7 @@ import { Mascote, type CenaMascote } from './Mascote.tsx';
 import { useState } from 'react';
 import {
   Bath,
+  Wind,
   Bone,
   CalendarCheck,
   Cat,
@@ -54,6 +55,7 @@ export function EtapaIcone({ status }: { status: string }) {
     confirmado: CalendarCheck,
     check_in: PawPrint,
     em_banho: Bath,
+    em_secagem:Wind,
     em_tosa: Scissors,
     pronto: CheckCircle,
     entregue: ShoppingBag,

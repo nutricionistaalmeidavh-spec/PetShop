@@ -391,5 +391,11 @@ CREATE INDEX vacina_proxima ON pet_vacina(proxima) WHERE arquivada_em IS NULL;
 CREATE TABLE lembrete_config(id INTEGER PRIMARY KEY CHECK(id=1),dias_banho INTEGER NOT NULL CHECK(dias_banho BETWEEN 1 AND 365),dias_vacina INTEGER NOT NULL CHECK(dias_vacina BETWEEN 0 AND 90));
 INSERT INTO lembrete_config(id,dias_banho,dias_vacina) VALUES(1,60,30);
 `
+  },
+  {
+    id:18,nome:'reservas_por_etapa',sql:`
+CREATE TABLE reserva_estacao(agendamento_id INTEGER NOT NULL REFERENCES agendamento(id),etapa TEXT NOT NULL CHECK(etapa IN ('em_banho','em_secagem','em_tosa')),estacao_id INTEGER NOT NULL REFERENCES estacao(id),inicio_min INTEGER NOT NULL CHECK(inicio_min>=0),duracao_min INTEGER NOT NULL CHECK(duracao_min>0),inicio TEXT NOT NULL,fim TEXT NOT NULL CHECK(fim>inicio),PRIMARY KEY(agendamento_id,etapa));
+CREATE INDEX reserva_estacao_intervalo ON reserva_estacao(estacao_id,inicio,fim);
+`
   }
 ];

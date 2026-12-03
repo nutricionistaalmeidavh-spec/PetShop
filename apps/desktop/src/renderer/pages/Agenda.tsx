@@ -1,4 +1,5 @@
-import { SeletorEstacao, type Estacao } from '../RecursosPet.tsx';
+import type {ReservaEstacaoInput} from '@petshop/contracts';
+import { EditorReservas,SeletorEstacao, type Estacao } from '../RecursosPet.tsx';
 import type { PetReferencia } from '../perfilPet.ts';
 import type { DestinoBusca } from '../navegacao.ts';
 import { PetLoading } from '../Mascote.tsx';
@@ -54,6 +55,7 @@ interface Agendamento {
   profissionalId?: number | null;
   estacaoId?: number | null;
   estacao?: string | null;
+  reservas?: (ReservaEstacaoInput & {estacao:string;inicio:string;fim:string})[];
   acerto?: string | null;
   reembolsadoCentavos?: number;
   saldoFiado?: number;
@@ -69,6 +71,7 @@ const ROTULO_ACAO: Partial<Record<StatusAgendamento, string>> = {
   confirmado: 'Confirmar',
   check_in: 'Chegou',
   em_banho: 'Iniciar banho',
+  em_secagem:'Iniciar secagem',
   em_tosa: 'Iniciar tosa',
   pronto: 'Pronto',
   entregue: 'Entregar',
@@ -426,6 +429,7 @@ export function Agenda({
             rotulo="Previstos hoje"
             valor={filtrados.filter((a) => !['cancelado', 'faltou'].includes(a.status)).length}
           />
+          <Kpi rotulo="Em secagem" valor={filtrados.filter(a=>a.status==='em_secagem').length} status="em_secagem"/>
           <Kpi
             rotulo="Prontos para entrega"
             valor={filtrados.filter((a) => a.status === 'pronto').length}
@@ -436,7 +440,7 @@ export function Agenda({
       {central && podeLembretes && <LembretesHoje dia={dia} aoAbrirTutor={aoAbrirTutor} />}
       {!central && itens !== null && filtrados.length > 0 && (
         <section className="pet-resumo-grid" aria-label="Resumo operacional da agenda">
-          {(['agendado', 'check_in', 'em_banho', 'em_tosa', 'pronto', 'entregue'] as const).map((s) => (
+          {(['agendado', 'check_in', 'em_banho', 'em_secagem', 'em_tosa', 'pronto', 'entregue'] as const).map((s) => (
             <Kpi
               key={s}
               status={s}
@@ -483,7 +487,7 @@ export function Agenda({
         <LinhaProfissionais
           modo="estacoes"
           dia={dia}
-          eventos={filtrados.map((a) => ({ ...a, profissionalId: a.estacaoId, profissional: a.estacao }))}
+          eventos={filtrados.flatMap(a=>a.reservas?.length?a.reservas.map(r=>({...a,inicio:r.inicio,fim:r.fim,profissionalId:r.estacaoId,profissional:r.estacao,etapaReserva:r.etapa})): [{...a,profissionalId:a.estacaoId,profissional:a.estacao}])}
           equipe={estacoes.filter((s) => s.ativa)}
           aoAbrir={setSelecionado}
           aoNovo={podeAgendar ? (d, h, id) => abrirNovo(d, h, undefined, id) : undefined}
@@ -496,6 +500,7 @@ export function Agenda({
               { id: 'agendado', nome: 'Aguardando chegada', status: ['agendado', 'confirmado'] },
               { id: 'check_in', nome: 'Chegou', status: ['check_in'] },
               { id: 'em_banho', nome: 'No banho', status: ['em_banho'] },
+              {id:'em_secagem',nome:'Na secagem',status:['em_secagem']},
               { id: 'em_tosa', nome: 'Na tosa', status: ['em_tosa'] },
               { id: 'pronto', nome: 'Pronto para entregar', status: ['pronto'] },
               { id: 'entregue', nome: 'Entregue', status: ['entregue'] },
@@ -601,6 +606,7 @@ export function Agenda({
                 'confirmado',
                 'check_in',
                 'em_banho',
+                'em_secagem',
                 'em_tosa',
                 'pronto',
                 'entregue',
@@ -713,7 +719,7 @@ function CartaoAgendamento(props: {
         e.status === 0 &&
         props.escopo &&
         habilitado() &&
-        ['confirmado', 'check_in', 'em_banho', 'em_tosa', 'pronto', 'faltou'].includes(para)
+        ['confirmado', 'check_in', 'em_banho', 'em_secagem', 'em_tosa', 'pronto', 'faltou'].includes(para)
       ) {
         enfileirar(props.escopo, {
           commandId,
@@ -851,6 +857,7 @@ function CartaoAgendamento(props: {
           </SeloAlerta>
         )}
         {a.estacao && <p className="meta">Estação: {a.estacao}</p>}
+        {!!a.reservas?.length&&<ul className="reserva-resumo">{a.reservas.map(r=><li key={r.etapa}><strong>{ROTULO_STATUS[r.etapa]}</strong> · {r.estacao} · {hora(r.inicio)}–{hora(r.fim)}</li>)}</ul>}
         <BarraEtapas status={a.status} categorias={a.categorias} />
         {a.observacoes && <p className="meta">{a.observacoes}</p>}
         {props.podeAgendar && a.status === 'pronto' && (
@@ -949,7 +956,7 @@ function CartaoAgendamento(props: {
             />
           )}
         </Dialogo>
-        {['check_in', 'em_banho', 'em_tosa', 'pronto', 'entregue'].includes(a.status) && (
+        {['check_in', 'em_banho', 'em_secagem', 'em_tosa', 'pronto', 'entregue'].includes(a.status) && (
           <button className="secundario" onClick={() => setOrdem(true)}>
             Ordem de serviço
           </button>
@@ -1045,6 +1052,7 @@ interface PetBusca {
 interface Servico {
   id: number;
   nome: string;
+  categoria:string;
   tabela: Record<PetBusca['porte'], { precoCentavos: number; duracaoMin: number }>;
 }
 
@@ -1074,6 +1082,7 @@ export function NovoAgendamento({
   const [quantidade, setQuantidade] = useState(4);
   const [profissional, setProfissional] = useState(profissionalInicial ? String(profissionalInicial) : '');
   const [estacao, setEstacao] = useState(estacaoInicial ? String(estacaoInicial) : '');
+  const [reservas,setReservas]=useState<ReservaEstacaoInput[]>([]);
   const [equipe, setEquipe] = useState<{ id: number; nome: string }[]>([]);
   useEffect(() => {
     void api<{ id: number; nome: string }[]>('GET', '/api/profissionais')
@@ -1099,13 +1108,15 @@ export function NovoAgendamento({
           { precoCentavos: 0, duracaoMin: 0 }
         )
       : null;
+  const categorias=[servico,...(servicos??[]).filter(s=>s.id!==servico?.id&&adicionais.includes(s.id))].filter(Boolean).map(s=>s?.categoria).join(',');
   const envio = useEnvio((commandId) =>
     api('POST', '/api/agenda', {
       commandId,
       petId: pet?.id,
       servicoId: Number(servicoId),
       servicosAdicionais: adicionais.filter((id) => id !== Number(servicoId)),
-      estacaoId: estacao ? Number(estacao) : null,
+      estacaoId: reservas.length?null:estacao ? Number(estacao) : null,
+      reservas,
       profissionalId: profissional ? Number(profissional) : null,
       ...(intervalo ? { recorrencia: { intervaloDias: intervalo, quantidade } } : {}),
       inicio: new Date(`${data}T${horario}:00`).toISOString(),
@@ -1156,7 +1167,7 @@ export function NovoAgendamento({
         </Campo>
       )}
       <Campo rotulo="Serviço">
-        <select required value={servicoId} onChange={(e) => setServicoId(e.target.value)}>
+        <select required value={servicoId} onChange={(e) => {setServicoId(e.target.value);setReservas([]);}}>
           <option value="">Selecione</option>
           {servicos?.map((s) => (
             <option key={s.id} value={s.id}>
@@ -1175,16 +1186,17 @@ export function NovoAgendamento({
                 type="checkbox"
                 checked={adicionais.includes(s.id)}
                 onChange={(e) =>
-                  setAdicionais((prev) =>
+                  {setAdicionais((prev) =>
                     e.target.checked ? [...prev, s.id] : prev.filter((id) => id !== s.id)
-                  )
+                  );setReservas([]);}
                 }
               />
               {s.nome}
             </label>
           ))}
       </fieldset>
-      <SeletorEstacao valor={estacao} aoMudar={setEstacao} />
+      <EditorReservas categorias={categorias} duracao={linha?.duracaoMin??0} reservas={reservas} aoMudar={v=>{setReservas(v);if(v.length)setEstacao('');}}/>
+      {!reservas.length&&<SeletorEstacao valor={estacao} aoMudar={setEstacao}/>}
       <Campo rotulo="Profissional">
         <select value={profissional} onChange={(e) => setProfissional(e.target.value)}>
           <option value="">A definir</option>
@@ -1317,6 +1329,7 @@ function Reagendar({ a, aoSalvar }: { a: Agendamento; aoSalvar: () => void }) {
   const [horario, setHorario] = useState(hora(a.inicio));
   const [profissional, setProfissional] = useState(a.profissionalId ? String(a.profissionalId) : '');
   const [estacao, setEstacao] = useState(a.estacaoId ? String(a.estacaoId) : '');
+  const [reservas,setReservas]=useState<ReservaEstacaoInput[]>(()=> (a.reservas??[]).map(({etapa,estacaoId,inicioMin,duracaoMin})=>({etapa,estacaoId,inicioMin,duracaoMin})));
   const [equipe, setEquipe] = useState<{ id: number; nome: string }[]>([]);
   const [erro, setErro] = useState<unknown>(null);
   useEffect(() => {
@@ -1327,7 +1340,8 @@ function Reagendar({ a, aoSalvar }: { a: Agendamento; aoSalvar: () => void }) {
       commandId,
       revision: a.revision,
       inicio: new Date(data + 'T' + horario + ':00').toISOString(),
-      estacaoId: estacao ? Number(estacao) : null,
+      estacaoId: reservas.length?null:estacao ? Number(estacao) : null,
+      reservas,
       profissionalId: profissional ? Number(profissional) : null
     })
   );
@@ -1344,7 +1358,8 @@ function Reagendar({ a, aoSalvar }: { a: Agendamento; aoSalvar: () => void }) {
       <Campo rotulo="Horário">
         <input type="time" required value={horario} onChange={(e) => setHorario(e.target.value)} />
       </Campo>
-      <SeletorEstacao valor={estacao} aoMudar={setEstacao} />
+      <EditorReservas categorias={a.categorias??''} duracao={Math.round((Date.parse(a.fim)-Date.parse(a.inicio))/60000)} reservas={reservas} aoMudar={v=>{setReservas(v);if(v.length)setEstacao('');}}/>
+      {!reservas.length&&<SeletorEstacao valor={estacao} aoMudar={setEstacao}/>}
       <Campo rotulo="Profissional">
         <select value={profissional} onChange={(e) => setProfissional(e.target.value)}>
           <option value="">A definir</option>

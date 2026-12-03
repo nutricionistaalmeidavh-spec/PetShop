@@ -105,12 +105,15 @@ export const servicoSchema = comandoBase.extend({
 });
 export type ServicoInput = z.infer<typeof servicoSchema>;
 
+export const reservaEstacaoSchema=z.object({etapa:z.enum(['em_banho','em_secagem','em_tosa']),estacaoId:z.number().int().positive(),inicioMin:z.number().int().min(0).max(30240),duracaoMin:z.number().int().positive().max(30240)});
+export type ReservaEstacaoInput=z.infer<typeof reservaEstacaoSchema>;
 export const agendamentoSchema = comandoBase.extend({
   petId: z.number().int().positive(),
   servicoId: z.number().int().positive(),
   servicosAdicionais: z.array(z.number().int().positive()).max(20).default([]),
   profissionalId: z.number().int().positive().nullable().optional(),
   estacaoId: z.number().int().positive().nullable().optional(),
+  reservas:z.array(reservaEstacaoSchema).max(3).optional(),
   recorrencia: z
     .object({
       intervaloDias: z.union([z.literal(7), z.literal(14), z.literal(28)]),
