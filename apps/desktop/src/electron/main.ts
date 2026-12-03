@@ -1,4 +1,5 @@
 import { app, BrowserWindow, shell, dialog } from 'electron';
+import { descobrirCanalComercial } from './canal-atualizacao.ts';
 import { chaveComercial } from '../server/licenca-comercial.ts';
 declare const __PETSHOP_COMMERCIAL_JWK__: string;
 const commercialJwk = typeof __PETSHOP_COMMERCIAL_JWK__ === 'string' ? __PETSHOP_COMMERCIAL_JWK__ : '';
@@ -78,7 +79,7 @@ async function iniciar() {
   });
 
   await janela.loadURL(url);
-  if (app.isPackaged && !commercialJwk) void verificarAtualizacao(db, dataDir);
+  if (app.isPackaged && process.platform==='win32') void verificarAtualizacao(db, dataDir);
 }
 
 app.on('second-instance', () => {
@@ -89,6 +90,7 @@ app.whenReady().then(iniciar);
 app.on('window-all-closed', () => app.quit());
 
 type Atualizador = {
+  setFeedURL: (opcoes:{provider:'generic';url:string})=>void;
   autoDownload: boolean;
   autoInstallOnAppQuit: boolean;
   checkForUpdates: () => Promise<{ updateInfo: { version: string }; isUpdateAvailable?: boolean } | null>;
@@ -102,6 +104,7 @@ async function verificarAtualizacao(db: Db, dataDir: string) {
     const pacote = 'electron-updater';
     const { default: modulo } = (await import(pacote)) as { default: { autoUpdater: Atualizador } };
     const { autoUpdater } = modulo;
+    if(commercialJwk){const url=await descobrirCanalComercial(app.getVersion());if(!url)return;autoUpdater.setFeedURL({provider:'generic',url});}
     autoUpdater.autoDownload = false;
     autoUpdater.autoInstallOnAppQuit = false;
     let disponivel: string | null = null;
