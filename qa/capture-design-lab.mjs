@@ -7,7 +7,11 @@ try {
   await page.goto('http://127.0.0.1:5173/?design-system');
   await page.getByRole('heading', { name: 'Balcão acolhedor', exact: true }).waitFor();
   await page.evaluate(() => document.fonts.ready);
-  assert(await page.evaluate(() => Array.from(document.fonts).some(f => f.family.includes('Nunito') && f.status === 'loaded')));
+  assert(
+    await page.evaluate(() =>
+      Array.from(document.fonts).some((f) => f.family.includes('Nunito') && f.status === 'loaded')
+    )
+  );
   assert.equal(await page.locator('.ds-chip').count(), 7);
   assert.equal(await page.locator('.ds-etapas [aria-current="step"]').count(), 2);
   await mkdir('qa/ui1-after', { recursive: true });

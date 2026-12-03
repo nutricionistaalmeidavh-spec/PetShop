@@ -17,4 +17,4 @@ export type ResultadoBusca = {
   totalCentavos?: number;
   em?: string;
 };
-export type DestinoBusca = { resultado: ResultadoBusca; nonce: number; modo?: 'adicionar'|'consultar' };
+export type DestinoBusca = { resultado: ResultadoBusca; nonce: number; modo?: 'adicionar' | 'consultar' };

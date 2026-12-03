@@ -1251,29 +1251,47 @@ it('pagina todo o catálogo sem truncar e encontra produto além da primeira pá
   expect(search.json()[0].codigo).toBe('COD10004');
 });
 
-describe('busca global e lembretes',()=>{
-  it('exige sessão, limita resultados por grupo e respeita perfil banhista',async()=>{
-    expect((await req('GET','/api/busca-global?q=Thor',undefined,'')).status).toBe(401);
+describe('busca global e lembretes', () => {
+  it('exige sessão, limita resultados por grupo e respeita perfil banhista', async () => {
+    expect((await req('GET', '/api/busca-global?q=Thor', undefined, '')).status).toBe(401);
     await configurar();
-    const t=await req('POST','/api/tutores',{commandId:cmd(),nome:'Ana Busca',telefone:'11988887777',consentimentoWhatsapp:false});
+    const t = await req('POST', '/api/tutores', {
+      commandId: cmd(),
+      nome: 'Ana Busca',
+      telefone: '11988887777',
+      consentimentoWhatsapp: false
+    });
     expect(t.status).toBe(200);
-    const p=await req('POST','/api/pets',{commandId:cmd(),tutorId:t.json.id,nome:'Thor',especie:'cao',porte:'G',nascimento:'2020-12-03'});
+    const p = await req('POST', '/api/pets', {
+      commandId: cmd(),
+      tutorId: t.json.id,
+      nome: 'Thor',
+      especie: 'cao',
+      porte: 'G',
+      nascimento: '2020-12-03'
+    });
     expect(p.status).toBe(200);
-    const achou=await req('GET','/api/busca-global?q=11988887777');
+    const achou = await req('GET', '/api/busca-global?q=11988887777');
     expect(achou.status).toBe(200);
     expect(achou.json.pets[0].nome).toBe('Thor');
     expect(achou.json.tutores[0].nome).toBe('Ana Busca');
-    expect((await req('GET','/api/busca-global?q=%25')).json.pets).toEqual([]);
-    expect((await req('GET','/api/hoje/lembretes?dia=2026-12-03')).json.aniversarios[0].nome).toBe('Thor');
-    const novo=await req('POST','/api/usuarios',{commandId:cmd(),nome:'Banhista Busca',login:'banhista-busca',senha:SENHA,perfil:'banhista'});
+    expect((await req('GET', '/api/busca-global?q=%25')).json.pets).toEqual([]);
+    expect((await req('GET', '/api/hoje/lembretes?dia=2026-12-03')).json.aniversarios[0].nome).toBe('Thor');
+    const novo = await req('POST', '/api/usuarios', {
+      commandId: cmd(),
+      nome: 'Banhista Busca',
+      login: 'banhista-busca',
+      senha: SENHA,
+      perfil: 'banhista'
+    });
     expect(novo.status).toBe(200);
-    const login=await req('POST','/api/login',{login:'banhista-busca',senha:SENHA},'');
-    const c=extrairCookie(login.setCookie);
-    const restrito=await req('GET','/api/busca-global?q=Thor',undefined,c);
+    const login = await req('POST', '/api/login', { login: 'banhista-busca', senha: SENHA }, '');
+    const c = extrairCookie(login.setCookie);
+    const restrito = await req('GET', '/api/busca-global?q=Thor', undefined, c);
     expect(restrito.json.pets).toEqual([]);
     expect(restrito.json.tutores).toEqual([]);
     expect(restrito.json.produtos).toEqual([]);
     expect(restrito.json.agendamentos).toEqual([]);
-    expect((await req('GET','/api/hoje/lembretes?dia=2026-12-03',undefined,c)).status).toBe(403);
+    expect((await req('GET', '/api/hoje/lembretes?dia=2026-12-03', undefined, c)).status).toBe(403);
   });
 });

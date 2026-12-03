@@ -77,7 +77,7 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await page.keyboard.press('Control+k');
   const buscaGlobal = page.getByRole('dialog', { name: 'Busca global' });
   await buscaGlobal.getByRole('textbox').fill('11988887777');
-  await expect(buscaGlobal.getByRole('button', {name: /Thor.*7777/})).toBeVisible();
+  await expect(buscaGlobal.getByRole('button', { name: /Thor.*7777/ })).toBeVisible();
   await buscaGlobal.getByRole('textbox').press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(ficha).toBeVisible();
@@ -107,16 +107,27 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await expect(cartao).toContainText('Alergias: Shampoo com perfume');
   await expect(page.getByRole('region', { name: 'Resumo operacional da agenda' })).toBeVisible();
 
-  await page.getByRole('navigation').getByRole('button', {name:'Hoje',exact:true}).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Hoje', exact: true }).click();
   const jornada = page.getByLabel('Jornada dos pets');
-  await expect(jornada.getByRole('region',{name:'Aguardando chegada'}).getByTestId('agendamento')).toContainText('Thor');
-  await page.getByRole('button',{name:'Check-in',exact:true}).click();
-  await expect(page.getByRole('dialog',{name:'Check-in de hoje'}).getByRole('button',{name:/Thor/})).toBeVisible();
-  await page.getByRole('dialog',{name:'Check-in de hoje'}).getByRole('button',{name:'Fechar'}).click();
-  await jornada.getByRole('button',{name:'Arrastar Thor para etapa válida'}).dragTo(jornada.getByRole('region',{name:'Chegou'}));
-  await expect(jornada.getByRole('region',{name:'Chegou'}).getByTestId('agendamento')).toContainText('Thor');
-  await page.screenshot({path:'test-results/ui3-hoje.png',fullPage:true});
-  await page.getByRole('navigation').getByRole('button',{name:'Agenda',exact:true}).click();
+  await expect(
+    jornada.getByRole('region', { name: 'Aguardando chegada' }).getByTestId('agendamento')
+  ).toContainText('Thor');
+  await page.getByRole('button', { name: 'Check-in', exact: true }).click();
+  await expect(
+    page.getByRole('dialog', { name: 'Check-in de hoje' }).getByRole('button', { name: /Thor/ })
+  ).toBeVisible();
+  await page
+    .getByRole('dialog', { name: 'Check-in de hoje' })
+    .getByRole('button', { name: 'Fechar' })
+    .click();
+  await jornada
+    .getByRole('button', { name: 'Arrastar Thor para etapa válida' })
+    .dragTo(jornada.getByRole('region', { name: 'Chegou' }));
+  await expect(jornada.getByRole('region', { name: 'Chegou' }).getByTestId('agendamento')).toContainText(
+    'Thor'
+  );
+  await page.screenshot({ path: 'test-results/ui3-hoje.png', fullPage: true });
+  await page.getByRole('navigation').getByRole('button', { name: 'Agenda', exact: true }).click();
   // Fluxo de status até a entrega
   for (const acao of ['Iniciar banho', 'Pronto']) {
     await cartao.getByRole('button', { name: acao, exact: true }).click();
@@ -179,9 +190,9 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   ).toBeVisible();
   await page.keyboard.press('Control+k');
   await buscaGlobal.getByRole('textbox').fill('7890001');
-  await expect(buscaGlobal.getByRole('button',{name:/Ração QA.*7890001/})).toBeVisible();
-  await buscaGlobal.getByRole('button',{name:/Ração QA.*7890001/}).click();
-  await expect(page.getByRole('textbox',{name:'Produto / código de barras (F2)'})).toHaveValue('7890001');
+  await expect(buscaGlobal.getByRole('button', { name: /Ração QA.*7890001/ })).toBeVisible();
+  await buscaGlobal.getByRole('button', { name: /Ração QA.*7890001/ }).click();
+  await expect(page.getByRole('textbox', { name: 'Produto / código de barras (F2)' })).toHaveValue('7890001');
   await page.getByRole('button', { name: 'Favoritar: Ração QA' }).click();
   await expect(page.getByRole('button', { name: 'Remover dos favoritos: Ração QA' })).toBeVisible();
   await page.getByRole('navigation').getByRole('button', { name: 'Estoque', exact: true }).click();

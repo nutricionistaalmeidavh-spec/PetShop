@@ -143,26 +143,41 @@ export function App() {
 
   const fila = escopo && habilitado() ? lerFila(escopo) : [];
   void filaTick;
-  const atual = menu.find((m) => m.id === pagina && m.visivel)?.id ?? menu.find(m => m.visivel)?.id ?? 'hoje';
+  const atual =
+    menu.find((m) => m.id === pagina && m.visivel)?.id ?? menu.find((m) => m.visivel)?.id ?? 'hoje';
   const grupos: { rotulo: string; ids: Pagina[] }[] = [
-    { rotulo: 'Hoje', ids: ['hoje','agenda'] },
+    { rotulo: 'Hoje', ids: ['hoje', 'agenda'] },
     { rotulo: 'Vender', ids: ['pdv'] },
     { rotulo: 'Pets', ids: ['tutores'] },
-    { rotulo: 'Gestão', ids: ['gestao','estoque','financeiro','transporte','servicos','sistema'] }
+    { rotulo: 'Gestão', ids: ['gestao', 'estoque', 'financeiro', 'transporte', 'servicos', 'sistema'] }
   ];
-  const visiveis = menu.filter(m => m.visivel);
-  const grupoAtual = grupos.find(g=>g.ids.includes(atual));
-  function ir(p: Pagina) { setDestino(null); setPagina(p); }
+  const visiveis = menu.filter((m) => m.visivel);
+  const grupoAtual = grupos.find((g) => g.ids.includes(atual));
+  function ir(p: Pagina) {
+    setDestino(null);
+    setPagina(p);
+  }
   function escolher(r: ResultadoBusca) {
     const nonce = Date.now();
-    if(r.tipo==='pet'||r.tipo==='tutor'){
-      if(atual==='pdv' && pode('erp.vender') && r.tipo==='tutor') { setDestino({resultado:r,nonce}); return; }
-      if(pode('tutores.ler')) {setDestino({resultado:r,nonce});setPagina('tutores');}
-    } else if(r.tipo==='agendamento'&&pode('agenda.ler')) {setDestino({resultado:r,nonce});setPagina('agenda');}
-    else if(r.tipo==='produto'&&pode('erp.vender')) {
-      setDestino({resultado:r,nonce, modo: atual==='pdv'?'adicionar':'consultar'});
-      setPagina(atual==='pdv'||!pode('erp.gerenciar')?'pdv':'estoque');
-    } else if(r.tipo==='venda'&&pode('erp.vender')) {setDestino({resultado:r,nonce});setPagina('pdv');}
+    if (r.tipo === 'pet' || r.tipo === 'tutor') {
+      if (atual === 'pdv' && pode('erp.vender') && r.tipo === 'tutor') {
+        setDestino({ resultado: r, nonce });
+        return;
+      }
+      if (pode('tutores.ler')) {
+        setDestino({ resultado: r, nonce });
+        setPagina('tutores');
+      }
+    } else if (r.tipo === 'agendamento' && pode('agenda.ler')) {
+      setDestino({ resultado: r, nonce });
+      setPagina('agenda');
+    } else if (r.tipo === 'produto' && pode('erp.vender')) {
+      setDestino({ resultado: r, nonce, modo: atual === 'pdv' ? 'adicionar' : 'consultar' });
+      setPagina(atual === 'pdv' || !pode('erp.gerenciar') ? 'pdv' : 'estoque');
+    } else if (r.tipo === 'venda' && pode('erp.vender')) {
+      setDestino({ resultado: r, nonce });
+      setPagina('pdv');
+    }
   }
   return (
     <div className="app app-balcao">
@@ -175,13 +190,38 @@ export function App() {
           </span>
         </div>
         <div className="balcao-areas" aria-label="Áreas principais">
-          {grupos.map(g=>{
-            const primeira=visiveis.find(m=>g.ids[0]===m.id)??visiveis.find(m=>g.ids.includes(m.id));
-            return primeira && <button type="button" key={g.rotulo} className={grupoAtual===g?'ativo':''} aria-pressed={grupoAtual===g} onClick={()=>ir(primeira.id)}>{primeira.icone}<span>{g.rotulo}</span></button>;
+          {grupos.map((g) => {
+            const primeira =
+              visiveis.find((m) => g.ids[0] === m.id) ?? visiveis.find((m) => g.ids.includes(m.id));
+            return (
+              primeira && (
+                <button
+                  type="button"
+                  key={g.rotulo}
+                  className={grupoAtual === g ? 'ativo' : ''}
+                  aria-pressed={grupoAtual === g}
+                  onClick={() => ir(primeira.id)}
+                >
+                  {primeira.icone}
+                  <span>{g.rotulo}</span>
+                </button>
+              )
+            );
           })}
         </div>
-        <BuscaGlobal key={chave || String(usuario.id)} aoEscolher={escolher}/>
-        {pode('agenda.escrever') && <button type="button" className="primario balcao-checkin" onClick={()=>{ir('hoje');setCheckinTick(n=>n+1);}}><Plus size={17}/> Check-in</button>}
+        <BuscaGlobal key={chave || String(usuario.id)} aoEscolher={escolher} />
+        {pode('agenda.escrever') && (
+          <button
+            type="button"
+            className="primario balcao-checkin"
+            onClick={() => {
+              ir('hoje');
+              setCheckinTick((n) => n + 1);
+            }}
+          >
+            <Plus size={17} /> Check-in
+          </button>
+        )}
         <div className="usuario">
           <div>
             <strong>{estado.usuario.nome}</strong>
@@ -202,9 +242,24 @@ export function App() {
           </button>
         </div>
         <div className="balcao-destinos" aria-label="Acesso direto aos módulos">
-          {grupos.map(g=><div key={g.rotulo} className="balcao-grupo">
-            {visiveis.filter(m=>g.ids.includes(m.id)&&m.id!=='hoje').map(m=><button type="button" key={m.id} className={atual===m.id?'ativo':''} aria-current={atual===m.id?'page':undefined} onClick={()=>ir(m.id)}>{m.icone}<span>{m.rotulo}</span></button>)}
-          </div>)}
+          {grupos.map((g) => (
+            <div key={g.rotulo} className="balcao-grupo">
+              {visiveis
+                .filter((m) => g.ids.includes(m.id) && m.id !== 'hoje')
+                .map((m) => (
+                  <button
+                    type="button"
+                    key={m.id}
+                    className={atual === m.id ? 'ativo' : ''}
+                    aria-current={atual === m.id ? 'page' : undefined}
+                    onClick={() => ir(m.id)}
+                  >
+                    {m.icone}
+                    <span>{m.rotulo}</span>
+                  </button>
+                ))}
+            </div>
+          ))}
         </div>
       </nav>
       <main className="conteudo">
@@ -244,21 +299,32 @@ export function App() {
         )}
         {(atual === 'agenda' || atual === 'hoje') && pode('agenda.ler') && (
           <Agenda
-            key={atual + ':' + (destino?.resultado.tipo==='agendamento'?destino.nonce:0)}
-            central={atual==='hoje'}
-            destino={atual==='agenda'?destino: null}
-            checkinTick={atual==='hoje'?checkinTick:0}
+            key={atual + ':' + (destino?.resultado.tipo === 'agendamento' ? destino.nonce : 0)}
+            central={atual === 'hoje'}
+            destino={atual === 'agenda' ? destino : null}
+            checkinTick={atual === 'hoje' ? checkinTick : 0}
             usuarioNome={usuario.nome}
             podeLembretes={pode('tutores.ler')}
-            aoAbrirTutor={id=>escolher({tipo:'tutor',id:String(id),nome:''})}
-            aoAbrirAgenda={()=>ir('agenda')}
+            aoAbrirTutor={(id) => escolher({ tipo: 'tutor', id: String(id), nome: '' })}
+            aoAbrirAgenda={() => ir('agenda')}
             podeAgendar={pode('agenda.escrever')}
             escopo={escopo}
             podeReembolsar={pode('erp.gerenciar')}
           />
         )}
         {atual === 'tutores' && (
-          <Tutores key={destino?.nonce ?? 0} tutorInicial={destino?.resultado.tipo==='pet'?destino.resultado.tutorId:destino?.resultado.tipo==='tutor'?Number(destino.resultado.id):undefined} podeEscrever={pode('tutores.escrever')} podeReembolsar={pode('erp.gerenciar')} />
+          <Tutores
+            key={destino?.nonce ?? 0}
+            tutorInicial={
+              destino?.resultado.tipo === 'pet'
+                ? destino.resultado.tutorId
+                : destino?.resultado.tipo === 'tutor'
+                  ? Number(destino.resultado.id)
+                  : undefined
+            }
+            podeEscrever={pode('tutores.escrever')}
+            podeReembolsar={pode('erp.gerenciar')}
+          />
         )}
         {atual === 'servicos' && <Servicos podeGerenciar={pode('servicos.gerenciar')} />}
         {atual === 'sistema' && pode('usuarios.gerenciar') && (
