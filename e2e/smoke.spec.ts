@@ -73,6 +73,11 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await expect(ficha.getByLabel('Foto do pet')).toBeVisible();
   await ficha.getByRole('button', { name: 'Fechar' }).click();
   await expect(page.getByRole('cell', { name: 'Thor' })).toBeVisible();
+  await page.getByRole('button',{name:'Grade de pets',exact:true}).click();
+  await page.getByRole('region',{name:'Grade de pets'}).getByRole('button',{name:/Thor/}).click();
+  await expect(page.getByRole('dialog',{name:'Perfil do pet'}).getByRole('heading',{name:'Thor'})).toBeVisible();
+  await page.getByRole('dialog',{name:'Perfil do pet'}).getByRole('button',{name:'Fechar'}).click();
+  await page.getByRole('button',{name:'Tabela de tutores',exact:true}).click();
 
   await page.keyboard.press('Control+k');
   const buscaGlobal = page.getByRole('dialog', { name: 'Busca global' });
@@ -164,6 +169,11 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
     });
     expect(foto.ok()).toBeTruthy();
   }
+  await cartao.getByRole('button',{name:'Avisar com foto'}).click();
+  const aviso=page.getByRole('dialog',{name:'Avisar tutor com foto'});
+  await expect(aviso.getByRole('link',{name:'Baixar foto'})).toBeVisible();
+  await expect(aviso.getByRole('link',{name:'Abrir WhatsApp com mensagem'})).toHaveAttribute('href',/wa\.me\/5511988887777/);
+  await aviso.getByRole('button',{name:'Fechar'}).click();
   await page.screenshot({ path: 'test-results/agenda-pronto.png' });
   await cartao.getByRole('combobox', { name: /Acerto financeiro/ }).selectOption('pix');
   await cartao.getByRole('button', { name: 'Entregar' }).click();
@@ -178,6 +188,9 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await page.screenshot({ path: 'test-results/ui4-perfil-fotos.png' });
   await perfil.getByRole('button', { name: 'Documentos', exact: true }).click();
   await expect(perfil.getByRole('link', { name: 'Ordem de serviço PDF' })).toBeVisible();
+  const fichaPdf=await page.request.get('/api/relatorios/pet/'+pets[0].id+'.pdf');
+  expect(fichaPdf.ok()).toBeTruthy();
+  expect((await fichaPdf.body()).subarray(0,8).toString()).toBe('%PDF-1.4');
   await perfil.getByRole('button', { name: 'Fechar' }).click();
   await page.getByLabel('Período', { exact: true }).selectOption('7');
   await expect(page.getByRole('region', { name: 'Grade semanal por horário' })).toBeVisible();
@@ -211,7 +224,9 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await page.getByRole('navigation').getByRole('button', { name: 'PDV', exact: true }).click();
   await page.getByLabel('Fundo de troco (R$)', { exact: true }).fill('100');
   await page.getByRole('button', { name: 'Abrir caixa', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Caixa aberto' })).toBeVisible();
+  await expect(page.getByText('Controle de caixa · aberto',{exact:true})).toBeVisible();
+  await expect(page.getByRole('region',{name:'Carrinho e pagamento'})).toBeVisible();
+  await expect(page.getByRole('region',{name:'Produtos e leitura'})).toBeVisible();
   await expect(
     page.getByRole('region', { name: 'Catálogo visual do PDV' }).getByRole('button', { name: /^Ração QA/ })
   ).toBeVisible();

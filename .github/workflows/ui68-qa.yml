@@ -1,0 +1,81 @@
+name: QA visual UI-6 a UI-8
+on:
+  push:
+    branches: [chatgpt/ui6-ui8-final]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: qa-ui68
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      TZ: America/Sao_Paulo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Formatar branch isolada
+        run: |
+          pnpm format
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -u
+            git commit -m "style: formatar UI-6 a UI-8"
+            git push origin HEAD:chatgpt/ui6-ui8-final
+          fi
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - run: test -f apps/desktop/dist/renderer/licenses/Nunito-OFL.txt
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm e2e
+      - name: Capturas comparativas UI-6 a UI-8
+        run: |
+          export PETSHOP_DATA_DIR="$(mktemp -d)"
+          export PETSHOP_PORT=4790
+          export PETSHOP_HOST=127.0.0.1
+          pnpm --filter @petshop/desktop run servidor > /tmp/petshop-ui1.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4790/api/estado; then break; fi
+            sleep 1
+          done
+          PETSHOP_QA_DIR=qa/ui1-after node qa/capture-ui0.mjs
+      - name: Laboratório de componentes
+        run: |
+          cat > apps/desktop/src/renderer/qa-lab.html <<'EOF'
+          <!doctype html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><div id="root"></div><script type="module" src="./qa-lab.tsx"></script></body></html>
+          EOF
+          cat > apps/desktop/src/renderer/qa-lab.tsx <<'EOF'
+          import { createRoot } from 'react-dom/client';
+          import DesignLab from './DesignLab.tsx';
+          import '@fontsource-variable/nunito';
+          import './styles.css';
+          createRoot(document.getElementById('root')!).render(<DesignLab />);
+          EOF
+          pnpm --filter @petshop/desktop exec vite --host 127.0.0.1 --strictPort > /tmp/petshop-ui1-vite.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:5173/; then break; fi
+            sleep 1
+          done
+          node qa/capture-design-lab.mjs || { cat /tmp/petshop-ui1-vite.log; exit 1; }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: petshop-ui68-qa
+          path: |
+            qa/ui1-after/
+            test-results/
+            playwright-report/
+          retention-days: 30

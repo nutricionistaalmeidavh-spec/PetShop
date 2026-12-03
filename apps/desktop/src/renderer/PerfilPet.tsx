@@ -214,9 +214,10 @@ export function PerfilPet({
         )}
         {podeHistorico && aba === 'Histórico' && <HistoricoLista key={'h' + tick} petId={p.id} />}
         {podeHistorico && aba === 'Fotos' && <HistoricoLista key={'f' + tick} petId={p.id} modo="fotos" />}
-        {podeHistorico && aba === 'Documentos' && (
+        {podeHistorico && aba === 'Documentos' && (<>
+          {detalhe&&<a className="botao primario" href={'/api/relatorios/pet/'+p.id+'.pdf'} download>Baixar ficha do pet em PDF</a>}
           <HistoricoLista key={'d' + tick} petId={p.id} modo="documentos" />
-        )}
+        </>)}
         {aba === 'Vacinas' && (
           <p className="meta">
             O cadastro atual não possui registros de vacinação. Nenhum status de vacina foi presumido.

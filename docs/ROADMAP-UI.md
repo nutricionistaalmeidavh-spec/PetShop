@@ -92,6 +92,8 @@ Implementação em validação: lista original, jornada diária, linha por profi
 
 ## UI-6 — PDV como estação de venda
 
+Implementação em validação: catálogo e carrinho em colunas, painel de caixa expansível, total destacado e seleção de atendimentos prontos sem acerto do tutor. Preservados atalhos, balança, cálculo, pagamentos, devoluções e vendas recentes.
+
 - [ ] Layout em duas colunas: catálogo visual + busca à esquerda, **carrinho fixo** à direita com total grande.
 - [ ] Atalhos F2/F3/F6/F8 e foco permanente no campo de leitura preservados.
 - [ ] Bloco "Atendimentos prontos deste tutor" ao identificar o tutor, puxando serviços para a venda.
@@ -100,11 +102,15 @@ Implementação em validação: lista original, jornada diária, linha por profi
 
 ## UI-7 — Tutores e pets, Gestão e PWA
 
+Implementação em validação: grade paginada de pets e tabela original, atalhos explícitos para financeiro/estoque, resultado financeiro destacado, controles de toque para banhista com a mesma jornada e autorização.
+
 - [ ] Lista de pets em grade de cartões, com alternância para tabela densa.
 - [ ] Área Gestão reúne dashboard gerencial, financeiro, estoque, comissões, escalas, CRM e exportações, com o dashboard recomposto (números grandes, menos caixas).
 - [ ] PWA do banhista com os mesmos `PetCard` e `BarraEtapas`, toque grande para avançar status.
 
 ## UI-8 — Identidade fora da tela e acabamento
+
+Implementação em validação: PDFs com verde-petróleo/laranja, foto JPEG do cadastro em ficha/OS quando válida; comprovante via impressão local existente. Aviso de pronto permite baixar foto de depois e abrir mensagem no WhatsApp para anexação manual. Guia atualizado, foco e motion reduzido. Fontes Base14 mantidas no PDF para compatibilidade e ausência de dependências. Auditoria integral com leitor de tela e materiais comerciais finais não comprovados.
 
 - [ ] Recibo, OS e ficha do pet em PDF com a nova identidade (cores, tipografia, foto do pet).
 - [ ] Mensagem "seu pet está pronto" com foto do pet anexada pelo operador.

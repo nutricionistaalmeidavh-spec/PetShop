@@ -62,6 +62,7 @@ type Atendimento = {
   tutor: string;
   precoCentavos: number;
   status: string;
+  acerto?: string | null;
   servico?: string;
   categorias?: string | null;
 };
@@ -108,6 +109,7 @@ export function Comercial({
   admin: boolean;
   destino?: DestinoBusca | null;
 }) {
+  const [caixaAberto,setCaixaAberto]=useState(false);
   const [buscaEstoque, setBuscaEstoque] = useState(
     destino?.resultado.tipo === 'produto' ? destino.resultado.nome : ''
   );
@@ -122,7 +124,7 @@ export function Comercial({
     void caixa.carregar();
   };
   return (
-    <section className="pagina">
+    <section className={pagina==="pdv"?"pagina pdv-estacao":"pagina"}>
       <header className="pagina-topo">
         <h1>
           {pagina === 'pdv'
@@ -136,7 +138,10 @@ export function Comercial({
       <Erro erro={caixa.erro} />
       {pagina === 'pdv' && (
         <>
-          <ControleCaixa caixa={caixa.dados} refresh={refresh} />
+          <details className="pdv-caixa cartao" open={!caixa.dados || caixaAberto} onToggle={e=>{if(caixa.dados)setCaixaAberto(e.currentTarget.open);}}>
+            <summary><strong>{caixa.dados?'Controle de caixa · aberto':'Controle de caixa · fechado'}</strong><span className="meta">{caixa.dados?'Suprimento, sangria e fechamento':'Abra o caixa para vender'}</span></summary>
+            <ControleCaixa caixa={caixa.dados} refresh={refresh} />
+          </details>
           <PDV
             produtos={produtos.dados}
             caixa={caixa.dados}
@@ -322,7 +327,10 @@ function PDV({
     tutorEscolhido && !listaBase.some((t) => t.id === tutorEscolhido.id)
       ? [tutorEscolhido, ...listaBase]
       : listaBase;
+  const prontos = ag.dados.filter(a=>a.status==='pronto'&&!a.acerto&&(!tutor||String(a.tutorId)===tutor));
   const selecionado = ag.dados.find((a) => String(a.id) === atendimento);
+  function escolherAtendimento(id:string){setAtendimento(id);const a=ag.dados.find(x=>String(x.id)===id);if(a){setTutor(String(a.tutorId));setTutorEscolhido({id:a.tutorId,nome:a.tutor});}}
+  useEffect(()=>{if(caixa)input.current?.focus();},[caixa?.id]);
   const itens = Object.entries(carrinho).flatMap(([id, q]) => {
     const p = produtos.find((p) => p.id === id) ?? produtosCarrinho[id];
     return p ? [{ p, q, total: Math.round((p.precoCentavos * q) / (p.unidade === 'kg' ? 1000 : 1)) }] : [];
@@ -374,6 +382,7 @@ function PDV({
       );
     } else if (r.tipo === 'tutor') {
       setTutor(String(r.id));
+      setAtendimento('');
       setTutorEscolhido({ id: Number(r.id), nome: r.nome });
       setBuscaTutor(r.nome);
     }
@@ -433,7 +442,8 @@ function PDV({
   }, []);
   return (
     <>
-      <section className="cartao">
+      <div className="pdv-duas-colunas">
+      <section className="cartao pdv-catalogo" aria-label="Produtos e leitura">
         <h2>Nova venda</h2>
         <div className="grade-2">
           <Campo
@@ -578,6 +588,9 @@ function PDV({
           )}
           <Paginador lista={vitrine} />
         </section>
+      </section>
+      <section className="cartao pdv-carrinho" aria-label="Carrinho e pagamento">
+        <div className="pdv-carrinho-topo"><h2>Carrinho</h2><p className="meta">{itens.length+(selecionado?1:0)} item(ns)</p></div>
         <Campo rotulo="Buscar tutor da venda">
           <input value={buscaTutor} onChange={(e) => setBuscaTutor(e.target.value)} />
         </Campo>
@@ -587,6 +600,7 @@ function PDV({
             value={tutor}
             onChange={(e) => {
               setTutor(e.target.value);
+              setAtendimento('');
               setTutorEscolhido(listaT.find((t) => String(t.id) === e.target.value) ?? null);
             }}
           >
@@ -599,17 +613,16 @@ function PDV({
           </select>
         </Campo>
         <Campo rotulo="Atendimento pronto de hoje" help="vinculoAtendimento">
-          <select value={atendimento} onChange={(e) => setAtendimento(e.target.value)}>
+          <select value={atendimento} onChange={(e) => escolherAtendimento(e.target.value)}>
             <option value="">Sem atendimento</option>
-            {ag.dados
-              .filter((a) => a.status === 'pronto')
-              .map((a) => (
+            {prontos.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.pet} · {a.tutor} · {moeda(a.precoCentavos)}
                 </option>
               ))}
           </select>
         </Campo>
+        {tutor&&<section className="pdv-prontos" aria-label="Atendimentos prontos deste tutor"><h3>Atendimentos prontos deste tutor</h3>{prontos.length?prontos.map(a=><button type="button" key={a.id} className={String(a.id)===atendimento?"primario":"secundario"} onClick={()=>escolherAtendimento(String(a.id))}>{a.pet} · {a.servico??"Atendimento"} · {moeda(a.precoCentavos)}</button>):<p className="meta">Nenhum atendimento pronto sem acerto hoje.</p>}</section>}
         <div className="tabela-rolagem">
           <table className="tabela">
             <thead>
@@ -674,7 +687,7 @@ function PDV({
             </tbody>
           </table>
         </div>
-        <h2>Total: {moeda(total)}</h2>
+        <div className="pdv-total"><span>Total da venda</span><h2>Total: {moeda(total)}</h2><p>Pago: {moeda(pago)}</p></div>
         <div className="grade-2">
           <Campo rotulo="Forma de pagamento">
             <select aria-label="Forma de pagamento" value={forma} onChange={(e) => setForma(e.target.value)}>
@@ -727,6 +740,7 @@ function PDV({
         <Erro erro={envio.erro} />
         <Erro erro={erro} />
       </section>
+      </div>
       <section className="cartao">
         <h2>Vendas recentes</h2>
         <Paginador lista={vendas} />
@@ -764,6 +778,7 @@ function PDV({
         <section className="cartao comprovante">
           <HelpHeading help="comprovante">Comprovante não fiscal</HelpHeading>
           {recibo.venda.estornado_em && <strong>VENDA ESTORNADA — sem validade como recebimento</strong>}
+          <div className="recibo-marca"><Mascote compacto/><div><strong>PetShop ArtiSys</strong><p className="meta">Registro comercial · não fiscal</p></div></div>
           <p>Venda {recibo.venda.id}</p>
           <p>
             {new Date(recibo.venda.em).toLocaleString('pt-BR')} · {recibo.venda.tutor ?? 'Avulsa'}

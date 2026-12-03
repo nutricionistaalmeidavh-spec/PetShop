@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, bypassCSP: true });
-  await page.goto('http://127.0.0.1:5173/?design-system');
+  page.on('pageerror',e=>console.error('PAGE ERROR:',e.message));
+  page.on('console',m=>{if(m.type()==='error')console.error(m.text());});
+  await page.goto('http://127.0.0.1:5173/qa-lab.html');
   await page.getByRole('heading', { name: 'Balcão acolhedor', exact: true }).waitFor();
   await page.evaluate(() => document.fonts.ready);
   assert(

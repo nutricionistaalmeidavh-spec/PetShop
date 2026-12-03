@@ -2576,3 +2576,44 @@ select {
     font-size: 0.8rem;
   }
 }
+
+/* UI-6 — estação comercial; controles originais mantidos. */
+.pdv-estacao { max-width: none; }
+.pdv-caixa summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; min-height: 44px; }
+.pdv-caixa > .cartao { margin-top: .6rem; box-shadow: none; }
+.pdv-duas-colunas { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(340px,1fr); gap: 1rem; align-items: start; }
+.pdv-catalogo, .pdv-carrinho { min-width: 0; }
+.pdv-carrinho { position: sticky; top: 145px; max-height: calc(100dvh - 165px); overflow-y: auto; }
+.pdv-carrinho-topo { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+.pdv-prontos { display: grid; gap: .4rem; padding: .7rem; background: var(--ds-pronto-bg); border-radius: 14px; }
+.pdv-prontos h3 { margin: 0; font-size: 1rem; }
+.pdv-total { background: var(--brand); color: white; padding: 1rem; border-radius: 20px; margin: .8rem 0; }
+.pdv-total h2 { color: white; font-size: clamp(1.6rem,3vw,2.4rem); margin: .2rem 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.pdv-total p { margin: 0; }
+.pdv-carrinho #pdv-finalizar { width: 100%; justify-content: center; min-height: 52px; }
+.recibo-marca { display:flex; align-items:center; gap:.7rem; color:var(--brand); border-bottom:3px solid var(--destaque); padding:.6rem 0; margin:.6rem 0; }
+.recibo-marca p { margin:0; }
+/* UI-7 — diretório visual e resumo de gestão. */
+.grade-pets { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(215px,100%),1fr)); gap:1rem; margin:1rem 0; }
+.grade-pet { background:var(--surface); border:1px solid var(--border); border-radius:24px; padding:.85rem; }
+.grade-pet-abrir { display:grid; width:100%; gap:.4rem; background:transparent; color:var(--text); justify-items:center; text-align:center; border-radius:16px; padding:.75rem; }
+.grade-pet-abrir .pet-avatar { width:96px; height:96px; border-radius:22px; }
+.grade-pet-abrir strong { color:var(--brand); font:800 1.4rem var(--font-titulo); overflow-wrap:anywhere; }
+.grade-pet-abrir span, .grade-pet-abrir small { overflow-wrap:anywhere; }
+.gestao-modulos,.gestao-acessos { flex-wrap:wrap; }
+.gestao-resultados { display:grid; grid-template-columns:minmax(240px,1fr) minmax(0,1.65fr); gap:1rem; margin:1rem 0; }
+.gestao-destaque { display:grid; align-content:center; gap:.6rem; border-radius:24px; background:var(--brand); color:white; padding:1.5rem; }
+.gestao-destaque strong { font:800 clamp(1.8rem,3vw,2.8rem) var(--font-titulo); overflow-wrap:anywhere; }
+.gestao-destaque p { margin:0; }
+.gestao-resumo { margin:0; }
+.gestao-resumo .ds-kpi { border:0; box-shadow:none; background:var(--surface); }
+.modo-banhista .hoje-jornada { grid-template-columns:repeat(7,minmax(285px,1fr)); }
+.modo-banhista .cartao-agenda .acoes button { min-height:48px; }
+.modo-banhista .cartao-agenda .acoes .primario { font-weight:800; }
+/* UI-8 — foco visível e motion curto. */
+:where(button,a,input,select,textarea,summary):focus-visible { outline:3px solid #b54e12; outline-offset:3px; }
+.menu :where(button,a):focus-visible { outline-color:#ffd39b; }
+@media(prefers-reduced-motion:no-preference) { .grade-pet-abrir,.pdv-carrinho button,.agenda-visoes button { transition:background-color 140ms ease,color 140ms ease; } }
+@media(max-width:1100px) { .pdv-carrinho { position:static; max-height:none; overflow:visible; } }
+@media(max-width:800px) { .pdv-duas-colunas,.gestao-resultados { grid-template-columns:minmax(0,1fr); } .modo-banhista .hoje-jornada { grid-template-columns:repeat(7,minmax(265px,85vw)); } }
+@media print { .recibo-marca { color:#0f4d42; border-bottom:2px solid #e2702a; print-color-adjust:exact; } .pdv-carrinho { position:static; max-height:none; overflow:visible; } }

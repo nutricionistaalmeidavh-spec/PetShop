@@ -1,3 +1,4 @@
+import type { PetReferencia } from '../perfilPet.ts';
 import { PetLoading } from '../Mascote.tsx';
 import { FotoCadastro } from '../FotoCadastro.tsx';
 import { EtapaIcone } from '../PetVisual.tsx';
@@ -58,13 +59,16 @@ const ESPECIE: Record<string, string> = { cao: 'Cão', gato: 'Gato', outro: 'Out
 export function Tutores({
   podeEscrever,
   podeReembolsar = false,
-  tutorInicial
+  tutorInicial,
+  aoAbrirPet
 }: {
+  aoAbrirPet?: (p:PetReferencia)=>void;
   tutorInicial?: number;
   podeEscrever: boolean;
   podeReembolsar?: boolean;
 }) {
   const [busca, setBusca] = useState('');
+  const [visao,setVisao]=useState<'tabela'|'pets'>('tabela');
   const [pagina, setPagina] = useState(1);
   const [dados, setDados] = useState<{ itens: TutorLinha[]; total: number } | null>(null);
   const [erro, setErro] = useState<unknown>(null);
@@ -114,6 +118,9 @@ export function Tutores({
           }}
         />
       </div>
+      <div className="acoes" aria-label="Visualização de tutores e pets"><button className={visao==='tabela'?'primario':'secundario'} aria-pressed={visao==='tabela'} onClick={()=>setVisao('tabela')}>Tabela de tutores</button><button className={visao==='pets'?'primario':'secundario'} aria-pressed={visao==='pets'} onClick={()=>setVisao('pets')}>Grade de pets</button></div>
+      {visao==='pets'&&<GradePets busca={busca} aoAbrirPet={p=>aoAbrirPet?aoAbrirPet(p):setAberto(p.tutorId??null)} />}
+      {visao==='tabela'&&<>
       <Erro erro={erro} />
       {dados === null && !erro && <PetLoading texto="Carregando tutores e pets…" skeleton />}
       {dados?.total === 0 && (
@@ -170,6 +177,7 @@ export function Tutores({
         </div>
       )}
 
+      </>}
       <Dialogo titulo="Novo tutor" aberto={novo} aoFechar={() => setNovo(false)}>
         <NovoTutor
           aoSalvar={(id) => {
@@ -645,4 +653,12 @@ function Arquivar({ caminho, nome, aoSalvar }: { caminho: string; nome: string; 
       )}
     </div>
   );
+}
+
+function GradePets({busca,aoAbrirPet}:{busca:string;aoAbrirPet:(p:PetReferencia)=>void}){
+ const [consulta,setConsulta]=useState(busca);
+ useEffect(()=>{const t=setTimeout(()=>setConsulta(busca),200);return()=>clearTimeout(t);},[busca]);
+ const lista=useDados<PetReferencia[]>('/api/pets?porPagina=24&busca='+encodeURIComponent(consulta),[]);
+ return <section aria-label="Grade de pets"><Erro erro={lista.erro}/>{lista.carregando&&<PetLoading texto="Carregando pets…"/>}{!lista.carregando&&!lista.dados.length&&<p className="meta">Nenhum pet encontrado.</p>}
+ <div className="grade-pets">{lista.dados.map(p=><PetCard key={p.id} className="grade-pet"><button type="button" className="grade-pet-abrir" onClick={()=>aoAbrirPet(p)}><PetAvatar nome={p.nome} especie={p.especie} foto={p.temFoto?'/api/fotos/pet/'+p.id:undefined}/><strong>{p.nome}</strong><span>{p.raca||'Raça não informada'} · {p.porte?ROTULO_PORTE[p.porte]:''}</span><small>Tutor: {p.tutor}</small></button>{(p.alergias||p.temperamento)&&<SeloAlerta>{[p.alergias,p.temperamento].filter(Boolean).join(' · ')}</SeloAlerta>}</PetCard>)}</div><Paginador lista={lista}/></section>;
 }

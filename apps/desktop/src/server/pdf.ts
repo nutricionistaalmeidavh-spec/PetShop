@@ -33,13 +33,34 @@ function linhas(v: unknown, n: number) {
   if (line || !out.length) out.push(line);
   return out;
 }
+// Cadastro armazena JPEG; leia apenas dimensões e componentes, sem decodificar pixels.
+export function dimensoesJpeg(dados: Uint8Array) {
+  if(dados.length<4||dados[0]!==255||dados[1]!==216)return null;
+  let i=2;
+  while(i+3<dados.length){
+    if(dados[i++]!==255)return null;
+    while(dados[i]===255)i++;
+    const m=dados[i++];
+    if(m===undefined||m===217||m===218)return null;
+    if(m===1||(m>=208&&m<=215))continue;
+    const n=((dados[i]??0)<<8)|(dados[i+1]??0);
+    if(n<2||i+n>dados.length)return null;
+    if([192,193,194].includes(m)&&n>=8){
+      const altura=((dados[i+3]??0)<<8)|(dados[i+4]??0),largura=((dados[i+5]??0)<<8)|(dados[i+6]??0),componentes=dados[i+7];
+      return largura>0&&altura>0&&largura<=16384&&altura<=16384&&dados[i+2]===8&&(componentes===1||componentes===3)?{largura,altura,componentes}:null;
+    }
+    i+=n;
+  }
+  return null;
+}
 export function gerarPdf({
   loja,
   titulo,
   subtitulo,
   notas = [],
   colunas,
-  registros
+  registros,
+  foto
 }: {
   loja: string;
   titulo: string;
@@ -47,7 +68,9 @@ export function gerarPdf({
   notas?: string[];
   colunas: Col[];
   registros: unknown[][];
+  foto?: Uint8Array | null;
 }) {
+  const imagem=foto?dimensoesJpeg(foto):null;
   if (colunas.reduce((n, c) => n + c.largura, 0) > 511) throw Error('Colunas excedem A4.');
   const pages: string[][] = [];
   let page: string[] = [],
@@ -73,12 +96,14 @@ export function gerarPdf({
   function begin() {
     page = [];
     pages.push(page);
-    rect(0, 762, W, 80, '0.035 0.12 0.23');
+    rect(0, 762, W, 80, '0.059 0.302 0.259');
+    rect(0,758,W,4,'0.886 0.439 0.165');
     txt(loja.slice(0, 72), 42, 812, 11, 'F2', '1 1 1');
     txt(titulo, 42, 788, 17, 'F2', '1 1 1');
     txt(subtitulo.slice(0, 95), 42, 773, 9, 'F1', '1 1 1');
     y = 738;
     if (pages.length === 1) {
+      if(imagem){const scale=Math.min(112/imagem.largura,90/imagem.altura);const w=imagem.largura*scale,h=imagem.altura*scale;page.push('q '+w.toFixed(3)+' 0 0 '+h.toFixed(3)+' 42 '+(y-h).toFixed(3)+' cm /PetFoto Do Q');txt('Foto do cadastro',42+w+12,y-20,10,'F2');y-=Math.ceil(h)+14;}
       for (const n of notas) {
         for (const l of linhas(n, 90)) {
           txt(l, 42, y, 9, 'F3');
@@ -87,7 +112,7 @@ export function gerarPdf({
       }
       y -= 6;
     }
-    rect(42, y - 19, 511, 22, '0.88 0.92 0.97');
+    rect(42, y - 19, 511, 22, '0.88 0.94 0.90');
     let x = 46;
     for (const c of colunas) {
       txt(c.titulo, x, y - 11, 9, 'F2');
@@ -111,7 +136,7 @@ export function gerarPdf({
         continue;
       }
       const h = take * 12 + 10;
-      if (i % 2 === 0) rect(42, y - h, 511, h, '0.96 0.97 0.99');
+      if (i % 2 === 0) rect(42, y - h, 511, h, '0.98 0.96 0.93');
       let x = 46;
       for (const [j, coluna] of colunas.entries()) {
         for (let k = 0; k < take; k++) txt(wrapped[j]?.[offset + k] ?? '', x, y - 13 - k * 12, 9, 'F3');
@@ -136,6 +161,7 @@ export function gerarPdf({
   add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
   add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
   add('<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>');
+  const fotoId=imagem&&foto?add(Buffer.concat([Buffer.from('<< /Type /XObject /Subtype /Image /Width '+imagem.largura+' /Height '+imagem.altura+' /ColorSpace /'+(imagem.componentes===1?'DeviceGray':'DeviceRGB')+' /BitsPerComponent 8 /Filter /DCTDecode /Length '+foto.length+' >>\nstream\n'),Buffer.from(foto),Buffer.from('\nendstream')])):null;
   const kids: number[] = [];
   for (const commands of pages) {
     const stream = Buffer.from(commands.join('\n'), 'latin1');
@@ -152,7 +178,7 @@ export function gerarPdf({
           W +
           ' ' +
           H +
-          '] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents ' +
+          '] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> '+(fotoId?' /XObject << /PetFoto '+fotoId+' 0 R >> ':'')+' >> /Contents ' +
           content +
           ' 0 R >>'
       )

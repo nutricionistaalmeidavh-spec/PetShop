@@ -304,7 +304,7 @@ export function App() {
           </section>
         )}
         <FeedbackPet key={chave || String(usuario.id)} />
-        {atual === 'gestao' && pode('gestao.ler') && <Gestao />}
+        {atual === 'gestao' && pode('gestao.ler') && <Gestao aoFinanceiro={pode('erp.vender')?()=>ir('financeiro'):undefined} aoEstoque={pode('erp.gerenciar')?()=>ir('estoque'):undefined} />}
         {atual === 'transporte' && pode('erp.vender') && <Transporte />}
         {(['pdv', 'estoque', 'financeiro'] as string[]).includes(atual) && pode('erp.vender') && (
           <Comercial
@@ -319,6 +319,7 @@ export function App() {
           <Agenda
             key={atual + ':' + (destino?.resultado.tipo === 'agendamento' ? destino.nonce : 0)}
             central={atual === 'hoje'}
+            modoBanhista={usuario.perfil==='banhista'}
             aoAbrirPet={setPerfilPet}
             agendaTick={agendaTick}
             destino={atual === 'agenda' ? destino : null}
@@ -342,6 +343,7 @@ export function App() {
                   ? Number(destino.resultado.id)
                   : undefined
             }
+            aoAbrirPet={setPerfilPet}
             podeEscrever={pode('tutores.escrever')}
             podeReembolsar={pode('erp.gerenciar')}
           />

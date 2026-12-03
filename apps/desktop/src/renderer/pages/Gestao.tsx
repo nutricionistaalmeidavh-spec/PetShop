@@ -33,14 +33,14 @@ type Dashboard = {
   equipe: { nome: string; atendimentos: number; valorNominal: number; comissao: number; insumos: number }[];
   estoque: { id: string; nome: string; minimo: number; saldo: number }[];
 };
-export function Gestao() {
+export function Gestao({aoFinanceiro,aoEstoque}:{aoFinanceiro?:()=>void;aoEstoque?:()=>void}={}) {
   const [tab, setTab] = useState('indicadores');
   return (
     <section className="pagina">
       <header className="pagina-topo">
         <h1>Gestão e indicadores</h1>
       </header>
-      <div className="acoes" role="group" aria-label="Módulos da gestão">
+      <div className="acoes gestao-modulos" role="group" aria-label="Módulos da gestão">
         {(
           [
             ['indicadores', 'Indicadores'],
@@ -56,6 +56,7 @@ export function Gestao() {
           </button>
         ))}
       </div>
+      <div className="acoes gestao-acessos">{aoFinanceiro&&<button className="secundario" onClick={aoFinanceiro}>Abrir financeiro</button>}{aoEstoque&&<button className="secundario" onClick={aoEstoque}>Abrir estoque</button>}</div>
       {tab === 'indicadores' && <Indicadores />}
       {tab === 'comissoes' && <Comissoes />}
       {tab === 'insumos' && <Insumos />}
@@ -122,11 +123,11 @@ function Indicadores() {
       </section>
       {d && (
         <>
-          <div className="indicadores-grid">
+          <div className="gestao-resultados"><div className="gestao-destaque"><p>Resultado financeiro do período</p><strong>{moeda(d.financeiro.entradas-d.financeiro.saidas)}</strong><span>Entradas {moeda(d.financeiro.entradas)} · Saídas {moeda(d.financeiro.saidas)}</span></div>
+          <div className="indicadores-grid gestao-resumo">
             {[
               ['Entradas financeiras', moeda(d.financeiro.entradas)],
               ['Saídas financeiras', moeda(d.financeiro.saidas)],
-              ['Fluxo líquido', moeda(d.financeiro.entradas - d.financeiro.saidas)],
               ['Agendamentos', d.agenda.reduce((n, a) => n + a.quantidade, 0)],
               ['Entregues', d.agenda.find((a) => a.status === 'entregue')?.quantidade ?? 0],
               [
@@ -140,7 +141,7 @@ function Indicadores() {
             ].map(([n, x]) => (
               <Kpi key={n} rotulo={n} valor={x} />
             ))}
-          </div>
+          </div></div>
           <section className="cartao" aria-label="Indicadores especializados do petshop">
             <h2>Operação petshop</h2>
             <p className="meta">Atendimentos entregues, pela data agendada no período selecionado.</p>
