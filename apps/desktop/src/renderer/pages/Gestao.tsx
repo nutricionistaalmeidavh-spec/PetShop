@@ -720,23 +720,27 @@ function Exportacoes() {
       <HelpHeading help="exportacao">Exportar dados</HelpHeading>
       <p>CSV UTF-8 para planilhas. Os arquivos contêm dados da loja; guarde-os em local protegido.</p>
       <div className="acoes">
-        {['produtos', 'tutores', 'pets', 'financeiro', 'vendas', 'comissoes','vacinas','estacoes'].map((x) => (
-          <a className="botao" href={'/api/gestao/exportar/' + x} download={x + '.csv'} key={x}>
-            Exportar {x}
-          </a>
-        ))}
+        {['produtos', 'tutores', 'pets', 'financeiro', 'vendas', 'comissoes', 'vacinas', 'estacoes'].map(
+          (x) => (
+            <a className="botao" href={'/api/gestao/exportar/' + x} download={x + '.csv'} key={x}>
+              Exportar {x}
+            </a>
+          )
+        )}
       </div>
       <div className="acoes">
-        {['produtos', 'tutores', 'pets', 'financeiro', 'vendas', 'comissoes','vacinas','estacoes'].map((x) => (
-          <a
-            className="botao"
-            href={'/api/gestao/exportar/' + x + '?formato=xlsx'}
-            download={x + '.xlsx'}
-            key={x}
-          >
-            Excel: {x}
-          </a>
-        ))}
+        {['produtos', 'tutores', 'pets', 'financeiro', 'vendas', 'comissoes', 'vacinas', 'estacoes'].map(
+          (x) => (
+            <a
+              className="botao"
+              href={'/api/gestao/exportar/' + x + '?formato=xlsx'}
+              download={x + '.xlsx'}
+              key={x}
+            >
+              Excel: {x}
+            </a>
+          )
+        )}
       </div>
       <button className="secundario" onClick={() => window.print()}>
         Imprimir / salvar página em PDF
