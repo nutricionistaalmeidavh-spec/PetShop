@@ -12,6 +12,7 @@ const corpo = z.object({
 
 export function rotasFotos(app: FastifyInstance, db: Db) {
   app.get('/api/fotos/:tipo/:id', async (req, rep) => {
+    exigir(db, req);
     const { tipo, id } = validar(parametros, req.params);
     if (tipo === 'pet') {
       const u = exigir(db, req, 'agenda.ler');
@@ -35,6 +36,7 @@ export function rotasFotos(app: FastifyInstance, db: Db) {
       .send(Buffer.from(row.foto as Uint8Array));
   });
   app.post('/api/fotos/:tipo/:id', async (req) => {
+    exigir(db, req);
     const { tipo, id } = validar(parametros, req.params);
     const u = exigir(db, req, tipo === 'pet' ? 'tutores.escrever' : 'erp.gerenciar');
     const d = validar(corpo, req.body);

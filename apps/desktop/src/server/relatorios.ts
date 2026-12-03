@@ -26,6 +26,7 @@ export function rotasRelatorios(app: FastifyInstance, db: Db) {
         'PetShop'
     );
   app.get('/api/relatorios/:tipo.pdf', async (req, rep) => {
+    exigir(db, req);
     const { tipo } = validar(
       z.object({ tipo: z.enum(['financeiro', 'agenda', 'estoque', 'comissoes', 'vendas']) }),
       req.params

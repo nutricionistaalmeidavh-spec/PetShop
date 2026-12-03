@@ -15,7 +15,7 @@ const schema = z.object({
 });
 const cabecalhos: Record<Tipo, string[]> = {
   produtos: ['nome', 'codigo', 'unidade', 'preco_centavos', 'minimo', 'categoria', 'marca'],
-  tutores: ['nome', 'telefone', 'email', 'observacoes'],
+  tutores: ['nome', 'telefone', 'email', 'observacoes','cpf'],
   pets: [
     'nome',
     'tutor_telefone',
@@ -140,6 +140,7 @@ function preparar(db: Db, tipo: Tipo, raw: string) {
           nome: r.nome,
           telefone: r.telefone,
           email: r.email ?? null,
+          cpf:r.cpf??null,
           observacoes: r.observacoes ?? null,
           consentimentoWhatsapp: false
         });
