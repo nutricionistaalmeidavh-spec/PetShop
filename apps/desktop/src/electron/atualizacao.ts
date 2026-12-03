@@ -11,7 +11,7 @@ const partes = (v: string) => v.split('.').map(Number);
 function comparar(a: string, b: string) {
   const x = partes(a),
     y = partes(b);
-  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+  return (x[0] ?? 0) - (y[0] ?? 0) || (x[1] ?? 0) - (y[1] ?? 0) || (x[2] ?? 0) - (y[2] ?? 0);
 }
 
 export function selecionarRelease(releases: unknown, comercial: boolean, atual: string): string | null {
