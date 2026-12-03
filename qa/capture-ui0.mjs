@@ -30,11 +30,8 @@ try {
   ];
   async function screenshot(name) {
     await page.waitForLoadState('networkidle');
-    await page
-      .getByText(/^Carregando(?:.*)…$/)
-      .filter({ visible: true })
-      .first()
-      .waitFor({ state: 'hidden', timeout: 15000 });
+    const carregando = page.getByText(/^Carregando(?:.*)…$/).filter({ visible: true }).first();
+    await carregando.waitFor({ state: 'hidden', timeout: 15000 });
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: dir + '/' + name + '.png', animations: 'disabled' });
   }
@@ -43,11 +40,8 @@ try {
   if (await page.getByRole('heading', { name: 'Hoje no petshop' }).count()) {
     await page.getByLabel('Jornada dos pets').waitFor();
     if (process.env.PETSHOP_QA_ETAPAS === '1') {
-      await page
-        .getByRole('region', { name: 'Na secagem', exact: true })
-        .getByTestId('agendamento')
-        .first()
-        .waitFor();
+      const secagem = page.getByRole('region', { name: 'Na secagem', exact: true });
+      await secagem.getByTestId('agendamento').first().waitFor();
     }
     await screenshot('00-hoje');
     await page.keyboard.press('Control+k');
@@ -126,9 +120,10 @@ try {
   }
   await menu.getByRole('button', { name: 'Hoje', exact: true }).click();
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('navigation', { name: 'Navegação inferior' }).waitFor();
+  const inferior = page.getByRole('navigation', { name: 'Navegação inferior' });
+  await inferior.waitFor();
   await screenshot('11-hoje-mobile');
-  await page.getByRole('navigation', { name: 'Navegação inferior' }).getByRole('button', { name: 'Mais', exact: true }).click();
+  await inferior.getByRole('button', { name: 'Mais', exact: true }).click();
   await screenshot('12-menu-mobile');
   await page.setViewportSize({ width: 1440, height: 1000 });
   await menu.getByRole('button', { name: 'Sair', exact: true }).click();
