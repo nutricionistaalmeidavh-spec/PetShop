@@ -3,7 +3,7 @@ import { CalendarPlus, MessageCircle, ShoppingBag } from 'lucide-react';
 import { ROTULO_PORTE, type Porte } from '@petshop/domain';
 import { api } from './api.ts';
 import { Dialogo, Erro, PetAvatar, SeloAlerta } from './ui.tsx';
-import { HistoricoLista, formatarTelefone } from './pages/Tutores.tsx';
+import { FichaTutor, HistoricoLista, formatarTelefone } from './pages/Tutores.tsx';
 import { Vacinas } from './RecursosPet.tsx';
 import { NovoAgendamento } from './pages/Agenda.tsx';
 import { dataChave } from './calendario.ts';
@@ -29,7 +29,7 @@ type Tutor = {
   consentimentoWhatsappEm: string | null;
   pets: Detalhe[];
 };
-type Aba = 'Resumo' | 'Histórico' | 'Fotos' | 'Documentos' | 'Vacinas';
+type Aba = 'Resumo' | 'Histórico' | 'Fotos' | 'Documentos' | 'Vacinas'|'Cadastro';
 
 export function PerfilPet({
   pet,
@@ -82,7 +82,7 @@ export function PerfilPet({
       ? digitos
       : null;
   const tutorId = tutor?.id ?? pet.tutorId;
-  const abas: Aba[] = podeHistorico ? ['Resumo', 'Histórico', 'Fotos', 'Documentos', 'Vacinas'] : ['Resumo'];
+  const abas: Aba[] = podeHistorico ? ['Resumo', 'Histórico', 'Fotos', 'Documentos', 'Vacinas','Cadastro'] : ['Resumo'];
   return (
     <Dialogo lateral aberto titulo="Perfil do pet" aoFechar={aoFechar}>
       <div className="perfil-pet">
@@ -226,6 +226,7 @@ export function PerfilPet({
           </>
         )}
         {aba === 'Vacinas' && <Vacinas petId={p.id} podeEditar={podeAgendar} />}
+        {aba==='Cadastro'&&tutorId&&<FichaTutor id={tutorId} podeEscrever={podeAgendar} podeReembolsar={false} aoArquivar={aoFechar} aoMudar={()=>{void api<Tutor>('GET','/api/tutores/'+tutorId).then(setTutor,setErro);aoAgendar();}}/>}
       </div>
     </Dialogo>
   );

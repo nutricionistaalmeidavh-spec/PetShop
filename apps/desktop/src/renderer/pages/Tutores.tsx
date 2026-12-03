@@ -303,7 +303,7 @@ function NovoTutor({
   );
 }
 
-function FichaTutor({
+export function FichaTutor({
   id,
   podeEscrever,
   podeReembolsar,

@@ -516,7 +516,7 @@ export function rotasErp(app: FastifyInstance, db: Db) {
     exigir(db, req, 'erp.vender');
     const { id } = validar(params, req.params);
     const v = db
-      .prepare('SELECT v.*,t.nome AS tutor FROM venda v LEFT JOIN tutor t ON t.id=v.tutor_id WHERE v.id=?')
+      .prepare('SELECT v.*,t.nome AS tutor,p.id AS petId,p.nome AS pet,(p.foto IS NOT NULL AND p.arquivado_em IS NULL) AS temFoto FROM venda v LEFT JOIN tutor t ON t.id=v.tutor_id LEFT JOIN atendimento at ON at.id=v.atendimento_id LEFT JOIN agendamento a ON a.id=at.agendamento_id LEFT JOIN pet p ON p.id=a.pet_id WHERE v.id=?')
       .get(id);
     if (!v) throw naoEncontrado('Venda');
     return {

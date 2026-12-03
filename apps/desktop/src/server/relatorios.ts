@@ -194,6 +194,16 @@ export function rotasRelatorios(app: FastifyInstance, db: Db) {
       .header('X-Content-Type-Options', 'nosniff')
       .send(pdf);
   });
+  app.get('/api/relatorios/recibo/:id.pdf',async(req,rep)=>{
+    exigir(db,req,'erp.vender');const {id}=validar(z.object({id:z.string().min(1).max(80)}),req.params);
+    const v=db.prepare('SELECT v.*,t.nome AS tutor,p.nome AS pet,p.foto FROM venda v LEFT JOIN tutor t ON t.id=v.tutor_id LEFT JOIN atendimento at ON at.id=v.atendimento_id LEFT JOIN agendamento a ON a.id=at.agendamento_id LEFT JOIN pet p ON p.id=a.pet_id WHERE v.id=?').get(id);
+    if(!v)throw naoEncontrado('Venda');
+    const itens=db.prepare('SELECT descricao,total FROM venda_item WHERE venda_id=? ORDER BY id').all(id);
+    const pagamentos=db.prepare("SELECT forma,valor FROM financeiro_mov WHERE origem=? AND tipo='venda'").all(id);
+    const devolvido=db.prepare('SELECT COALESCE(SUM(total),0) AS valor FROM devolucao WHERE venda_id=?').get(id);
+    const pdf=gerarPdf({loja:loja(),titulo:'Comprovante não fiscal',subtitulo:'Venda '+id,foto:v.foto as Uint8Array|null,notas:[v.estornado_em?'VENDA ESTORNADA — sem validade como recebimento':'Venda registrada em '+dataHora(v.em)],colunas:[col('Campo / item',275),col('Registro / valor',236)],registros:[['Tutor',v.tutor??'Avulsa'],['Pet',v.pet??'Sem atendimento vinculado'],...itens.map(i=>[i.descricao,money(i.total)]),['Total original',money(v.total)],...pagamentos.map(p=>['Pagamento · '+p.forma,money(p.valor)]),['Total devolvido',money(devolvido?.valor)]]});
+    return rep.type('application/pdf').header('Content-Disposition','attachment; filename="comprovante.pdf"').send(pdf);
+  });
   app.get('/api/relatorios/pet/:id.pdf', async (req, rep) => {
     exigir(db, req, 'tutores.ler');
     const { id } = validar(z.object({ id: z.coerce.number().int().positive() }), req.params);
@@ -223,7 +233,8 @@ export function rotasRelatorios(app: FastifyInstance, db: Db) {
         ['Nascimento', p.nascimento],
         ['Alergias', p.alergias],
         ['Temperamento', p.temperamento],
-        ['Observações', p.observacoes]
+        ['Observações', p.observacoes],
+        ...db.prepare('SELECT nome,aplicacao,proxima FROM pet_vacina WHERE pet_id=? AND arquivada_em IS NULL ORDER BY aplicacao DESC,id DESC').all(id).map(v=>['Vacina · '+v.nome,String(v.aplicacao)+' / próxima: '+(v.proxima??'Não informada')])
       ]
     });
     return rep
