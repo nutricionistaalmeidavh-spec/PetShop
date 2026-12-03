@@ -8,7 +8,7 @@ import { useState, useEffect, useRef } from 'react';
 import { api } from '../api.ts';
 import { lerPesoSerial } from '../balanca.ts';
 import { ReembolsoValores, valoresVazios, pagamentosReembolso, somaReembolso } from '../ReembolsoValores.tsx';
-import { Campo, Erro, useEnvio, HelpHeading } from '../ui.tsx';
+import { Campo, Erro, useEnvio, HelpHeading, ChipServico } from '../ui.tsx';
 import { formatarCentavos as moeda } from '@petshop/domain';
 type Produto = {
   id: string;
@@ -52,7 +52,7 @@ type Conta = {
   cancelado_em: string | null;
 };
 type Tutor = { id: number; nome: string };
-type Atendimento = { id: number; pet: string; tutor: string; precoCentavos: number; status: string };
+type Atendimento = { id: number; pet: string; tutor: string; precoCentavos: number; status: string; servico?: string; categorias?: string | null };
 type Fornecedor = { id: string; nome: string };
 type Lote = {
   id: string;
@@ -564,7 +564,7 @@ function PDV({
               ))}
               {selecionado && (
                 <tr>
-                  <td>Serviço: {selecionado.pet}</td>
+                  <td>Serviço: {selecionado.pet}{selecionado.servico && <div><ChipServico categorias={selecionado.categorias}>{selecionado.servico}</ChipServico></div>}</td>
                   <td>1</td>
                   <td>{moeda(selecionado.precoCentavos)}</td>
                   <td />
