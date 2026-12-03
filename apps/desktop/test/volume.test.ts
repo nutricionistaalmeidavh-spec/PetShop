@@ -185,7 +185,9 @@ it('reconcilia 1500 vendas reais, estoque, caixa, fiado, devoluções e paginaç
       '/api/gestao/dashboard' + periodo
     );
     expect(dashboard.financeiro).toEqual({ entradas, saidas });
-    const fechamento = await post<{ diferenca: number }>('/api/erp/caixa/fechar', { valorCentavos: dinheiro });
+    const fechamento = await post<{ diferenca: number }>('/api/erp/caixa/fechar', {
+      valorCentavos: dinheiro
+    });
     expect(fechamento.diferenca).toBe(0);
     expect(db.prepare('PRAGMA integrity_check').get()).toEqual({ integrity_check: 'ok' });
     expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
