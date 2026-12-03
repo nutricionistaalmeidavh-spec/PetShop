@@ -47,6 +47,8 @@ jobs:
           sudo apt-get install -y poppler-utils
           for f in test-results/*-qa.pdf; do
             pdftotext "$f" "${f%.pdf}.txt"
+            pdffonts "$f" | tee "${f%.pdf}-fonts.txt"
+            grep -E "Nunito-Regular.*yes" "${f%.pdf}-fonts.txt"
             pdftoppm -f 1 -l 1 -scale-to 1400 -png "$f" "${f%.pdf}"
           done
       - name: Capturas comparativas UI-6 a UI-8

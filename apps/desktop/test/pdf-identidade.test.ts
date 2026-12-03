@@ -15,6 +15,9 @@ describe('PDF Balcão acolhedor', () => {
     });
     expect(pdf.toString('latin1')).toContain('%PDF-1.4');
     expect(pdf.toString('latin1')).toContain('0.059 0.302 0.259');
+    expect(pdf.toString('latin1')).toContain('/FontName /Nunito-Regular');
+    expect(pdf.toString('latin1')).toContain('/FontName /Nunito-Bold');
+    expect(pdf.toString('latin1')).toContain('/FontFile2');
     const s = pdf.toString('latin1'),
       i = Number(/startxref\n(\d+)/.exec(s)?.[1]);
     expect(s.slice(i, i + 4)).toBe('xref');

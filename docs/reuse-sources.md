@@ -29,3 +29,7 @@ Catálogo verificado em `utilidades` commit 9414210529545fed1995a4dfc90efedf6a04
 ### UI-1 — Nunito
 
 `@fontsource-variable/nunito@5.2.7` (SIL Open Font License 1.1, copyright The Nunito Project Authors). Dependência fixa de build, importada pelo Vite e servida localmente; nenhuma requisição a CDN em runtime. A licença original do pacote é emitida em `dist/renderer/licenses/Nunito-OFL.txt`. Origem: https://fontsource.org/fonts/nunito/use.
+
+### Nunito estática para PDFs
+
+Fontes OFL 1.1 vendorizadas sem alteração da revisão `c7e2740188205a85323c7385547f6f59b4f2245a` do repositório Google Fonts (`ofl/nunito/Nunito-Regular.ttf` e `Nunito-Bold.ttf`, com `OFL.txt`). Incorporadas aos PDFs localmente; nenhuma requisição externa. A versão variável do renderer permanece separada.

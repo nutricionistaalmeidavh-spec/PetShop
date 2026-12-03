@@ -1,4 +1,5 @@
-// Gerador PDF 1.4 local, A4, fontes Base14 WinAnsi. Sem HTML remoto, sem serviços externos.
+// Gerador PDF 1.4 local, A4, Nunito estática OFL incorporada. Sem rede.
+import {fontesPdf,medirTextoPdf,objetoFontePdf} from './fontes-pdf.ts';
 const W = 595,
   H = 842;
 type Col = { titulo: string; largura: number };
@@ -11,28 +12,23 @@ const texto = (v: unknown) =>
       (c) => ({ '–': '-', '—': '-', '’': "'", '“': '"', '”': '"', '…': '...' })[c] ?? '?'
     );
 const literal = (v: unknown) => '(' + texto(v).replace(/[\\()]/g, '\\$&') + ')';
-function linhas(v: unknown, n: number) {
-  const words = texto(v).trim().split(/\s+/),
-    out: string[] = [];
-  let line = '';
-  for (let word of words) {
-    while (word.length > n) {
-      if (line) {
-        out.push(line);
-        line = '';
-      }
-      out.push(word.slice(0, n));
-      word = word.slice(n);
-    }
-    if (!word) continue;
-    if (line && line.length + 1 + word.length > n) {
-      out.push(line);
-      line = word;
-    } else line += (line ? ' ' : '') + word;
+function linhas(v:unknown,largura:number,tamanho=9){
+ const out:string[]=[];let linha='';
+ for(let palavra of texto(v).trim().split(/\s+/)){
+  if(!palavra)continue;
+  while(medirTextoPdf(palavra,tamanho)>largura){
+   if(linha){out.push(linha);linha='';}
+   let n=1;while(n<palavra.length&&medirTextoPdf(palavra.slice(0,n+1),tamanho)<=largura)n++;
+   out.push(palavra.slice(0,n));palavra=palavra.slice(n);
   }
-  if (line || !out.length) out.push(line);
-  return out;
+  if(!palavra)continue;
+  const candidata=linha?linha+' '+palavra:palavra;
+  if(linha&&medirTextoPdf(candidata,tamanho)>largura){out.push(linha);linha=palavra;}else linha=candidata;
+ }
+ if(linha||!out.length)out.push(linha);
+ return out;
 }
+function caber(v:unknown,largura:number,size:number,bold=false){let s=texto(v);if(medirTextoPdf(s,size,bold)<=largura)return s;while(s.length&&medirTextoPdf(s+'...',size,bold)>largura)s=s.slice(0,-1);return s+'...';}
 // Cadastro armazena JPEG; leia apenas dimensões e componentes, sem decodificar pixels.
 export function dimensoesJpeg(dados: Uint8Array) {
   if (dados.length < 4 || dados[0] !== 255 || dados[1] !== 216) return null;
@@ -107,9 +103,9 @@ export function gerarPdf({
     pages.push(page);
     rect(0, 762, W, 80, '0.059 0.302 0.259');
     rect(0, 758, W, 4, '0.886 0.439 0.165');
-    txt(loja.slice(0, 72), 42, 812, 11, 'F2', '1 1 1');
-    txt(titulo, 42, 788, 17, 'F2', '1 1 1');
-    txt(subtitulo.slice(0, 95), 42, 773, 9, 'F1', '1 1 1');
+    txt(caber(loja,511,11,true),42,812,11,'F2','1 1 1');
+    txt(caber(titulo,511,17,true),42,788,17,'F2','1 1 1');
+    txt(caber(subtitulo,511,9),42,773,9,'F1','1 1 1');
     y = 738;
     if (pages.length === 1) {
       if (imagem) {
@@ -123,7 +119,7 @@ export function gerarPdf({
         y -= Math.ceil(h) + 14;
       }
       for (const n of notas) {
-        for (const l of linhas(n, 90)) {
+        for (const l of linhas(n, 503)) {
           txt(l, 42, y, 9, 'F3');
           y -= 13;
         }
@@ -133,7 +129,7 @@ export function gerarPdf({
     rect(42, y - 19, 511, 22, '0.88 0.94 0.90');
     let x = 46;
     for (const c of colunas) {
-      txt(c.titulo, x, y - 11, 9, 'F2');
+      txt(caber(c.titulo,c.largura-8,9,true), x, y - 11, 9, 'F2');
       x += c.largura;
     }
     y -= 28;
@@ -143,7 +139,7 @@ export function gerarPdf({
     txt('Nenhum registro encontrado.', 46, y - 12, 10);
   }
   for (const [i, row] of registros.entries()) {
-    const wrapped = colunas.map((c, j) => linhas(row[j], Math.max(5, Math.floor((c.largura - 8) / 5.4))));
+    const wrapped = colunas.map((c, j) => linhas(row[j],Math.max(8,c.largura-8)));
     let offset = 0;
     const maxLines = Math.max(...wrapped.map((a) => a.length));
     while (offset < maxLines) {
@@ -176,9 +172,10 @@ export function gerarPdf({
   };
   add('<< /Type /Catalog /Pages 2 0 R >>');
   add('');
-  add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
-  add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
-  add('<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>');
+  add('');add('');
+  const fontes=fontesPdf();
+  objects[2]=Buffer.from(objetoFontePdf(fontes.regular,add),'latin1');
+  objects[3]=Buffer.from(objetoFontePdf(fontes.bold,add),'latin1');
   const fotoId =
     imagem && foto
       ? add(
@@ -215,7 +212,7 @@ export function gerarPdf({
           W +
           ' ' +
           H +
-          '] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> ' +
+          '] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 3 0 R >> ' +
           (fotoId ? ' /XObject << /PetFoto ' + fotoId + ' 0 R >> ' : '') +
           ' >> /Contents ' +
           content +
