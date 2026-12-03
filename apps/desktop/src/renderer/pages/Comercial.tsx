@@ -52,7 +52,15 @@ type Conta = {
   cancelado_em: string | null;
 };
 type Tutor = { id: number; nome: string };
-type Atendimento = { id: number; pet: string; tutor: string; precoCentavos: number; status: string; servico?: string; categorias?: string | null };
+type Atendimento = {
+  id: number;
+  pet: string;
+  tutor: string;
+  precoCentavos: number;
+  status: string;
+  servico?: string;
+  categorias?: string | null;
+};
 type Fornecedor = { id: string; nome: string };
 type Lote = {
   id: string;
@@ -564,7 +572,14 @@ function PDV({
               ))}
               {selecionado && (
                 <tr>
-                  <td>Serviço: {selecionado.pet}{selecionado.servico && <div><ChipServico categorias={selecionado.categorias}>{selecionado.servico}</ChipServico></div>}</td>
+                  <td>
+                    Serviço: {selecionado.pet}
+                    {selecionado.servico && (
+                      <div>
+                        <ChipServico categorias={selecionado.categorias}>{selecionado.servico}</ChipServico>
+                      </div>
+                    )}
+                  </td>
                   <td>1</td>
                   <td>{moeda(selecionado.precoCentavos)}</td>
                   <td />
