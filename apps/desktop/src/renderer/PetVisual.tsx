@@ -55,7 +55,7 @@ export function EtapaIcone({ status }: { status: string }) {
     confirmado: CalendarCheck,
     check_in: PawPrint,
     em_banho: Bath,
-    em_secagem:Wind,
+    em_secagem: Wind,
     em_tosa: Scissors,
     pronto: CheckCircle,
     entregue: ShoppingBag,

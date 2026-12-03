@@ -29,7 +29,8 @@ export function categoriaVisual(categorias?: string | null): CategoriaVisual {
 export function etapasVisuais(categorias?: string | null): StatusAgendamento[] {
   const cat = (categorias ?? '').split(',');
   const etapas: StatusAgendamento[] = ['agendado', 'check_in'];
-  if (cat.some((c) => ['banho', 'banho_tosa', 'hidratacao'].includes(c))) etapas.push('em_banho','em_secagem');
+  if (cat.some((c) => ['banho', 'banho_tosa', 'hidratacao'].includes(c)))
+    etapas.push('em_banho', 'em_secagem');
   if (cat.some((c) => ['tosa', 'banho_tosa'].includes(c))) etapas.push('em_tosa');
   return [...etapas, 'pronto', 'entregue'];
 }

@@ -16,7 +16,7 @@ export type Evento = {
   categorias?: string | null;
   profissional?: string | null;
   status: StatusAgendamento;
-  etapaReserva?:StatusAgendamento;
+  etapaReserva?: StatusAgendamento;
 };
 const hora = (iso: string) =>
   new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
@@ -65,9 +65,11 @@ function EventoBotao({
           pequeno
           foto={e.temFoto && e.petId ? '/api/fotos/pet/' + e.petId : undefined}
         />{' '}
-        <EtapaIcone status={e.etapaReserva??e.status} /> {hora(e.inicio)} {e.pet}
+        <EtapaIcone status={e.etapaReserva ?? e.status} /> {hora(e.inicio)} {e.pet}
       </strong>
-      <ChipServico categorias={e.categorias}>{e.etapaReserva?ROTULO_STATUS[e.etapaReserva]:e.servico}</ChipServico>
+      <ChipServico categorias={e.categorias}>
+        {e.etapaReserva ? ROTULO_STATUS[e.etapaReserva] : e.servico}
+      </ChipServico>
       <small>
         {e.profissional ?? 'Sem atribuição'} · {ROTULO_STATUS[e.status]}
       </small>
@@ -315,7 +317,7 @@ export function LinhaProfissionais({
                 ))}
                 {r.grade.itens.map((x) => (
                   <EventoBotao
-                    key={x.evento.id+':'+(x.evento.etapaReserva??'integral')}
+                    key={x.evento.id + ':' + (x.evento.etapaReserva ?? 'integral')}
                     evento={x.evento}
                     aoAbrir={aoAbrir}
                     style={{

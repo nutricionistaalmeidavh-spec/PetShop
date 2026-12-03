@@ -1,4 +1,4 @@
-import type {ReservaEstacaoInput} from '@petshop/contracts';
+import type { ReservaEstacaoInput } from '@petshop/contracts';
 import { useState } from 'react';
 import { useDados } from './useDados.tsx';
 import { Campo, Erro, useEnvio } from './ui.tsx';
@@ -148,7 +148,9 @@ export function EstacoesConfig() {
   return (
     <section className="cartao">
       <h2>Estações de atendimento</h2>
-      <p className="meta">Estações podem ser reservadas por etapa, com horários independentes de banho, secagem e tosa.</p>
+      <p className="meta">
+        Estações podem ser reservadas por etapa, com horários independentes de banho, secagem e tosa.
+      </p>
       <Erro erro={lista.erro} />
       <Erro erro={envio.erro} />
       <ul className="lista-simples">
@@ -297,18 +299,98 @@ export function SeletorEstacao({ valor, aoMudar }: { valor: string; aoMudar: (v:
   );
 }
 
-const etapasEstacao=[{etapa:'em_banho',nome:'Banho',tipo:'banheira'},{etapa:'em_secagem',nome:'Secagem',tipo:'secador'},{etapa:'em_tosa',nome:'Tosa',tipo:'mesa'}] as const;
-export function EditorReservas({categorias,duracao,reservas,aoMudar}:{categorias:string;duracao:number;reservas:ReservaEstacaoInput[];aoMudar:(v:ReservaEstacaoInput[])=>void}){
- const lista=useDados<Estacao[]>('/api/estacoes',[]);
- const cat=categorias.split(',');
- const banho=cat.some(c=>['banho','banho_tosa','hidratacao'].includes(c)),tosa=cat.some(c=>['tosa','banho_tosa'].includes(c));
- const etapas=etapasEstacao.filter(e=>e.etapa==='em_tosa'?tosa:banho);
- function atualizar(etapa:ReservaEstacaoInput['etapa'],dados:Partial<ReservaEstacaoInput>){
-  const atual=reservas.find(r=>r.etapa===etapa);
-  if(dados.estacaoId===0){aoMudar(reservas.filter(r=>r.etapa!==etapa));return;}
-  const indice=etapas.findIndex(e=>e.etapa===etapa),inicioMin=Math.floor(indice*duracao/etapas.length),fimMin=Math.floor((indice+1)*duracao/etapas.length);
-  aoMudar([...reservas.filter(r=>r.etapa!==etapa),{etapa,estacaoId:0,inicioMin,duracaoMin:Math.max(1,fimMin-inicioMin),...atual,...dados}]);
- }
- if(!duracao||!etapas.length)return null;
- return <fieldset className="reservas-etapas"><legend>Estações por etapa</legend><p className="meta">Minutos contados a partir do horário do atendimento. Total contratado: {duracao} min. Os intervalos não podem se sobrepor. Secagem reservada torna a etapa obrigatória.</p><Erro erro={lista.erro}/>{etapas.map(e=>{const atual=reservas.find(r=>r.etapa===e.etapa);return <div key={e.etapa} className="reserva-etapa"><Campo rotulo={e.nome+' — estação'}><select value={atual?.estacaoId??0} onChange={ev=>atualizar(e.etapa,{estacaoId:Number(ev.target.value)})}><option value={0}>Sem reserva</option>{lista.dados.filter(s=>(s.ativa||s.id===atual?.estacaoId)&&(s.tipo===e.tipo||s.tipo==='outro')).map(s=><option key={s.id} value={s.id}>{s.nome}</option>)}</select></Campo>{atual&&<div className="grade-2"><Campo rotulo={e.nome+' — início (min)'}><input type="number" required min={0} max={duracao-1} value={atual.inicioMin} onChange={ev=>atualizar(e.etapa,{inicioMin:Number(ev.target.value)})}/></Campo><Campo rotulo={e.nome+' — duração (min)'}><input type="number" required min={1} max={duracao} value={atual.duracaoMin} onChange={ev=>atualizar(e.etapa,{duracaoMin:Number(ev.target.value)})}/></Campo></div>}</div>})}</fieldset>;
+const etapasEstacao = [
+  { etapa: 'em_banho', nome: 'Banho', tipo: 'banheira' },
+  { etapa: 'em_secagem', nome: 'Secagem', tipo: 'secador' },
+  { etapa: 'em_tosa', nome: 'Tosa', tipo: 'mesa' }
+] as const;
+export function EditorReservas({
+  categorias,
+  duracao,
+  reservas,
+  aoMudar
+}: {
+  categorias: string;
+  duracao: number;
+  reservas: ReservaEstacaoInput[];
+  aoMudar: (v: ReservaEstacaoInput[]) => void;
+}) {
+  const lista = useDados<Estacao[]>('/api/estacoes', []);
+  const cat = categorias.split(',');
+  const banho = cat.some((c) => ['banho', 'banho_tosa', 'hidratacao'].includes(c)),
+    tosa = cat.some((c) => ['tosa', 'banho_tosa'].includes(c));
+  const etapas = etapasEstacao.filter((e) => (e.etapa === 'em_tosa' ? tosa : banho));
+  function atualizar(etapa: ReservaEstacaoInput['etapa'], dados: Partial<ReservaEstacaoInput>) {
+    const atual = reservas.find((r) => r.etapa === etapa);
+    if (dados.estacaoId === 0) {
+      aoMudar(reservas.filter((r) => r.etapa !== etapa));
+      return;
+    }
+    const indice = etapas.findIndex((e) => e.etapa === etapa),
+      inicioMin = Math.floor((indice * duracao) / etapas.length),
+      fimMin = Math.floor(((indice + 1) * duracao) / etapas.length);
+    aoMudar([
+      ...reservas.filter((r) => r.etapa !== etapa),
+      { etapa, estacaoId: 0, inicioMin, duracaoMin: Math.max(1, fimMin - inicioMin), ...atual, ...dados }
+    ]);
+  }
+  if (!duracao || !etapas.length) return null;
+  return (
+    <fieldset className="reservas-etapas">
+      <legend>Estações por etapa</legend>
+      <p className="meta">
+        Minutos contados a partir do horário do atendimento. Total contratado: {duracao} min. Os intervalos
+        não podem se sobrepor. Secagem reservada torna a etapa obrigatória.
+      </p>
+      <Erro erro={lista.erro} />
+      {etapas.map((e) => {
+        const atual = reservas.find((r) => r.etapa === e.etapa);
+        return (
+          <div key={e.etapa} className="reserva-etapa">
+            <Campo rotulo={e.nome + ' — estação'}>
+              <select
+                value={atual?.estacaoId ?? 0}
+                onChange={(ev) => atualizar(e.etapa, { estacaoId: Number(ev.target.value) })}
+              >
+                <option value={0}>Sem reserva</option>
+                {lista.dados
+                  .filter(
+                    (s) => (s.ativa || s.id === atual?.estacaoId) && (s.tipo === e.tipo || s.tipo === 'outro')
+                  )
+                  .map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.nome}
+                    </option>
+                  ))}
+              </select>
+            </Campo>
+            {atual && (
+              <div className="grade-2">
+                <Campo rotulo={e.nome + ' — início (min)'}>
+                  <input
+                    type="number"
+                    required
+                    min={0}
+                    max={duracao - 1}
+                    value={atual.inicioMin}
+                    onChange={(ev) => atualizar(e.etapa, { inicioMin: Number(ev.target.value) })}
+                  />
+                </Campo>
+                <Campo rotulo={e.nome + ' — duração (min)'}>
+                  <input
+                    type="number"
+                    required
+                    min={1}
+                    max={duracao}
+                    value={atual.duracaoMin}
+                    onChange={(ev) => atualizar(e.etapa, { duracaoMin: Number(ev.target.value) })}
+                  />
+                </Campo>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </fieldset>
+  );
 }
