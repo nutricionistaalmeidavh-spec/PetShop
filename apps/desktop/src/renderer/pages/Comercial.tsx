@@ -350,9 +350,10 @@ function PDV({
       setTutorEscolhido({ id: a.tutorId, nome: a.tutor });
     }
   }
+  const caixaId = caixa?.id;
   useEffect(() => {
-    if (caixa) input.current?.focus();
-  }, [caixa?.id]);
+    if (caixaId) input.current?.focus();
+  }, [caixaId]);
   const itens = Object.entries(carrinho).flatMap(([id, q]) => {
     const p = produtos.find((p) => p.id === id) ?? produtosCarrinho[id];
     return p ? [{ p, q, total: Math.round((p.precoCentavos * q) / (p.unidade === 'kg' ? 1000 : 1)) }] : [];
