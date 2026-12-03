@@ -12,7 +12,7 @@ export function rotasBuscaGlobal(app: FastifyInstance, db: Db) {
     const { q } = validar(z.object({ q: z.string().trim().max(100).default('') }), req.query);
     const busca = literal(q);
     const digitos = q.replace(/\D/g, '');
-    const numerico = /^[\d\s()+.\-]+$/.test(q) && digitos.length >= 3;
+    const numerico = /^[\d\s()+.-]+$/.test(q) && digitos.length >= 3;
     const telefone = numerico ? literal(digitos) : '';
     const podeTutor = temPermissao(u.perfil, 'tutores.ler');
     const podeAgenda = temPermissao(u.perfil, 'agenda.ler');
