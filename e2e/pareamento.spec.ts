@@ -189,6 +189,12 @@ test('admin gera QR, celular autentica por HTTPS e revogação corta acesso', as
     await expect(
       mobile.getByRole('navigation').getByRole('button', { name: 'Tutores', exact: true })
     ).toHaveCount(0);
+    const inferior=mobile.getByRole('navigation',{name:'Navegação inferior'});
+    await expect(inferior).toBeVisible();
+    expect(await inferior.evaluate(el=>getComputedStyle(el).position)).toBe('fixed');
+    await inferior.getByRole('button',{name:'Agenda',exact:true}).click();
+    await expect(mobile.getByRole('heading',{name:'Agenda',exact:true,level:1})).toBeVisible();
+    await inferior.getByRole('button',{name:'Hoje',exact:true}).click();
     const card = mobile.getByTestId('agendamento');
     await expect(card).toContainText('Pet Offline QA');
     await celular.setOffline(true);
@@ -202,6 +208,8 @@ test('admin gera QR, celular autentica por HTTPS e revogação corta acesso', as
       timeout: 25000
     });
     await card.getByRole('button', { name: 'Iniciar banho', exact: true }).click();
+    await card.getByRole('button',{name:'Iniciar secagem',exact:true}).click();
+    await expect(card.getByText('Na secagem',{exact:true})).toBeVisible();
     await expect(card.getByRole('button', { name: 'Pronto', exact: true })).toBeVisible();
     await card.getByRole('button', { name: 'Pronto', exact: true }).click();
     await expect(card.getByText('Pronto', { exact: true })).toBeVisible();

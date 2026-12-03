@@ -1495,3 +1495,37 @@ it('audita acesso anônimo em todas as rotas estáticas protegidas declaradas no
   expect(rotas.size).toBeGreaterThan(70);
   expect(excecoes).toEqual([]);
 });
+
+describe('reservas por etapa e secagem', () => {
+  it('compartilha estações em intervalos distintos, impede conflitos, exige secagem reservada e preserva reagendamento', async () => {
+    await configurar();
+    const t=await req('POST','/api/tutores',{commandId:cmd(),nome:'Tutor etapas',telefone:'11911112222'});
+    const pets=[];
+    for(const nome of ['Luna','Thor','Mel']) pets.push((await req('POST','/api/pets',{commandId:cmd(),tutorId:t.json.id,nome,especie:'cao',porte:'P'})).json.id);
+    const servico=await req('POST','/api/servicos',{commandId:cmd(),nome:'Banho e tosa',categoria:'banho_tosa',tabela});
+    const ids=[];
+    for(const [nome,tipo] of [['Banheira A','banheira'],['Secador A','secador'],['Mesa A','mesa']]){
+      const est=await req('POST','/api/estacoes',{commandId:cmd(),nome,tipo});expect(est.status).toBe(200);ids.push(est.json.id);
+    }
+    const etapas=[{etapa:'em_banho',estacaoId:ids[0],inicioMin:0,duracaoMin:20},{etapa:'em_secagem',estacaoId:ids[1],inicioMin:20,duracaoMin:20},{etapa:'em_tosa',estacaoId:ids[2],inicioMin:40,duracaoMin:20}];
+    const criar=(petId:number,inicio:string,reservas=etapas)=>req('POST','/api/agenda',{commandId:cmd(),petId,servicoId:servico.json.id,inicio,reservas});
+    const a=await criar(pets[0],'2026-12-03T13:00:00Z');expect(a.status).toBe(200);
+    const b=await criar(pets[1],'2026-12-03T13:20:00Z');expect(b.status).toBe(200);
+    expect((await criar(pets[2],'2026-12-03T13:10:00Z')).status).toBe(409);
+    expect((await criar(pets[2],'2026-12-03T15:00:00Z',[{...etapas[0],duracaoMin:45},etapas[1]])).status).toBe(400);
+    expect((await req('POST','/api/agenda/'+b.json.id+'/reagendar',{commandId:cmd(),revision:1,inicio:'2026-12-03T13:10:00Z',profissionalId:null})).status).toBe(409);
+    const lista=await req('GET','/api/agenda?de=2026-12-03T00:00:00Z&ate=2026-12-04T00:00:00Z');
+    expect(lista.json[0].reservas).toHaveLength(3);
+    const mudar=(id:number,para:string,revision:number)=>req('POST','/api/agenda/'+id+'/status',{commandId:cmd(),para,revision});
+    expect((await mudar(a.json.id,'check_in',1)).status).toBe(200);
+    expect((await mudar(a.json.id,'em_banho',2)).status).toBe(200);
+    expect((await mudar(a.json.id,'em_tosa',3)).status).toBe(409);
+    expect((await mudar(b.json.id,'check_in',1)).status).toBe(200);
+    expect((await mudar(b.json.id,'em_banho',2)).status).toBe(409);
+    expect((await mudar(a.json.id,'em_secagem',3)).status).toBe(200);
+    expect((await mudar(b.json.id,'em_banho',2)).status).toBe(200);
+    expect((await mudar(b.json.id,'em_secagem',3)).status).toBe(409);
+    expect((await mudar(a.json.id,'em_tosa',4)).status).toBe(200);
+    expect((await mudar(b.json.id,'em_secagem',3)).status).toBe(200);
+  });
+});
