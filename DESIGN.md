@@ -4,15 +4,15 @@
 
 A interface de trabalho é profissional, acolhedora e centrada nos pets. A fonte canônica de tokens é `apps/desktop/src/renderer/styles.css`. Layouts e navegação completos serão tratados em UI-2 a UI-8.
 
-| Token | Valor | Uso |
-| --- | --- | --- |
-| `--bg` | `#FBF6EF` | Creme de fundo |
-| `--surface` | `#FFFFFF` | Superfícies |
-| `--brand` / `--brand-navy` | `#0F4D42` | Verde-petróleo, títulos e ação primária |
-| `--destaque` | `#E2702A` | Ação de destaque com texto escuro |
-| `--text` | `#22352E` | Texto |
-| `--muted` | `#52665D` | Texto secundário |
-| `--radius` / `--radius-lg` | 18px / 24px | Superfícies e modais |
+| Token                      | Valor       | Uso                                     |
+| -------------------------- | ----------- | --------------------------------------- |
+| `--bg`                     | `#FBF6EF`   | Creme de fundo                          |
+| `--surface`                | `#FFFFFF`   | Superfícies                             |
+| `--brand` / `--brand-navy` | `#0F4D42`   | Verde-petróleo, títulos e ação primária |
+| `--destaque`               | `#E2702A`   | Ação de destaque com texto escuro       |
+| `--text`                   | `#22352E`   | Texto                                   |
+| `--muted`                  | `#52665D`   | Texto secundário                        |
+| `--radius` / `--radius-lg` | 18px / 24px | Superfícies e modais                    |
 
 Nunito Variable (OFL-1.1) empacotada pelo Vite para títulos e números, fonte de sistema para corpo de 16px. Escala de cinco níveis; controles principais com mínimo de 44px, ajuda contextual e controles compactos ampliados em toque. Ícones Lucide e mascote existentes preservados.
 

@@ -16,15 +16,35 @@ function luminancia(hex: string) {
   return (rgb[0] ?? 0) * 0.2126 + (rgb[1] ?? 0) * 0.7152 + (rgb[2] ?? 0) * 0.0722;
 }
 function contraste(a: string, b: string) {
-  const x = luminancia(token(a)), y = luminancia(token(b));
+  const x = luminancia(token(a)),
+    y = luminancia(token(b));
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 describe('Design system Balcão acolhedor', () => {
   it.each([
-    ['text', 'bg'], ['text', 'surface'], ['muted', 'bg'], ['muted', 'surface'],
-    ['brand-navy', 'bg'], ['surface', 'brand'], ['destaque-texto', 'destaque'],
-    ['warning', 'bg'], ['surface', 'danger'], ['surface', 'brand-navy'],
-    ...['banho', 'tosa', 'banho-tosa', 'hidratacao', 'outro', 'alerta', 'chegou', 'pronto', 'entregue', 'espera', 'cancelado'].map((nome) => ['ds-' + nome + '-fg', 'ds-' + nome + '-bg'])
+    ['text', 'bg'],
+    ['text', 'surface'],
+    ['muted', 'bg'],
+    ['muted', 'surface'],
+    ['brand-navy', 'bg'],
+    ['surface', 'brand'],
+    ['destaque-texto', 'destaque'],
+    ['warning', 'bg'],
+    ['surface', 'danger'],
+    ['surface', 'brand-navy'],
+    ...[
+      'banho',
+      'tosa',
+      'banho-tosa',
+      'hidratacao',
+      'outro',
+      'alerta',
+      'chegou',
+      'pronto',
+      'entregue',
+      'espera',
+      'cancelado'
+    ].map((nome) => ['ds-' + nome + '-fg', 'ds-' + nome + '-bg'])
   ])('contraste AA: %s / %s', (fg, bg) => {
     expect(contraste(fg, bg)).toBeGreaterThanOrEqual(4.5);
   });

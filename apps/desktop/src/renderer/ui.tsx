@@ -148,7 +148,15 @@ export function useEnvio<T, A extends unknown[] = []>(fn: (commandId: string, ..
   return { enviar, enviando, erro };
 }
 
-export function PetCard({ as: Tag = 'article', className = '', children }: { as?: 'article' | 'div' | 'li'; className?: string; children: ReactNode }) {
+export function PetCard({
+  as: Tag = 'article',
+  className = '',
+  children
+}: {
+  as?: 'article' | 'div' | 'li';
+  className?: string;
+  children: ReactNode;
+}) {
   return <Tag className={'ds-pet-card ' + className}>{children}</Tag>;
 }
 
@@ -157,22 +165,77 @@ export function ChipServico({ categorias, children }: { categorias?: string | nu
 }
 
 export function SeloAlerta({ children }: { children: ReactNode }) {
-  return <span className="ds-alerta"><AlertTriangle size={15} aria-hidden="true" />{children}</span>;
+  return (
+    <span className="ds-alerta">
+      <AlertTriangle size={15} aria-hidden="true" />
+      {children}
+    </span>
+  );
 }
 
-export function Kpi({ rotulo, valor, status }: { rotulo: ReactNode; valor: ReactNode; status?: StatusAgendamento }) {
-  return <div className="ds-kpi" data-status={status}><span className="meta">{rotulo}</span><strong>{valor}</strong></div>;
+export function Kpi({
+  rotulo,
+  valor,
+  status
+}: {
+  rotulo: ReactNode;
+  valor: ReactNode;
+  status?: StatusAgendamento;
+}) {
+  return (
+    <div className="ds-kpi" data-status={status}>
+      <span className="meta">{rotulo}</span>
+      <strong>{valor}</strong>
+    </div>
+  );
 }
 
-export function BarraEtapas({ categorias, status }: { categorias?: string | null; status: StatusAgendamento }) {
+export function BarraEtapas({
+  categorias,
+  status
+}: {
+  categorias?: string | null;
+  status: StatusAgendamento;
+}) {
   const etapas = etapasVisuais(categorias);
   const atual = status === 'confirmado' ? 'agendado' : status;
-  if (!etapas.includes(atual)) return <span className="meta" aria-label={'Etapa atual: ' + ROTULO_STATUS[status]}><EtapaIcone status={status} /></span>;
-  return <ol className="ds-etapas" aria-label={'Etapa atual: ' + ROTULO_STATUS[status]}>
-    {etapas.map((e) => <li key={e} aria-current={e === atual ? 'step' : undefined} aria-label={ROTULO_STATUS[e]} title={ROTULO_STATUS[e]} />)}
-  </ol>;
+  if (!etapas.includes(atual))
+    return (
+      <span className="meta" aria-label={'Etapa atual: ' + ROTULO_STATUS[status]}>
+        <EtapaIcone status={status} />
+      </span>
+    );
+  return (
+    <ol className="ds-etapas" aria-label={'Etapa atual: ' + ROTULO_STATUS[status]}>
+      {etapas.map((e) => (
+        <li
+          key={e}
+          aria-current={e === atual ? 'step' : undefined}
+          aria-label={ROTULO_STATUS[e]}
+          title={ROTULO_STATUS[e]}
+        />
+      ))}
+    </ol>
+  );
 }
 
-export function Lembrete({ titulo, children, acao }: { titulo: string; children: ReactNode; acao?: ReactNode }) {
-  return <article className="ds-lembrete"><Bell size={20} aria-hidden="true" /><div><strong>{titulo}</strong><p>{children}</p>{acao}</div></article>;
+export function Lembrete({
+  titulo,
+  children,
+  acao
+}: {
+  titulo: string;
+  children: ReactNode;
+  acao?: ReactNode;
+}) {
+  return (
+    <article className="ds-lembrete">
+      <Bell size={20} aria-hidden="true" />
+      <div>
+        <strong>{titulo}</strong>
+        <p>{children}</p>
+        {acao}
+      </div>
+    </article>
+  );
 }

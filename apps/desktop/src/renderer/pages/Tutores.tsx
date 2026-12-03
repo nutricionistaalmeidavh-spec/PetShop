@@ -7,7 +7,17 @@ import { useCallback, useEffect, useState } from 'react';
 import { Plus, Search, Users } from 'lucide-react';
 import { PORTES, ROTULO_PORTE } from '@petshop/domain';
 import { api } from '../api.ts';
-import { Campo, Dialogo, Erro, useEnvio, Vazio, PetAvatar, PetCard, ChipServico, SeloAlerta } from '../ui.tsx';
+import {
+  Campo,
+  Dialogo,
+  Erro,
+  useEnvio,
+  Vazio,
+  PetAvatar,
+  PetCard,
+  ChipServico,
+  SeloAlerta
+} from '../ui.tsx';
 import { Pacotes } from './Pacotes.tsx';
 
 interface TutorLinha {
@@ -331,7 +341,11 @@ function FichaTutor({
         {t.pets.map((p) => (
           <PetCard as="li" key={p.id}>
             <div className="pet-ficha-cabecalho">
-              <PetAvatar nome={p.nome} especie={p.especie} foto={p.temFoto ? '/api/fotos/pet/' + p.id : undefined} />
+              <PetAvatar
+                nome={p.nome}
+                especie={p.especie}
+                foto={p.temFoto ? '/api/fotos/pet/' + p.id : undefined}
+              />
               <div>
                 <strong>{p.nome}</strong>
                 <div className="meta">
@@ -387,7 +401,9 @@ function FichaTutor({
               </>
             )}
             {(p.alergias || p.temperamento) && (
-              <SeloAlerta>{[p.alergias && `Alergias: ${p.alergias}`, p.temperamento].filter(Boolean).join(' · ')}</SeloAlerta>
+              <SeloAlerta>
+                {[p.alergias && `Alergias: ${p.alergias}`, p.temperamento].filter(Boolean).join(' · ')}
+              </SeloAlerta>
             )}
           </PetCard>
         ))}
@@ -532,8 +548,8 @@ function HistoricoLista({ petId }: { petId: number }) {
         ) : (
           lista.dados.map((a) => (
             <li key={a.id}>
-              <EtapaIcone status={a.status} /> {new Date(a.inicio).toLocaleString('pt-BR')} · <ChipServico categorias={a.categorias}>{a.servico}</ChipServico> ·{' '}
-              {ROTULO_STATUS[a.status]}
+              <EtapaIcone status={a.status} /> {new Date(a.inicio).toLocaleString('pt-BR')} ·{' '}
+              <ChipServico categorias={a.categorias}>{a.servico}</ChipServico> · {ROTULO_STATUS[a.status]}
               {a.fotos.length > 0 && (
                 <div className="pet-historico-fotos" aria-label="Galeria do atendimento">
                   {(['antes', 'depois'] as const).map((tipo) => (

@@ -39,7 +39,10 @@ try {
     await page.getByRole('heading', { name: heading, exact: true, level: 1 }).waitFor();
     await screenshot(name);
     if (label === 'Agenda') {
-      for (const [value, suffix] of [['7', 'semana'], ['30', 'mes']]) {
+      for (const [value, suffix] of [
+        ['7', 'semana'],
+        ['30', 'mes']
+      ]) {
         await page.getByLabel('Período', { exact: true }).selectOption(value);
         await screenshot(name + '-' + suffix);
       }
@@ -49,11 +52,23 @@ try {
       await page.getByRole('button', { name: 'Ana Souza', exact: true }).click();
       await page.getByRole('dialog', { name: 'Ficha do tutor' }).getByText('Luna', { exact: true }).waitFor();
       await screenshot('02-ficha-pet');
-      await page.getByRole('dialog', { name: 'Ficha do tutor' }).getByRole('button', { name: 'Fechar' }).click();
+      await page
+        .getByRole('dialog', { name: 'Ficha do tutor' })
+        .getByRole('button', { name: 'Fechar' })
+        .click();
     }
     if (label === 'Visão geral') {
-      for (const [tab, suffix] of [['Comissões', 'comissoes'], ['Insumos', 'insumos'], ['Escalas', 'escalas'], ['CRM e fidelidade', 'crm'], ['Exportações', 'exportacoes']]) {
-        await page.getByRole('group', { name: 'Módulos da gestão' }).getByRole('button', { name: tab, exact: true }).click();
+      for (const [tab, suffix] of [
+        ['Comissões', 'comissoes'],
+        ['Insumos', 'insumos'],
+        ['Escalas', 'escalas'],
+        ['CRM e fidelidade', 'crm'],
+        ['Exportações', 'exportacoes']
+      ]) {
+        await page
+          .getByRole('group', { name: 'Módulos da gestão' })
+          .getByRole('button', { name: tab, exact: true })
+          .click();
         await screenshot(name + '-' + suffix);
       }
     }
@@ -61,13 +76,20 @@ try {
   await menu.getByRole('button', { name: 'Sair', exact: true }).click();
   await page.getByRole('heading', { name: 'Entrar', exact: true }).waitFor();
   await screenshot('10-login');
-  await writeFile(dir + '/origem.json', JSON.stringify({
-    referencia: 'b4ef35bf0d195b487038c6dddf30fbea8a5fecf0',
-    commitCaptura: process.env.GITHUB_SHA ?? null,
-    viewport: '1440x1000',
-    dados: 'fictícios, banco isolado',
-    navegador: 'Chromium'
-  }, null, 2) + '\n');
+  await writeFile(
+    dir + '/origem.json',
+    JSON.stringify(
+      {
+        referencia: 'b4ef35bf0d195b487038c6dddf30fbea8a5fecf0',
+        commitCaptura: process.env.GITHUB_SHA ?? null,
+        viewport: '1440x1000',
+        dados: 'fictícios, banco isolado',
+        navegador: 'Chromium'
+      },
+      null,
+      2
+    ) + '\n'
+  );
 } finally {
   await browser.close();
 }

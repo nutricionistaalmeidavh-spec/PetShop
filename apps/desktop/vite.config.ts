@@ -12,7 +12,10 @@ export default defineConfig({
         this.emitFile({
           type: 'asset',
           fileName: 'licenses/Nunito-OFL.txt',
-          source: readFileSync(new URL('./node_modules/@fontsource-variable/nunito/LICENSE', import.meta.url), 'utf8')
+          source: readFileSync(
+            new URL('./node_modules/@fontsource-variable/nunito/LICENSE', import.meta.url),
+            'utf8'
+          )
         });
       }
     }

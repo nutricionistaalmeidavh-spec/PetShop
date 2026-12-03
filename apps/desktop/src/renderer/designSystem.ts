@@ -3,14 +3,25 @@ import type { StatusAgendamento } from '@petshop/domain';
 export type CategoriaVisual = 'banho' | 'tosa' | 'banho-tosa' | 'hidratacao' | 'outro';
 
 export function categoriaVisual(categorias?: string | null): CategoriaVisual {
-  const cat = [...new Set((categorias ?? '').split(',').map((c) => c.trim()).filter(Boolean))];
+  const cat = [
+    ...new Set(
+      (categorias ?? '')
+        .split(',')
+        .map((c) => c.trim())
+        .filter(Boolean)
+    )
+  ];
   if (cat.length === 1) {
     const c = cat[0];
     if (c === 'banho' || c === 'tosa' || c === 'hidratacao') return c;
     if (c === 'banho_tosa') return 'banho-tosa';
   }
-  if (cat.length > 0 && cat.every((c) => ['banho', 'tosa', 'banho_tosa'].includes(c)) &&
-      (cat.includes('banho_tosa') || (cat.includes('banho') && cat.includes('tosa')))) return 'banho-tosa';
+  if (
+    cat.length > 0 &&
+    cat.every((c) => ['banho', 'tosa', 'banho_tosa'].includes(c)) &&
+    (cat.includes('banho_tosa') || (cat.includes('banho') && cat.includes('tosa')))
+  )
+    return 'banho-tosa';
   return 'outro';
 }
 

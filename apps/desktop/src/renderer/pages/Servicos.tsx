@@ -73,7 +73,9 @@ export function Servicos({ podeGerenciar }: { podeGerenciar: boolean }) {
                       <ServicoIcone categoria={s.categoria} />
                       <div>
                         <strong>{s.nome}</strong>
-                        <ChipServico categorias={s.categoria}>{CATEGORIAS[s.categoria] ?? 'Outro'}</ChipServico>
+                        <ChipServico categorias={s.categoria}>
+                          {CATEGORIAS[s.categoria] ?? 'Outro'}
+                        </ChipServico>
                       </div>
                     </div>
                   </td>

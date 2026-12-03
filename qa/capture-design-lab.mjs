@@ -11,9 +11,17 @@ try {
   assert.equal(await page.locator('.ds-chip').count(), 7);
   assert.equal(await page.locator('.ds-etapas [aria-current="step"]').count(), 2);
   await mkdir('qa/ui1-after', { recursive: true });
-  await page.screenshot({ path: 'qa/ui1-after/00-design-system.png', fullPage: true, animations: 'disabled' });
+  await page.screenshot({
+    path: 'qa/ui1-after/00-design-system.png',
+    fullPage: true,
+    animations: 'disabled'
+  });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: 'qa/ui1-after/00-design-system-mobile.png', fullPage: true, animations: 'disabled' });
+  await page.screenshot({
+    path: 'qa/ui1-after/00-design-system-mobile.png',
+    fullPage: true,
+    animations: 'disabled'
+  });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 } finally {
   await browser.close();
