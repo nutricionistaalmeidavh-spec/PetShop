@@ -31,8 +31,8 @@ Cada tela reformulada só é considerada pronta quando, **removendo o mascote e 
 ## UI-0 — Base e congelamento de referência
 
 - [ ] Capturas de QA de referência (antes) de todas as telas principais, versionadas em `qa/` para comparação.
-- [ ] Inventário de rotas, atalhos e ações atuais do menu lateral, com o destino de cada um na nova navegação (nada pode ficar sem caminho).
-- [ ] Atualizar `DESIGN.md`: hoje ele descreve tokens (azul `#0b6cff`) que não correspondem ao CSS de runtime (verde `#237b63`).
+- [ ] Inventário de rotas, atalhos e ações atuais do menu lateral, com o destino de cada um na nova navegação (nada pode ficar sem caminho). Ver [inventário UI-0](../qa/UI-0-INVENTARIO.md); preparado, aguardando QA.
+- [ ] Atualizar `DESIGN.md` para refletir os tokens de runtime; documentação corrigida, aguardando QA.
 
 ## UI-1 — Design system próprio
 

@@ -1,0 +1,73 @@
+import { chromium } from '@playwright/test';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { populate } from './demo-seed.mjs';
+
+const url = 'http://127.0.0.1:4790';
+const dir = 'qa/ui-baseline';
+const browser = await chromium.launch({ headless: true });
+await mkdir(dir, { recursive: true });
+try {
+  const context = await browser.newContext({
+    baseURL: url,
+    viewport: { width: 1440, height: 1000 },
+    timezoneId: 'America/Sao_Paulo'
+  });
+  await populate(context);
+  const page = await context.newPage();
+  await page.goto('/');
+  const menu = page.getByRole('navigation', { name: 'Menu principal' });
+  await menu.getByRole('button', { name: 'Agenda', exact: true }).waitFor();
+  const expected = [
+    ['Agenda', '01-agenda', 'Agenda'],
+    ['Tutores', '02-tutores', 'Tutores e pets'],
+    ['Serviços', '03-servicos', 'Serviços'],
+    ['PDV', '04-pdv', 'Ponto de venda'],
+    ['Estoque', '05-estoque', 'Produtos e estoque'],
+    ['Financeiro', '06-financeiro', 'Caixa e financeiro'],
+    ['Visão geral', '07-gestao', 'Gestão e indicadores'],
+    ['Táxi dog', '08-taxi-dog', 'Táxi dog — busca e entrega'],
+    ['Equipe', '09-equipe', 'Equipe e sistema']
+  ];
+  async function screenshot(name) {
+    await page.waitForLoadState('networkidle');
+    await page.screenshot({ path: dir + '/' + name + '.png', animations: 'disabled' });
+  }
+  await screenshot('00-primeiros-passos');
+  await page.getByRole('button', { name: 'Pular guia', exact: true }).click();
+  for (const [label, name, heading] of expected) {
+    await menu.getByRole('button', { name: label, exact: true }).click();
+    await page.getByRole('heading', { name: heading, exact: true, level: 1 }).waitFor();
+    await screenshot(name);
+    if (label === 'Agenda') {
+      for (const [value, suffix] of [['7', 'semana'], ['30', 'mes']]) {
+        await page.getByLabel('Período', { exact: true }).selectOption(value);
+        await screenshot(name + '-' + suffix);
+      }
+      await page.getByLabel('Período', { exact: true }).selectOption('1');
+    }
+    if (label === 'Tutores') {
+      await page.getByRole('button', { name: 'Ana Souza', exact: true }).click();
+      await page.getByRole('dialog', { name: 'Ficha do tutor' }).getByText('Luna', { exact: true }).waitFor();
+      await screenshot('02-ficha-pet');
+      await page.getByRole('dialog', { name: 'Ficha do tutor' }).getByRole('button', { name: 'Fechar' }).click();
+    }
+    if (label === 'Visão geral') {
+      for (const [tab, suffix] of [['Comissões', 'comissoes'], ['Insumos', 'insumos'], ['Escalas', 'escalas'], ['CRM e fidelidade', 'crm'], ['Exportações', 'exportacoes']]) {
+        await page.getByRole('group', { name: 'Módulos da gestão' }).getByRole('button', { name: tab, exact: true }).click();
+        await screenshot(name + '-' + suffix);
+      }
+    }
+  }
+  await menu.getByRole('button', { name: 'Sair', exact: true }).click();
+  await page.getByRole('heading', { name: 'Entrar', exact: true }).waitFor();
+  await screenshot('10-login');
+  await writeFile(dir + '/origem.json', JSON.stringify({
+    referencia: 'b4ef35bf0d195b487038c6dddf30fbea8a5fecf0',
+    commitCaptura: process.env.GITHUB_SHA ?? null,
+    viewport: '1440x1000',
+    dados: 'fictícios, banco isolado',
+    navegador: 'Chromium'
+  }, null, 2) + '\n');
+} finally {
+  await browser.close();
+}
