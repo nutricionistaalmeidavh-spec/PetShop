@@ -21,7 +21,14 @@ export function selecionarRelease(releases: unknown, comercial: boolean, atual: 
   return (
     (releases as Release[])
       .flatMap((r) => {
-        if (!r || typeof r.tag_name !== 'string' || r.draft !== false || r.prerelease !== false || !Array.isArray(r.assets)) return [];
+        if (
+          !r ||
+          typeof r.tag_name !== 'string' ||
+          r.draft !== false ||
+          r.prerelease !== false ||
+          !Array.isArray(r.assets)
+        )
+          return [];
         const versao = padrao.exec(r.tag_name)?.[1];
         if (!versao || r.draft || r.prerelease || comparar(versao, atual) <= 0) return [];
         const exe = 'PetShop-ArtiSys-' + versao + '-Setup-x64.exe';
