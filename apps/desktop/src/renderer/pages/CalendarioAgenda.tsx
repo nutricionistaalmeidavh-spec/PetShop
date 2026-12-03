@@ -224,14 +224,14 @@ function useAgora() {
 }
 
 export function LinhaProfissionais({
-  modo='profissionais',
+  modo = 'profissionais',
   dia,
   eventos,
   equipe,
   aoAbrir,
   aoNovo
 }: {
-  modo?:'profissionais'|'estacoes';
+  modo?: 'profissionais' | 'estacoes';
   dia: string;
   eventos: Evento[];
   equipe: { id: number; nome: string }[];
@@ -265,13 +265,16 @@ export function LinhaProfissionais({
   const minutoAgora = agora.getHours() * 60 + agora.getMinutes();
   const mostraAgora = dataChave(agora) === dia && minutoAgora >= ini * 60 && minutoAgora < fim * 60;
   return (
-    <section className="agenda-linha" aria-label={modo==="estacoes"?"Agenda por estação":"Agenda por profissional"}>
+    <section
+      className="agenda-linha"
+      aria-label={modo === 'estacoes' ? 'Agenda por estação' : 'Agenda por profissional'}
+    >
       <p className="meta">
         Tempo reservado no dia, sem dupla contagem de sobreposições. Não representa jornada contratual.
       </p>
       <div className="agenda-linha-scroll">
         <div className="agenda-linha-grid" style={{ minWidth: largura + 185 }}>
-          <div className="agenda-linha-rotulo">{modo==="estacoes"?"Estação":"Profissional"}</div>
+          <div className="agenda-linha-rotulo">{modo === 'estacoes' ? 'Estação' : 'Profissional'}</div>
           <div className="agenda-linha-horas" style={{ width: largura }}>
             {horas.map((h) => (
               <span key={h}>{fmtMin(h * 60)}</span>

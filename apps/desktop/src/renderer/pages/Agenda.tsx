@@ -1,4 +1,4 @@
-import {SeletorEstacao,type Estacao} from '../RecursosPet.tsx';
+import { SeletorEstacao, type Estacao } from '../RecursosPet.tsx';
 import type { PetReferencia } from '../perfilPet.ts';
 import type { DestinoBusca } from '../navegacao.ts';
 import { PetLoading } from '../Mascote.tsx';
@@ -52,8 +52,8 @@ interface Agendamento {
   categorias?: string | null;
   profissional?: string | null;
   profissionalId?: number | null;
-  estacaoId?:number|null;
-  estacao?:string|null;
+  estacaoId?: number | null;
+  estacao?: string | null;
   acerto?: string | null;
   reembolsadoCentavos?: number;
   saldoFiado?: number;
@@ -111,10 +111,15 @@ export function Agenda({
   const [periodo, setPeriodo] = useState(1);
   const [filtro, setFiltro] = useState('');
   const [painel, setPainel] = useState(false);
-  const [visao, setVisao] = useState<'lista' | 'jornada' | 'profissionais'|'estacoes'>('lista');
+  const [visao, setVisao] = useState<'lista' | 'jornada' | 'profissionais' | 'estacoes'>('lista');
   const [equipe, setEquipe] = useState<{ id: number; nome: string }[]>([]);
-  const [estacoes,setEstacoes]=useState<Estacao[]>([]);
-  useEffect(()=>{if(podeAgendar)void api<Estacao[]>('GET','/api/estacoes').then(setEstacoes).catch(()=>setEstacoes([]));},[podeAgendar]);
+  const [estacoes, setEstacoes] = useState<Estacao[]>([]);
+  useEffect(() => {
+    if (podeAgendar)
+      void api<Estacao[]>('GET', '/api/estacoes')
+        .then(setEstacoes)
+        .catch(() => setEstacoes([]));
+  }, [podeAgendar]);
   useEffect(() => {
     if (podeAgendar)
       void api<{ id: number; nome: string }[]>('GET', '/api/profissionais')
@@ -132,9 +137,9 @@ export function Agenda({
   const [novoDia, setNovoDia] = useState(dia),
     [novoHorario, setNovoHorario] = useState('09:00');
   const [novoProfissional, setNovoProfissional] = useState<number | undefined>();
-  const [novaEstacao,setNovaEstacao]=useState<number|undefined>();
+  const [novaEstacao, setNovaEstacao] = useState<number | undefined>();
   const intervalo = intervaloAgenda(dia, periodo);
-  const abrirNovo = (d = dia, h = '09:00', profissionalId?: number,estacaoId?:number) => {
+  const abrirNovo = (d = dia, h = '09:00', profissionalId?: number, estacaoId?: number) => {
     setNovaEstacao(estacaoId);
     setNovoProfissional(profissionalId);
     setNovoDia(d);
@@ -290,8 +295,8 @@ export function Agenda({
                 <option value={30}>Mês</option>
               </select>
             </Campo>
-            <SeletorEstacao valor={estacao} aoMudar={setEstacao}/>
-      <Campo rotulo="Profissional">
+            <SeletorEstacao valor={estacao} aoMudar={setEstacao} />
+            <Campo rotulo="Profissional">
               <select
                 aria-label="Filtrar profissional"
                 value={filtro}
@@ -321,7 +326,7 @@ export function Agenda({
           </div>
           {periodo === 1 && (
             <div className="acoes agenda-visoes" aria-label="Visão da agenda">
-              {(['lista', 'jornada', 'profissionais','estacoes'] as const).map((v) => (
+              {(['lista', 'jornada', 'profissionais', 'estacoes'] as const).map((v) => (
                 <button
                   key={v}
                   type="button"
@@ -333,7 +338,14 @@ export function Agenda({
                     setSelecionado(null);
                   }}
                 >
-                  {{ lista: 'Lista', jornada: 'Jornada', profissionais: 'Por profissional',estacoes:'Por estação' }[v]}
+                  {
+                    {
+                      lista: 'Lista',
+                      jornada: 'Jornada',
+                      profissionais: 'Por profissional',
+                      estacoes: 'Por estação'
+                    }[v]
+                  }
                 </button>
               ))}
             </div>
@@ -468,7 +480,16 @@ export function Agenda({
           aoNovo={podeAgendar ? abrirNovo : undefined}
         />
       )}
-      {!central&&periodo===1&&visao==='estacoes'&&!painel&&itens!==null&&<LinhaProfissionais modo="estacoes" dia={dia} eventos={filtrados.map(a=>({...a,profissionalId:a.estacaoId,profissional:a.estacao}))} equipe={estacoes.filter(s=>s.ativa)} aoAbrir={setSelecionado} aoNovo={podeAgendar?(d,h,id)=>abrirNovo(d,h,undefined,id):undefined}/>}
+      {!central && periodo === 1 && visao === 'estacoes' && !painel && itens !== null && (
+        <LinhaProfissionais
+          modo="estacoes"
+          dia={dia}
+          eventos={filtrados.map((a) => ({ ...a, profissionalId: a.estacaoId, profissional: a.estacao }))}
+          equipe={estacoes.filter((s) => s.ativa)}
+          aoAbrir={setSelecionado}
+          aoNovo={podeAgendar ? (d, h, id) => abrirNovo(d, h, undefined, id) : undefined}
+        />
+      )}
       {(central || (periodo === 1 && visao === 'jornada' && !painel)) && itens !== null && (
         <div className="hoje-jornada" aria-label="Jornada dos pets">
           {(
@@ -1039,7 +1060,7 @@ export function NovoAgendamento({
   horarioInicial?: string;
   petInicial?: PetBusca;
   profissionalInicial?: number;
-  estacaoInicial?:number;
+  estacaoInicial?: number;
   aoSalvar: () => void;
 }) {
   const [busca, setBusca] = useState(petInicial?.nome ?? '');
@@ -1052,7 +1073,7 @@ export function NovoAgendamento({
   const [intervalo, setIntervalo] = useState(0);
   const [quantidade, setQuantidade] = useState(4);
   const [profissional, setProfissional] = useState(profissionalInicial ? String(profissionalInicial) : '');
-  const [estacao,setEstacao]=useState(estacaoInicial?String(estacaoInicial):'');
+  const [estacao, setEstacao] = useState(estacaoInicial ? String(estacaoInicial) : '');
   const [equipe, setEquipe] = useState<{ id: number; nome: string }[]>([]);
   useEffect(() => {
     void api<{ id: number; nome: string }[]>('GET', '/api/profissionais')
@@ -1084,7 +1105,7 @@ export function NovoAgendamento({
       petId: pet?.id,
       servicoId: Number(servicoId),
       servicosAdicionais: adicionais.filter((id) => id !== Number(servicoId)),
-      estacaoId:estacao?Number(estacao):null,
+      estacaoId: estacao ? Number(estacao) : null,
       profissionalId: profissional ? Number(profissional) : null,
       ...(intervalo ? { recorrencia: { intervaloDias: intervalo, quantidade } } : {}),
       inicio: new Date(`${data}T${horario}:00`).toISOString(),
@@ -1163,7 +1184,7 @@ export function NovoAgendamento({
             </label>
           ))}
       </fieldset>
-      <SeletorEstacao valor={estacao} aoMudar={setEstacao}/>
+      <SeletorEstacao valor={estacao} aoMudar={setEstacao} />
       <Campo rotulo="Profissional">
         <select value={profissional} onChange={(e) => setProfissional(e.target.value)}>
           <option value="">A definir</option>
@@ -1295,7 +1316,7 @@ function Reagendar({ a, aoSalvar }: { a: Agendamento; aoSalvar: () => void }) {
   const [data, setData] = useState(new Date(a.inicio).toLocaleDateString('sv-SE'));
   const [horario, setHorario] = useState(hora(a.inicio));
   const [profissional, setProfissional] = useState(a.profissionalId ? String(a.profissionalId) : '');
-  const [estacao,setEstacao]=useState(a.estacaoId?String(a.estacaoId):'');
+  const [estacao, setEstacao] = useState(a.estacaoId ? String(a.estacaoId) : '');
   const [equipe, setEquipe] = useState<{ id: number; nome: string }[]>([]);
   const [erro, setErro] = useState<unknown>(null);
   useEffect(() => {
@@ -1306,7 +1327,7 @@ function Reagendar({ a, aoSalvar }: { a: Agendamento; aoSalvar: () => void }) {
       commandId,
       revision: a.revision,
       inicio: new Date(data + 'T' + horario + ':00').toISOString(),
-      estacaoId:estacao?Number(estacao):null,
+      estacaoId: estacao ? Number(estacao) : null,
       profissionalId: profissional ? Number(profissional) : null
     })
   );
@@ -1323,7 +1344,7 @@ function Reagendar({ a, aoSalvar }: { a: Agendamento; aoSalvar: () => void }) {
       <Campo rotulo="Horário">
         <input type="time" required value={horario} onChange={(e) => setHorario(e.target.value)} />
       </Campo>
-      <SeletorEstacao valor={estacao} aoMudar={setEstacao}/>
+      <SeletorEstacao valor={estacao} aoMudar={setEstacao} />
       <Campo rotulo="Profissional">
         <select value={profissional} onChange={(e) => setProfissional(e.target.value)}>
           <option value="">A definir</option>
@@ -1426,8 +1447,16 @@ function LembretesHoje({ dia, aoAbrirTutor }: { dia: string; aoAbrirTutor?: (id:
   const dados = useDados<{
     aniversarios: { id: number; nome: string; tutor: string; tutorId: number }[];
     retornos: { id: number; nome: string; tutor: string; tutorId: number; ultimo: string }[];
-    vacinas:{id:number;nome:string;tutorId:number;vacina:string;proxima:string}[];diasBanho:number;diasVacina:number;
-  }>('/api/hoje/lembretes?dia=' + encodeURIComponent(dia), { aniversarios: [], retornos: [],vacinas:[],diasBanho:60,diasVacina:30 });
+    vacinas: { id: number; nome: string; tutorId: number; vacina: string; proxima: string }[];
+    diasBanho: number;
+    diasVacina: number;
+  }>('/api/hoje/lembretes?dia=' + encodeURIComponent(dia), {
+    aniversarios: [],
+    retornos: [],
+    vacinas: [],
+    diasBanho: 60,
+    diasVacina: 30
+  });
   return (
     <section className="hoje-lembretes" aria-label="Lembretes de hoje">
       <h2>Lembretes do balcão</h2>
@@ -1448,7 +1477,7 @@ function LembretesHoje({ dia, aoAbrirTutor }: { dia: string; aoAbrirTutor?: (id:
                 ))
               : 'Nenhum aniversário cadastrado para hoje.'}
           </Lembrete>
-          <Lembrete titulo={"Retorno sem banho · "+dados.dados.diasBanho+" dias"}>
+          <Lembrete titulo={'Retorno sem banho · ' + dados.dados.diasBanho + ' dias'}>
             {dados.dados.retornos.length
               ? dados.dados.retornos.map((p) => (
                   <span className="hoje-lembrete-item" key={p.id}>
@@ -1459,7 +1488,19 @@ function LembretesHoje({ dia, aoAbrirTutor }: { dia: string; aoAbrirTutor?: (id:
                   </span>
                 ))
               : 'Nenhum retorno encontrado neste critério.'}
-          </Lembrete><Lembrete titulo={'Vacinas vencidas ou próximas · '+dados.dados.diasVacina+' dias'}>{dados.dados.vacinas.length?dados.dados.vacinas.map(v=><span className="hoje-lembrete-item" key={v.id}><button className="link" onClick={()=>aoAbrirTutor?.(v.tutorId)}>{v.nome}</button> · {v.vacina} · {v.proxima}</span>):'Nenhum vencimento registrado.'}</Lembrete>
+          </Lembrete>
+          <Lembrete titulo={'Vacinas vencidas ou próximas · ' + dados.dados.diasVacina + ' dias'}>
+            {dados.dados.vacinas.length
+              ? dados.dados.vacinas.map((v) => (
+                  <span className="hoje-lembrete-item" key={v.id}>
+                    <button className="link" onClick={() => aoAbrirTutor?.(v.tutorId)}>
+                      {v.nome}
+                    </button>{' '}
+                    · {v.vacina} · {v.proxima}
+                  </span>
+                ))
+              : 'Nenhum vencimento registrado.'}
+          </Lembrete>
         </div>
       )}
     </section>

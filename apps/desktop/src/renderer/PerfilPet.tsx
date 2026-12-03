@@ -225,7 +225,7 @@ export function PerfilPet({
             <HistoricoLista key={'d' + tick} petId={p.id} modo="documentos" />
           </>
         )}
-        {aba==='Vacinas'&&<Vacinas petId={p.id} podeEditar={podeAgendar}/>}
+        {aba === 'Vacinas' && <Vacinas petId={p.id} podeEditar={podeAgendar} />}
       </div>
     </Dialogo>
   );

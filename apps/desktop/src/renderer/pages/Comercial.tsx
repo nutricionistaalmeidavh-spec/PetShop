@@ -103,11 +103,11 @@ export function Comercial({
   admin,
   destino,
   aoAbrirPet,
-  ativo=true,
+  ativo = true,
   aoPendente
 }: {
-  ativo?:boolean;
-  aoPendente?:(v:boolean)=>void;
+  ativo?: boolean;
+  aoPendente?: (v: boolean) => void;
   aoAbrirPet?: (pet: PetReferencia) => void;
   pagina: 'pdv' | 'estoque' | 'financeiro';
   admin: boolean;
@@ -272,11 +272,11 @@ function PDV({
   admin,
   destino,
   aoAbrirPet,
-  ativo=true,
+  ativo = true,
   aoPendente
 }: {
-  ativo?:boolean;
-  aoPendente?:(v:boolean)=>void;
+  ativo?: boolean;
+  aoPendente?: (v: boolean) => void;
   aoAbrirPet?: (pet: PetReferencia) => void;
   destino?: DestinoBusca | null;
   produtos: Produto[];
@@ -363,9 +363,21 @@ function PDV({
   const caixaId = caixa?.id;
   useEffect(() => {
     if (ativo && caixaId) input.current?.focus();
-  }, [caixaId,ativo]);
-  useEffect(()=>{aoPendente?.(Object.keys(carrinho).length>0||pgs.length>0||!!atendimento);},[carrinho,pgs,atendimento,aoPendente]);
-  useEffect(()=>{const pendente=Object.keys(carrinho).length>0||pgs.length>0||!!atendimento;const impedir=(e:BeforeUnloadEvent)=>{if(pendente){e.preventDefault();e.returnValue='';}};window.addEventListener('beforeunload',impedir);return()=>window.removeEventListener('beforeunload',impedir);},[carrinho,pgs,atendimento]);
+  }, [caixaId, ativo]);
+  useEffect(() => {
+    aoPendente?.(Object.keys(carrinho).length > 0 || pgs.length > 0 || !!atendimento);
+  }, [carrinho, pgs, atendimento, aoPendente]);
+  useEffect(() => {
+    const pendente = Object.keys(carrinho).length > 0 || pgs.length > 0 || !!atendimento;
+    const impedir = (e: BeforeUnloadEvent) => {
+      if (pendente) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', impedir);
+    return () => window.removeEventListener('beforeunload', impedir);
+  }, [carrinho, pgs, atendimento]);
   const itens = Object.entries(carrinho).flatMap(([id, q]) => {
     const p = produtos.find((p) => p.id === id) ?? produtosCarrinho[id];
     return p ? [{ p, q, total: Math.round((p.precoCentavos * q) / (p.unidade === 'kg' ? 1000 : 1)) }] : [];
@@ -384,18 +396,35 @@ function PDV({
   const estorno = useEnvio((commandId, id: string, motivo: string) =>
     api('POST', '/api/erp/vendas/' + id + '/estornar', { commandId, motivo })
   );
-  const carrinhoRef=useRef(carrinho);
-  carrinhoRef.current=carrinho;
-  const incluir=useCallback((p:Produto,quant:string)=>{
-    const q=quantidade(p,quant);
-    if(!caixaId){setErro(new Error('Abra o caixa antes de adicionar produtos.'));return;}
-    if(!Number.isInteger(q)||q<=0){setErro(new Error('Quantidade inválida'));return;}
-    const nova=(carrinhoRef.current[p.id]??0)+q;
-    if(nova>p.disponivel){setErro(new Error('Quantidade excede o estoque disponível.'));return;}
-    const prox={...carrinhoRef.current,[p.id]:nova};
-    carrinhoRef.current=prox;setProdutosCarrinho(prev=>({...prev,[p.id]:p}));setCarrinho(prox);
-    setBusca('');setQtd('1');setErro(null);input.current?.focus();
-  },[caixaId]);
+  const carrinhoRef = useRef(carrinho);
+  carrinhoRef.current = carrinho;
+  const incluir = useCallback(
+    (p: Produto, quant: string) => {
+      const q = quantidade(p, quant);
+      if (!caixaId) {
+        setErro(new Error('Abra o caixa antes de adicionar produtos.'));
+        return;
+      }
+      if (!Number.isInteger(q) || q <= 0) {
+        setErro(new Error('Quantidade inválida'));
+        return;
+      }
+      const nova = (carrinhoRef.current[p.id] ?? 0) + q;
+      if (nova > p.disponivel) {
+        setErro(new Error('Quantidade excede o estoque disponível.'));
+        return;
+      }
+      const prox = { ...carrinhoRef.current, [p.id]: nova };
+      carrinhoRef.current = prox;
+      setProdutosCarrinho((prev) => ({ ...prev, [p.id]: p }));
+      setCarrinho(prox);
+      setBusca('');
+      setQtd('1');
+      setErro(null);
+      input.current?.focus();
+    },
+    [caixaId]
+  );
   const destinoTratado = useRef<number | null>(null);
   useEffect(() => {
     if (!destino || destinoTratado.current === destino.nonce) return;
@@ -409,8 +438,11 @@ function PDV({
           '/api/erp/produtos?ativos=1&produtoId=' + encodeURIComponent(r.id) + '&porPagina=1'
         ).then((rows) => {
           const p = rows[0];
-          if(!p){setErro(new Error('Produto indisponível.'));return;}
-          incluir(p,'1');
+          if (!p) {
+            setErro(new Error('Produto indisponível.'));
+            return;
+          }
+          incluir(p, '1');
         }, setErro);
       } else {
         input.current?.focus();
@@ -426,8 +458,10 @@ function PDV({
       setTutorEscolhido({ id: Number(r.id), nome: r.nome });
       setBuscaTutor(r.nome);
     }
-  }, [destino, caixa,incluir]);
-  function add(p:Produto){incluir(p,qtd);}
+  }, [destino, caixa, incluir]);
+  function add(p: Produto) {
+    incluir(p, qtd);
+  }
   function ver(id: string) {
     void api<NonNullable<typeof recibo>>('GET', '/api/erp/vendas/' + id).then(setRecibo, setErro);
   }
@@ -452,7 +486,7 @@ function PDV({
   }
   useEffect(() => {
     const fn = (e: KeyboardEvent) => {
-      if(!ativo||document.querySelector('dialog[open]'))return;
+      if (!ativo || document.querySelector('dialog[open]')) return;
       if (e.key === 'F2') {
         e.preventDefault();
         input.current?.focus();
@@ -467,7 +501,7 @@ function PDV({
       }
       if (e.key === 'F8') {
         e.preventDefault();
-        if(!e.repeat)(document.getElementById('pdv-finalizar') as HTMLButtonElement|null)?.click();
+        if (!e.repeat) (document.getElementById('pdv-finalizar') as HTMLButtonElement | null)?.click();
       }
     };
     window.addEventListener('keydown', fn);

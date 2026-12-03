@@ -21,7 +21,9 @@ export function rotasCadastros(app: FastifyInstance, db: Db) {
       ? `AND (t.nome LIKE ? ESCAPE '\\' ${digitos ? 'OR t.telefone LIKE ? OR t.cpf=?' : ''}
           OR EXISTS (SELECT 1 FROM pet p WHERE p.tutor_id = t.id AND p.nome LIKE ? ESCAPE '\\'))`
       : '';
-    const params: string[] = busca ? [like(busca), ...(digitos ? [`%${digitos}%`,digitos] : []), like(busca)] : [];
+    const params: string[] = busca
+      ? [like(busca), ...(digitos ? [`%${digitos}%`, digitos] : []), like(busca)]
+      : [];
     const total = (
       db
         .prepare(`SELECT COUNT(*) AS n FROM tutor t WHERE t.arquivado_em IS NULL ${filtro}`)
@@ -113,7 +115,7 @@ export function rotasCadastros(app: FastifyInstance, db: Db) {
       () => {
         const atual = db
           .prepare('SELECT consentimento_whatsapp_em,cpf FROM tutor WHERE id=? AND arquivado_em IS NULL')
-          .get(id) as { consentimento_whatsapp_em: string | null;cpf:string|null } | undefined;
+          .get(id) as { consentimento_whatsapp_em: string | null; cpf: string | null } | undefined;
         if (!atual) throw naoEncontrado('Tutor');
         db.prepare(
           'UPDATE tutor SET nome=?,telefone=?,email=?,observacoes=?,consentimento_whatsapp_em=?,cpf=? WHERE id=?'
@@ -123,7 +125,7 @@ export function rotasCadastros(app: FastifyInstance, db: Db) {
           d.email,
           d.observacoes,
           d.consentimentoWhatsapp ? (atual.consentimento_whatsapp_em ?? agora()) : null,
-          d.cpf===undefined?atual.cpf:d.cpf,
+          d.cpf === undefined ? atual.cpf : d.cpf,
           id
         );
         auditar(db, u.id, 'editar', 'tutor', id);
@@ -243,7 +245,15 @@ export function criarTutor(db: Db, d: z.infer<typeof tutorSchema>, autor: number
       `INSERT INTO tutor (nome, telefone, email, observacoes, consentimento_whatsapp_em, criado_em,cpf)
            VALUES (?, ?, ?, ?, ?, ?,?)`
     )
-    .run(d.nome, d.telefone, d.email, d.observacoes, d.consentimentoWhatsapp ? agora() : null, agora(),d.cpf??null);
+    .run(
+      d.nome,
+      d.telefone,
+      d.email,
+      d.observacoes,
+      d.consentimentoWhatsapp ? agora() : null,
+      agora(),
+      d.cpf ?? null
+    );
   const id = Number(r.lastInsertRowid);
   auditar(db, autor, 'criar', 'tutor', id);
   return { id };

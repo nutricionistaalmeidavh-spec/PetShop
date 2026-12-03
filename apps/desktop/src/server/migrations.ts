@@ -377,7 +377,9 @@ CREATE TABLE pdv_favorito(usuario_id INTEGER NOT NULL REFERENCES usuario(id) ON 
 `
   },
   {
-    id:17,nome:'cadastros_operacionais_ui',sql:`
+    id: 17,
+    nome: 'cadastros_operacionais_ui',
+    sql: `
 ALTER TABLE tutor ADD COLUMN cpf TEXT;
 CREATE INDEX tutor_cpf_idx ON tutor(cpf);
 CREATE TABLE estacao(id INTEGER PRIMARY KEY,nome TEXT NOT NULL COLLATE NOCASE UNIQUE,tipo TEXT NOT NULL CHECK(tipo IN ('banheira','mesa','secador','outro')),ativa INTEGER NOT NULL DEFAULT 1 CHECK(ativa IN(0,1)));

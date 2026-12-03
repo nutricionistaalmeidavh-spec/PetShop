@@ -57,9 +57,11 @@ export function App() {
   const [estado, setEstado] = useState<Estado | null>(null);
   const [erro, setErro] = useState<unknown>(null);
   const [pagina, setPagina] = useState<Pagina>('hoje');
-  const [pdvVisitado,setPdvVisitado]=useState(false);
-  const [pdvPendente,setPdvPendente]=useState(false);
-  useEffect(()=>{if(pagina==='pdv')setPdvVisitado(true);},[pagina]);
+  const [pdvVisitado, setPdvVisitado] = useState(false);
+  const [pdvPendente, setPdvPendente] = useState(false);
+  useEffect(() => {
+    if (pagina === 'pdv') setPdvVisitado(true);
+  }, [pagina]);
   const [destino, setDestino] = useState<DestinoBusca | null>(null);
   const [checkinTick, setCheckinTick] = useState(0);
   const [filaTick, setFilaTick] = useState(0);
@@ -251,7 +253,8 @@ export function App() {
             aria-label="Sair"
             title="Sair"
             onClick={async () => {
-              if(pdvPendente&&!window.confirm('Há uma venda em andamento. Sair e descartar o rascunho?'))return;
+              if (pdvPendente && !window.confirm('Há uma venda em andamento. Sair e descartar o rascunho?'))
+                return;
               await api('POST', '/api/logout');
               setPdvVisitado(false);
               setPdvPendente(false);
@@ -317,7 +320,19 @@ export function App() {
           />
         )}
         {atual === 'transporte' && pode('erp.vender') && <Transporte />}
-        {pode('erp.vender')&&(atual==='pdv'||pdvVisitado)&&<div hidden={atual!=='pdv'}><Comercial key={'pdv:'+chave} pagina="pdv" admin={pode('erp.gerenciar')} destino={atual==='pdv'?destino:null} aoAbrirPet={setPerfilPet} ativo={atual==='pdv'} aoPendente={setPdvPendente}/></div>}
+        {pode('erp.vender') && (atual === 'pdv' || pdvVisitado) && (
+          <div hidden={atual !== 'pdv'}>
+            <Comercial
+              key={'pdv:' + chave}
+              pagina="pdv"
+              admin={pode('erp.gerenciar')}
+              destino={atual === 'pdv' ? destino : null}
+              aoAbrirPet={setPerfilPet}
+              ativo={atual === 'pdv'}
+              aoPendente={setPdvPendente}
+            />
+          </div>
+        )}
         {(['estoque', 'financeiro'] as string[]).includes(atual) && pode('erp.vender') && (
           <Comercial
             key={atual}

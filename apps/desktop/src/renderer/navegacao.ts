@@ -4,7 +4,7 @@ export type ResultadoBusca = {
   id: string;
   nome: string;
   tutorId?: number;
-  petId?:number;
+  petId?: number;
   tutor?: string;
   telefone?: string;
   especie?: string;

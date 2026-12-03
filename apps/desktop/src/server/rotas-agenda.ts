@@ -193,7 +193,7 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
           );
           const fim = new Date(inicio.getTime() + duracaoMin * 60_000);
           validarDisponibilidade(db, d.profissionalId, inicio.toISOString(), fim.toISOString());
-          validarEstacao(db,d.estacaoId,inicio.toISOString(),fim.toISOString());
+          validarEstacao(db, d.estacaoId, inicio.toISOString(), fim.toISOString());
           if (
             db
               .prepare(
@@ -218,7 +218,7 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
               agora(),
               d.profissionalId ?? null,
               serieId,
-              d.estacaoId??null
+              d.estacaoId ?? null
             );
           const id = Number(r.lastInsertRowid);
           for (const l of linhas)
@@ -248,7 +248,7 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
         revision: z.number().int().positive(),
         inicio: z.string().datetime({ offset: true }),
         profissionalId: z.number().int().positive().nullable(),
-        estacaoId:z.number().int().positive().nullable().optional()
+        estacaoId: z.number().int().positive().nullable().optional()
       }),
       req.body
     );
@@ -260,7 +260,14 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
         const a = db
           .prepare('SELECT pet_id,inicio,fim,status,revision,estacao_id FROM agendamento WHERE id=?')
           .get(id) as
-          | { pet_id: number; inicio: string; fim: string; status: string; revision: number;estacao_id:number|null }
+          | {
+              pet_id: number;
+              inicio: string;
+              fim: string;
+              status: string;
+              revision: number;
+              estacao_id: number | null;
+            }
           | undefined;
         if (!a) throw naoEncontrado('Agendamento');
         if (!['agendado', 'confirmado'].includes(a.status) || a.revision !== d.revision)
@@ -285,11 +292,11 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
         )
           throw new ErroHttp(409, 'Horário ocupado.');
         validarDisponibilidade(db, d.profissionalId, inicio, fim);
-        const estacao=d.estacaoId===undefined?a.estacao_id:d.estacaoId;
-        validarEstacao(db,estacao,inicio,fim,id);
+        const estacao = d.estacaoId === undefined ? a.estacao_id : d.estacaoId;
+        validarEstacao(db, estacao, inicio, fim, id);
         db.prepare(
           'UPDATE agendamento SET inicio=?,fim=?,profissional_id=?,estacao_id=?,revision=revision+1 WHERE id=?'
-        ).run(inicio, fim, d.profissionalId,estacao,id);
+        ).run(inicio, fim, d.profissionalId, estacao, id);
         auditar(db, u.id, 'reagendar', 'agendamento', id, { anterior: a.inicio, novo: inicio });
         return comProximos(db.prepare(SELECT_AGENDAMENTO + ' WHERE a.id=?').get(id) as Linha);
       },

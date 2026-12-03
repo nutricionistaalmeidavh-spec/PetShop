@@ -42,7 +42,7 @@ interface Pet {
   observacoes?: string | null;
 }
 interface TutorDetalhe extends TutorLinha {
-  cpf?:string|null;
+  cpf?: string | null;
   observacoes: string | null;
   consentimentoWhatsappEm: string | null;
   pets: never;
@@ -242,7 +242,7 @@ function NovoTutor({
     nome: inicial?.nome ?? '',
     telefone: inicial?.telefone ?? '',
     email: inicial?.email ?? '',
-    cpf:inicial?.cpf??'',
+    cpf: inicial?.cpf ?? '',
     observacoes: inicial?.observacoes ?? '',
     consentimentoWhatsapp: !!inicial?.consentimentoWhatsappEm
   });
@@ -271,7 +271,14 @@ function NovoTutor({
           onChange={(e) => setF({ ...f, telefone: e.target.value })}
         />
       </Campo>
-      <Campo rotulo="CPF (opcional)"><input inputMode="numeric" maxLength={20} value={f.cpf} onChange={e=>setF({...f,cpf:e.target.value})}/></Campo>
+      <Campo rotulo="CPF (opcional)">
+        <input
+          inputMode="numeric"
+          maxLength={20}
+          value={f.cpf}
+          onChange={(e) => setF({ ...f, cpf: e.target.value })}
+        />
+      </Campo>
       <Campo rotulo="E-mail (opcional)">
         <input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
       </Campo>

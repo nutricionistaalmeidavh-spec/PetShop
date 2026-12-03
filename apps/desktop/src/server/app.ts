@@ -107,7 +107,7 @@ export async function criarApp({
     });
   rotasCadastros(app, db);
   rotasBuscaGlobal(app, db);
-  rotasRecursosPet(app,db);
+  rotasRecursosPet(app, db);
   rotasAgenda(app, db);
   rotasFotos(app, db);
   rotasOperacao(app, db);
