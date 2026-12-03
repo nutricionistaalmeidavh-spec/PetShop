@@ -1540,15 +1540,15 @@ describe('reservas por etapa e secagem', () => {
     ];
     const criar = (petId: number, inicio: string, reservas = etapas) =>
       req('POST', '/api/agenda', { commandId: cmd(), petId, servicoId: servico.json.id, inicio, reservas });
-    const a = await criar((pets[0] ?? 0), '2026-12-03T13:00:00Z');
+    const a = await criar(pets[0] ?? 0, '2026-12-03T13:00:00Z');
     expect(a.status).toBe(200);
-    const b = await criar((pets[1] ?? 0), '2026-12-03T13:20:00Z');
+    const b = await criar(pets[1] ?? 0, '2026-12-03T13:20:00Z');
     expect(b.status).toBe(200);
-    expect((await criar((pets[2] ?? 0), '2026-12-03T13:10:00Z')).status).toBe(409);
+    expect((await criar(pets[2] ?? 0, '2026-12-03T13:10:00Z')).status).toBe(409);
     expect(
       (
         await criar(
-          (pets[2] ?? 0),
+          pets[2] ?? 0,
           '2026-12-03T15:00:00Z',
           etapas.slice(0, 2).map((r, i) => (i === 0 ? { ...r, duracaoMin: 45 } : r))
         )
@@ -1568,7 +1568,7 @@ describe('reservas por etapa e secagem', () => {
       (
         await req('POST', '/api/agenda', {
           commandId: cmd(),
-          petId: (pets[2] ?? 0),
+          petId: pets[2] ?? 0,
           servicoId: servico.json.id,
           inicio: '2026-12-03T13:00:00Z',
           estacaoId: ids[0]
@@ -1578,7 +1578,7 @@ describe('reservas por etapa e secagem', () => {
     expect(
       (
         await criar(
-          (pets[2] ?? 0),
+          pets[2] ?? 0,
           '2026-12-03T15:00:00Z',
           etapas.map((r) => ({ ...r, estacaoId: ids[2] }))
         )
