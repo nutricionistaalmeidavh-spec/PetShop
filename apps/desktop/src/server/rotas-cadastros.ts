@@ -83,7 +83,7 @@ export function rotasCadastros(app: FastifyInstance, db: Db) {
          FROM pet p JOIN tutor t ON t.id = p.tutor_id
          WHERE p.arquivado_em IS NULL AND t.arquivado_em IS NULL AND (p.nome LIKE ? ESCAPE '\\' OR t.nome LIKE ? ESCAPE '\\' OR (?<>'' AND t.telefone LIKE ? ESCAPE '\\'))
          ORDER BY p.nome COLLATE NOCASE,p.id`,
-      [like(busca), like(busca), busca.replace(/\D/g,''), like(busca.replace(/\D/g,''))]
+      [like(busca), like(busca), busca.replace(/\D/g, ''), like(busca.replace(/\D/g, ''))]
     );
   });
 

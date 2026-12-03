@@ -78,7 +78,7 @@ export function Agenda({
   escopo,
   podeReembolsar = false,
   central = false,
-  modoBanhista=false,
+  modoBanhista = false,
   destino,
   checkinTick = 0,
   usuarioNome = '',
@@ -91,7 +91,7 @@ export function Agenda({
   aoAbrirPet?: (pet: PetReferencia) => void;
   agendaTick?: number;
   central?: boolean;
-  modoBanhista?:boolean;
+  modoBanhista?: boolean;
   destino?: DestinoBusca | null;
   checkinTick?: number;
   usuarioNome?: string;
@@ -195,13 +195,20 @@ export function Agenda({
   };
 
   return (
-    <section className={(central ? 'pagina central-hoje' : 'pagina')+(modoBanhista?' modo-banhista':'')}>
+    <section
+      className={(central ? 'pagina central-hoje' : 'pagina') + (modoBanhista ? ' modo-banhista' : '')}
+    >
       {central ? (
         <header className="hoje-cabecalho">
           <div>
             <p className="meta">Balcão · {titulo}</p>
             <h1>Hoje no petshop</h1>
-            <p>Olá, {usuarioNome.split(' ')[0] || 'equipe'}. {modoBanhista?'Acompanhe os atendimentos atribuídos a você.':'Acompanhe a jornada dos pets de hoje.'}</p>
+            <p>
+              Olá, {usuarioNome.split(' ')[0] || 'equipe'}.{' '}
+              {modoBanhista
+                ? 'Acompanhe os atendimentos atribuídos a você.'
+                : 'Acompanhe a jornada dos pets de hoje.'}
+            </p>
           </div>
           <div className="acoes">
             {podeAgendar && (
@@ -643,7 +650,7 @@ function CartaoAgendamento(props: {
 }) {
   const { a } = props;
   const [ordem, setOrdem] = useState(false);
-  const [fotoAviso,setFotoAviso]=useState(false);
+  const [fotoAviso, setFotoAviso] = useState(false);
   const [reagendar, setReagendar] = useState(false);
   const [acerto, setAcerto] = useState('');
   const [pacoteId, setPacoteId] = useState('');
@@ -881,7 +888,11 @@ function CartaoAgendamento(props: {
                   : 'Convidar para retorno'}
             </a>
           )}
-          {a.status==='pronto'&&a.aceitaWhatsapp&&whatsapp&&<button type="button" className="secundario" onClick={()=>setFotoAviso(true)}>Avisar com foto</button>}
+          {a.status === 'pronto' && a.aceitaWhatsapp && whatsapp && (
+            <button type="button" className="secundario" onClick={() => setFotoAviso(true)}>
+              Avisar com foto
+            </button>
+          )}
           {secundarios.map((s) => (
             <button key={s} className="link" disabled={pendente || envio.enviando} onClick={() => mudar(s)}>
               {ROTULO_ACAO[s]}
@@ -893,7 +904,9 @@ function CartaoAgendamento(props: {
             Reagendar / atribuir
           </button>
         )}
-        <Dialogo titulo="Avisar tutor com foto" aberto={fotoAviso} aoFechar={()=>setFotoAviso(false)}>{fotoAviso&&whatsapp&&<FotoAviso id={a.id} href={`https://wa.me/${whatsapp}?text=${msg}`}/>}</Dialogo>
+        <Dialogo titulo="Avisar tutor com foto" aberto={fotoAviso} aoFechar={() => setFotoAviso(false)}>
+          {fotoAviso && whatsapp && <FotoAviso id={a.id} href={`https://wa.me/${whatsapp}?text=${msg}`} />}
+        </Dialogo>
         <Dialogo titulo="Reagendar atendimento" aberto={reagendar} aoFechar={() => setReagendar(false)}>
           {reagendar && (
             <Reagendar
@@ -1434,10 +1447,43 @@ function LembretesHoje({ dia, aoAbrirTutor }: { dia: string; aoAbrirTutor?: (id:
   );
 }
 
-function FotoAviso({id,href}:{id:number;href:string}){
- const lista=useDados<{id:string;tipo:string;mime:string;em:string}[]>('/api/agenda/'+id+'/anexos',[]);
- return <div><p>Baixe a foto escolhida e anexe manualmente no WhatsApp. O sistema não envia imagens automaticamente.</p><Erro erro={lista.erro}/>{lista.carregando&&<p role="status">Carregando fotos…</p>}
- <div className="anexos-pet">{lista.dados.filter(f=>f.tipo==='depois').map(f=><figure key={f.id}><img src={'/api/agenda/'+id+'/anexos/'+f.id} alt="Foto depois do atendimento"/><a className="botao secundario" download={'pet-pronto-'+f.id+(f.mime==='image/png'?'.png':'.jpg')} href={'/api/agenda/'+id+'/anexos/'+f.id}>Baixar foto</a></figure>)}</div>
- {!lista.carregando&&!lista.dados.some(f=>f.tipo==='depois')&&<p className="meta">Nenhuma foto de depois cadastrada. Registre uma na ordem de serviço ou anexe uma foto do dispositivo.</p>}
- <a className="botao whatsapp" href={href} target="_blank" rel="noreferrer">Abrir WhatsApp com mensagem</a></div>;
+function FotoAviso({ id, href }: { id: number; href: string }) {
+  const lista = useDados<{ id: string; tipo: string; mime: string; em: string }[]>(
+    '/api/agenda/' + id + '/anexos',
+    []
+  );
+  return (
+    <div>
+      <p>
+        Baixe a foto escolhida e anexe manualmente no WhatsApp. O sistema não envia imagens automaticamente.
+      </p>
+      <Erro erro={lista.erro} />
+      {lista.carregando && <p role="status">Carregando fotos…</p>}
+      <div className="anexos-pet">
+        {lista.dados
+          .filter((f) => f.tipo === 'depois')
+          .map((f) => (
+            <figure key={f.id}>
+              <img src={'/api/agenda/' + id + '/anexos/' + f.id} alt="Foto depois do atendimento" />
+              <a
+                className="botao secundario"
+                download={'pet-pronto-' + f.id + (f.mime === 'image/png' ? '.png' : '.jpg')}
+                href={'/api/agenda/' + id + '/anexos/' + f.id}
+              >
+                Baixar foto
+              </a>
+            </figure>
+          ))}
+      </div>
+      {!lista.carregando && !lista.dados.some((f) => f.tipo === 'depois') && (
+        <p className="meta">
+          Nenhuma foto de depois cadastrada. Registre uma na ordem de serviço ou anexe uma foto do
+          dispositivo.
+        </p>
+      )}
+      <a className="botao whatsapp" href={href} target="_blank" rel="noreferrer">
+        Abrir WhatsApp com mensagem
+      </a>
+    </div>
+  );
 }

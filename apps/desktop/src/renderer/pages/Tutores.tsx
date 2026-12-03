@@ -62,13 +62,13 @@ export function Tutores({
   tutorInicial,
   aoAbrirPet
 }: {
-  aoAbrirPet?: (p:PetReferencia)=>void;
+  aoAbrirPet?: (p: PetReferencia) => void;
   tutorInicial?: number;
   podeEscrever: boolean;
   podeReembolsar?: boolean;
 }) {
   const [busca, setBusca] = useState('');
-  const [visao,setVisao]=useState<'tabela'|'pets'>('tabela');
+  const [visao, setVisao] = useState<'tabela' | 'pets'>('tabela');
   const [pagina, setPagina] = useState(1);
   const [dados, setDados] = useState<{ itens: TutorLinha[]; total: number } | null>(null);
   const [erro, setErro] = useState<unknown>(null);
@@ -118,66 +118,91 @@ export function Tutores({
           }}
         />
       </div>
-      <div className="acoes" aria-label="Visualização de tutores e pets"><button className={visao==='tabela'?'primario':'secundario'} aria-pressed={visao==='tabela'} onClick={()=>setVisao('tabela')}>Tabela de tutores</button><button className={visao==='pets'?'primario':'secundario'} aria-pressed={visao==='pets'} onClick={()=>setVisao('pets')}>Grade de pets</button></div>
-      {visao==='pets'&&<GradePets busca={busca} aoAbrirPet={p=>aoAbrirPet?aoAbrirPet(p):setAberto(p.tutorId??null)} />}
-      {visao==='tabela'&&<>
-      <Erro erro={erro} />
-      {dados === null && !erro && <PetLoading texto="Carregando tutores e pets…" skeleton />}
-      {dados?.total === 0 && (
-        <Vazio
-          icone={<Users size={32} />}
-          titulo={busca ? 'Nada encontrado' : 'Nenhum tutor cadastrado'}
-          texto={busca ? 'Tente outro nome ou telefone.' : 'Cadastre o primeiro tutor e os pets dele.'}
-          acao={
-            !busca && podeEscrever ? (
-              <button className="primario" onClick={() => setNovo(true)}>
-                Cadastrar tutor
-              </button>
-            ) : undefined
-          }
+      <div className="acoes" aria-label="Visualização de tutores e pets">
+        <button
+          className={visao === 'tabela' ? 'primario' : 'secundario'}
+          aria-pressed={visao === 'tabela'}
+          onClick={() => setVisao('tabela')}
+        >
+          Tabela de tutores
+        </button>
+        <button
+          className={visao === 'pets' ? 'primario' : 'secundario'}
+          aria-pressed={visao === 'pets'}
+          onClick={() => setVisao('pets')}
+        >
+          Grade de pets
+        </button>
+      </div>
+      {visao === 'pets' && (
+        <GradePets
+          busca={busca}
+          aoAbrirPet={(p) => (aoAbrirPet ? aoAbrirPet(p) : setAberto(p.tutorId ?? null))}
         />
       )}
-      {!!dados?.itens.length && (
-        <div className="tabela-rolagem">
-          <table className="tabela">
-            <thead>
-              <tr>
-                <th>Tutor</th>
-                <th>Telefone</th>
-                <th>Pets</th>
-              </tr>
-            </thead>
-            <tbody>
-              {dados.itens.map((t) => (
-                <tr key={t.id} onClick={() => setAberto(t.id)} className="clicavel">
-                  <td>
-                    <button className="link" onClick={() => setAberto(t.id)}>
-                      {t.nome}
-                    </button>
-                  </td>
-                  <td>{formatarTelefone(t.telefone)}</td>
-                  <td>{t.pets ?? <span className="meta">Nenhum</span>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {visao === 'tabela' && (
+        <>
+          <Erro erro={erro} />
+          {dados === null && !erro && <PetLoading texto="Carregando tutores e pets…" skeleton />}
+          {dados?.total === 0 && (
+            <Vazio
+              icone={<Users size={32} />}
+              titulo={busca ? 'Nada encontrado' : 'Nenhum tutor cadastrado'}
+              texto={busca ? 'Tente outro nome ou telefone.' : 'Cadastre o primeiro tutor e os pets dele.'}
+              acao={
+                !busca && podeEscrever ? (
+                  <button className="primario" onClick={() => setNovo(true)}>
+                    Cadastrar tutor
+                  </button>
+                ) : undefined
+              }
+            />
+          )}
+          {!!dados?.itens.length && (
+            <div className="tabela-rolagem">
+              <table className="tabela">
+                <thead>
+                  <tr>
+                    <th>Tutor</th>
+                    <th>Telefone</th>
+                    <th>Pets</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dados.itens.map((t) => (
+                    <tr key={t.id} onClick={() => setAberto(t.id)} className="clicavel">
+                      <td>
+                        <button className="link" onClick={() => setAberto(t.id)}>
+                          {t.nome}
+                        </button>
+                      </td>
+                      <td>{formatarTelefone(t.telefone)}</td>
+                      <td>{t.pets ?? <span className="meta">Nenhum</span>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {paginas > 1 && (
+            <div className="paginacao">
+              <button className="secundario" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>
+                Anterior
+              </button>
+              <span>
+                Página {pagina} de {paginas} · {dados?.total} tutores
+              </span>
+              <button
+                className="secundario"
+                disabled={pagina >= paginas}
+                onClick={() => setPagina(pagina + 1)}
+              >
+                Próxima
+              </button>
+            </div>
+          )}
+        </>
       )}
-      {paginas > 1 && (
-        <div className="paginacao">
-          <button className="secundario" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>
-            Anterior
-          </button>
-          <span>
-            Página {pagina} de {paginas} · {dados?.total} tutores
-          </span>
-          <button className="secundario" disabled={pagina >= paginas} onClick={() => setPagina(pagina + 1)}>
-            Próxima
-          </button>
-        </div>
-      )}
-
-      </>}
       <Dialogo titulo="Novo tutor" aberto={novo} aoFechar={() => setNovo(false)}>
         <NovoTutor
           aoSalvar={(id) => {
@@ -655,10 +680,40 @@ function Arquivar({ caminho, nome, aoSalvar }: { caminho: string; nome: string; 
   );
 }
 
-function GradePets({busca,aoAbrirPet}:{busca:string;aoAbrirPet:(p:PetReferencia)=>void}){
- const [consulta,setConsulta]=useState(busca);
- useEffect(()=>{const t=setTimeout(()=>setConsulta(busca),200);return()=>clearTimeout(t);},[busca]);
- const lista=useDados<PetReferencia[]>('/api/pets?porPagina=24&busca='+encodeURIComponent(consulta),[]);
- return <section aria-label="Grade de pets"><Erro erro={lista.erro}/>{lista.carregando&&<PetLoading texto="Carregando pets…"/>}{!lista.carregando&&!lista.dados.length&&<p className="meta">Nenhum pet encontrado.</p>}
- <div className="grade-pets">{lista.dados.map(p=><PetCard key={p.id} className="grade-pet"><button type="button" className="grade-pet-abrir" onClick={()=>aoAbrirPet(p)}><PetAvatar nome={p.nome} especie={p.especie} foto={p.temFoto?'/api/fotos/pet/'+p.id:undefined}/><strong>{p.nome}</strong><span>{p.raca||'Raça não informada'} · {p.porte?ROTULO_PORTE[p.porte]:''}</span><small>Tutor: {p.tutor}</small></button>{(p.alergias||p.temperamento)&&<SeloAlerta>{[p.alergias,p.temperamento].filter(Boolean).join(' · ')}</SeloAlerta>}</PetCard>)}</div><Paginador lista={lista}/></section>;
+function GradePets({ busca, aoAbrirPet }: { busca: string; aoAbrirPet: (p: PetReferencia) => void }) {
+  const [consulta, setConsulta] = useState(busca);
+  useEffect(() => {
+    const t = setTimeout(() => setConsulta(busca), 200);
+    return () => clearTimeout(t);
+  }, [busca]);
+  const lista = useDados<PetReferencia[]>('/api/pets?porPagina=24&busca=' + encodeURIComponent(consulta), []);
+  return (
+    <section aria-label="Grade de pets">
+      <Erro erro={lista.erro} />
+      {lista.carregando && <PetLoading texto="Carregando pets…" />}
+      {!lista.carregando && !lista.dados.length && <p className="meta">Nenhum pet encontrado.</p>}
+      <div className="grade-pets">
+        {lista.dados.map((p) => (
+          <PetCard key={p.id} className="grade-pet">
+            <button type="button" className="grade-pet-abrir" onClick={() => aoAbrirPet(p)}>
+              <PetAvatar
+                nome={p.nome}
+                especie={p.especie}
+                foto={p.temFoto ? '/api/fotos/pet/' + p.id : undefined}
+              />
+              <strong>{p.nome}</strong>
+              <span>
+                {p.raca || 'Raça não informada'} · {p.porte ? ROTULO_PORTE[p.porte] : ''}
+              </span>
+              <small>Tutor: {p.tutor}</small>
+            </button>
+            {(p.alergias || p.temperamento) && (
+              <SeloAlerta>{[p.alergias, p.temperamento].filter(Boolean).join(' · ')}</SeloAlerta>
+            )}
+          </PetCard>
+        ))}
+      </div>
+      <Paginador lista={lista} />
+    </section>
+  );
 }

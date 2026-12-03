@@ -109,7 +109,7 @@ export function Comercial({
   admin: boolean;
   destino?: DestinoBusca | null;
 }) {
-  const [caixaAberto,setCaixaAberto]=useState(false);
+  const [caixaAberto, setCaixaAberto] = useState(false);
   const [buscaEstoque, setBuscaEstoque] = useState(
     destino?.resultado.tipo === 'produto' ? destino.resultado.nome : ''
   );
@@ -124,7 +124,7 @@ export function Comercial({
     void caixa.carregar();
   };
   return (
-    <section className={pagina==="pdv"?"pagina pdv-estacao":"pagina"}>
+    <section className={pagina === 'pdv' ? 'pagina pdv-estacao' : 'pagina'}>
       <header className="pagina-topo">
         <h1>
           {pagina === 'pdv'
@@ -138,8 +138,19 @@ export function Comercial({
       <Erro erro={caixa.erro} />
       {pagina === 'pdv' && (
         <>
-          <details className="pdv-caixa cartao" open={!caixa.dados || caixaAberto} onToggle={e=>{if(caixa.dados)setCaixaAberto(e.currentTarget.open);}}>
-            <summary><strong>{caixa.dados?'Controle de caixa · aberto':'Controle de caixa · fechado'}</strong><span className="meta">{caixa.dados?'Suprimento, sangria e fechamento':'Abra o caixa para vender'}</span></summary>
+          <details
+            className="pdv-caixa cartao"
+            open={!caixa.dados || caixaAberto}
+            onToggle={(e) => {
+              if (caixa.dados) setCaixaAberto(e.currentTarget.open);
+            }}
+          >
+            <summary>
+              <strong>{caixa.dados ? 'Controle de caixa · aberto' : 'Controle de caixa · fechado'}</strong>
+              <span className="meta">
+                {caixa.dados ? 'Suprimento, sangria e fechamento' : 'Abra o caixa para vender'}
+              </span>
+            </summary>
             <ControleCaixa caixa={caixa.dados} refresh={refresh} />
           </details>
           <PDV
@@ -327,10 +338,21 @@ function PDV({
     tutorEscolhido && !listaBase.some((t) => t.id === tutorEscolhido.id)
       ? [tutorEscolhido, ...listaBase]
       : listaBase;
-  const prontos = ag.dados.filter(a=>a.status==='pronto'&&!a.acerto&&(!tutor||String(a.tutorId)===tutor));
+  const prontos = ag.dados.filter(
+    (a) => a.status === 'pronto' && !a.acerto && (!tutor || String(a.tutorId) === tutor)
+  );
   const selecionado = ag.dados.find((a) => String(a.id) === atendimento);
-  function escolherAtendimento(id:string){setAtendimento(id);const a=ag.dados.find(x=>String(x.id)===id);if(a){setTutor(String(a.tutorId));setTutorEscolhido({id:a.tutorId,nome:a.tutor});}}
-  useEffect(()=>{if(caixa)input.current?.focus();},[caixa?.id]);
+  function escolherAtendimento(id: string) {
+    setAtendimento(id);
+    const a = ag.dados.find((x) => String(x.id) === id);
+    if (a) {
+      setTutor(String(a.tutorId));
+      setTutorEscolhido({ id: a.tutorId, nome: a.tutor });
+    }
+  }
+  useEffect(() => {
+    if (caixa) input.current?.focus();
+  }, [caixa?.id]);
   const itens = Object.entries(carrinho).flatMap(([id, q]) => {
     const p = produtos.find((p) => p.id === id) ?? produtosCarrinho[id];
     return p ? [{ p, q, total: Math.round((p.precoCentavos * q) / (p.unidade === 'kg' ? 1000 : 1)) }] : [];
@@ -443,303 +465,337 @@ function PDV({
   return (
     <>
       <div className="pdv-duas-colunas">
-      <section className="cartao pdv-catalogo" aria-label="Produtos e leitura">
-        <h2>Nova venda</h2>
-        <div className="grade-2">
-          <Campo
-            rotulo="Produto / código de barras (F2)"
-            ajuda="Busque pelo nome ou escaneie o código de barras e pressione Enter. F2 retorna ao campo de busca."
-          >
-            <input
-              ref={input}
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              onKeyDown={async (e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  const codigo = busca.trim();
-                  if (!codigo) return;
-                  try {
-                    const lista = await api<Produto[]>(
-                      'GET',
-                      '/api/erp/produtos?codigo=' + encodeURIComponent(codigo) + '&porPagina=1'
-                    );
-                    const p = lista.find((p) => p.ativo && p.codigo === codigo);
-                    if (p) add(p);
-                    else setErro(new Error('Código não encontrado.'));
-                  } catch (err) {
-                    setErro(err);
+        <section className="cartao pdv-catalogo" aria-label="Produtos e leitura">
+          <h2>Nova venda</h2>
+          <div className="grade-2">
+            <Campo
+              rotulo="Produto / código de barras (F2)"
+              ajuda="Busque pelo nome ou escaneie o código de barras e pressione Enter. F2 retorna ao campo de busca."
+            >
+              <input
+                ref={input}
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                onKeyDown={async (e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const codigo = busca.trim();
+                    if (!codigo) return;
+                    try {
+                      const lista = await api<Produto[]>(
+                        'GET',
+                        '/api/erp/produtos?codigo=' + encodeURIComponent(codigo) + '&porPagina=1'
+                      );
+                      const p = lista.find((p) => p.ativo && p.codigo === codigo);
+                      if (p) add(p);
+                      else setErro(new Error('Código não encontrado.'));
+                    } catch (err) {
+                      setErro(err);
+                    }
                   }
-                }
-              }}
-            />
-          </Campo>
-          <Campo rotulo="Quantidade (F3) — unidades ou kg" help="quantidadePdv">
-            <input id="pdv-qtd" value={qtd} inputMode="decimal" onChange={(e) => setQtd(e.target.value)} />
-          </Campo>
-        </div>
-        <PesoBalcao onPeso={(n) => setQtd(String(n))} />
-        {busca && (
-          <>
-            <Erro erro={resultados.erro} />
-            <ul className="lista-simples">
-              {resultados.dados
-                .filter((p) => p.ativo)
-                .map((p) => (
-                  <li key={p.id}>
-                    <button className="link" onClick={() => add(p)}>
-                      <ProdutoIcone
-                        categoria={p.categoria}
-                        nome={p.nome}
-                        foto={p.temFoto ? '/api/fotos/produto/' + p.id : undefined}
-                      />
-                      {p.nome} · {moeda(p.precoCentavos)}/{p.unidade} · {exibirQtd(p, p.disponivel)}
-                    </button>
-                  </li>
-                ))}
-            </ul>
-            <Paginador lista={resultados} />
-          </>
-        )}
-        <section className="pet-vitrine" aria-label="Catálogo visual do PDV">
-          <h3>Catálogo de produtos</h3>
-          <div className="acoes" aria-label="Categorias do catálogo">
-            <button
-              type="button"
-              className={categoriaVitrine === null && !soFavoritos ? 'primario' : 'secundario'}
-              aria-pressed={categoriaVitrine === null && !soFavoritos}
-              onClick={() => {
-                setCategoriaVitrine(null);
-                setSoFavoritos(false);
-              }}
-            >
-              Todos
-            </button>
-            <button
-              type="button"
-              className={soFavoritos ? 'primario' : 'secundario'}
-              aria-pressed={soFavoritos}
-              onClick={() => {
-                setSoFavoritos(!soFavoritos);
-                setCategoriaVitrine(null);
-              }}
-            >
-              <Star size={16} aria-hidden="true" /> Favoritos
-            </button>
-            {categoriasVitrine.dados.map(({ categoria }) => (
+                }}
+              />
+            </Campo>
+            <Campo rotulo="Quantidade (F3) — unidades ou kg" help="quantidadePdv">
+              <input id="pdv-qtd" value={qtd} inputMode="decimal" onChange={(e) => setQtd(e.target.value)} />
+            </Campo>
+          </div>
+          <PesoBalcao onPeso={(n) => setQtd(String(n))} />
+          {busca && (
+            <>
+              <Erro erro={resultados.erro} />
+              <ul className="lista-simples">
+                {resultados.dados
+                  .filter((p) => p.ativo)
+                  .map((p) => (
+                    <li key={p.id}>
+                      <button className="link" onClick={() => add(p)}>
+                        <ProdutoIcone
+                          categoria={p.categoria}
+                          nome={p.nome}
+                          foto={p.temFoto ? '/api/fotos/produto/' + p.id : undefined}
+                        />
+                        {p.nome} · {moeda(p.precoCentavos)}/{p.unidade} · {exibirQtd(p, p.disponivel)}
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+              <Paginador lista={resultados} />
+            </>
+          )}
+          <section className="pet-vitrine" aria-label="Catálogo visual do PDV">
+            <h3>Catálogo de produtos</h3>
+            <div className="acoes" aria-label="Categorias do catálogo">
               <button
                 type="button"
-                key={categoria}
-                className={categoriaVitrine === categoria ? 'primario' : 'secundario'}
-                aria-pressed={categoriaVitrine === categoria}
-                onClick={() => setCategoriaVitrine(categoria)}
+                className={categoriaVitrine === null && !soFavoritos ? 'primario' : 'secundario'}
+                aria-pressed={categoriaVitrine === null && !soFavoritos}
+                onClick={() => {
+                  setCategoriaVitrine(null);
+                  setSoFavoritos(false);
+                }}
               >
-                {categoria || 'Sem categoria'}
+                Todos
               </button>
-            ))}
-          </div>
-          <Erro erro={vitrine.erro || categoriasVitrine.erro || favoritoEnvio.erro} />
-          {vitrine.carregando && <PetLoading texto="Carregando catálogo…" skeleton />}
-          <div className="pet-vitrine-grid">
-            {vitrine.dados.map((p) => (
-              <div className="pet-produto-bloco" key={p.id}>
+              <button
+                type="button"
+                className={soFavoritos ? 'primario' : 'secundario'}
+                aria-pressed={soFavoritos}
+                onClick={() => {
+                  setSoFavoritos(!soFavoritos);
+                  setCategoriaVitrine(null);
+                }}
+              >
+                <Star size={16} aria-hidden="true" /> Favoritos
+              </button>
+              {categoriasVitrine.dados.map(({ categoria }) => (
                 <button
                   type="button"
-                  className="pet-produto-card"
-                  disabled={!caixa || p.disponivel <= 0}
-                  onClick={() => add(p)}
+                  key={categoria}
+                  className={categoriaVitrine === categoria ? 'primario' : 'secundario'}
+                  aria-pressed={categoriaVitrine === categoria}
+                  onClick={() => setCategoriaVitrine(categoria)}
                 >
-                  <ProdutoIcone
-                    categoria={p.categoria}
-                    nome={p.nome}
-                    foto={p.temFoto ? '/api/fotos/produto/' + p.id : undefined}
-                  />
-                  <strong>{p.nome}</strong>
-                  <span>
-                    {moeda(p.precoCentavos)}/{p.unidade}
-                  </span>
-                  <small>Disponível: {exibirQtd(p, p.disponivel)}</small>
+                  {categoria || 'Sem categoria'}
                 </button>
-                <button
-                  type="button"
-                  className="secundario pet-favorito"
-                  aria-pressed={!!p.favorito}
-                  aria-label={(p.favorito ? 'Remover dos favoritos: ' : 'Favoritar: ') + p.nome}
-                  disabled={favoritoEnvio.enviando || vitrine.carregando}
-                  onClick={async () => {
-                    if (await favoritoEnvio.enviar(p)) await vitrine.carregar();
-                  }}
-                >
-                  <Star size={16} fill={p.favorito ? 'currentColor' : 'none'} aria-hidden="true" />{' '}
-                  {p.favorito ? 'Favorito' : 'Favoritar'}
-                </button>
-              </div>
-            ))}
-          </div>
-          {!vitrine.carregando && !vitrine.dados.length && (
-            <div className="pet-vitrine-vazio">
-              <Mascote cena="estoque" compacto />
-              <p className="meta">
-                {soFavoritos
-                  ? 'Nenhum favorito neste filtro. Selecione Todos para favoritar produtos.'
-                  : 'Nenhum produto nesta categoria.'}
-              </p>
+              ))}
             </div>
-          )}
-          <Paginador lista={vitrine} />
+            <Erro erro={vitrine.erro || categoriasVitrine.erro || favoritoEnvio.erro} />
+            {vitrine.carregando && <PetLoading texto="Carregando catálogo…" skeleton />}
+            <div className="pet-vitrine-grid">
+              {vitrine.dados.map((p) => (
+                <div className="pet-produto-bloco" key={p.id}>
+                  <button
+                    type="button"
+                    className="pet-produto-card"
+                    disabled={!caixa || p.disponivel <= 0}
+                    onClick={() => add(p)}
+                  >
+                    <ProdutoIcone
+                      categoria={p.categoria}
+                      nome={p.nome}
+                      foto={p.temFoto ? '/api/fotos/produto/' + p.id : undefined}
+                    />
+                    <strong>{p.nome}</strong>
+                    <span>
+                      {moeda(p.precoCentavos)}/{p.unidade}
+                    </span>
+                    <small>Disponível: {exibirQtd(p, p.disponivel)}</small>
+                  </button>
+                  <button
+                    type="button"
+                    className="secundario pet-favorito"
+                    aria-pressed={!!p.favorito}
+                    aria-label={(p.favorito ? 'Remover dos favoritos: ' : 'Favoritar: ') + p.nome}
+                    disabled={favoritoEnvio.enviando || vitrine.carregando}
+                    onClick={async () => {
+                      if (await favoritoEnvio.enviar(p)) await vitrine.carregar();
+                    }}
+                  >
+                    <Star size={16} fill={p.favorito ? 'currentColor' : 'none'} aria-hidden="true" />{' '}
+                    {p.favorito ? 'Favorito' : 'Favoritar'}
+                  </button>
+                </div>
+              ))}
+            </div>
+            {!vitrine.carregando && !vitrine.dados.length && (
+              <div className="pet-vitrine-vazio">
+                <Mascote cena="estoque" compacto />
+                <p className="meta">
+                  {soFavoritos
+                    ? 'Nenhum favorito neste filtro. Selecione Todos para favoritar produtos.'
+                    : 'Nenhum produto nesta categoria.'}
+                </p>
+              </div>
+            )}
+            <Paginador lista={vitrine} />
+          </section>
         </section>
-      </section>
-      <section className="cartao pdv-carrinho" aria-label="Carrinho e pagamento">
-        <div className="pdv-carrinho-topo"><h2>Carrinho</h2><p className="meta">{itens.length+(selecionado?1:0)} item(ns)</p></div>
-        <Campo rotulo="Buscar tutor da venda">
-          <input value={buscaTutor} onChange={(e) => setBuscaTutor(e.target.value)} />
-        </Campo>
-        <Paginador lista={tutores} />
-        <Campo rotulo="Tutor (opcional)">
-          <select
-            value={tutor}
-            onChange={(e) => {
-              setTutor(e.target.value);
-              setAtendimento('');
-              setTutorEscolhido(listaT.find((t) => String(t.id) === e.target.value) ?? null);
-            }}
-          >
-            <option value="">Venda avulsa</option>
-            {listaT.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.nome}
-              </option>
-            ))}
-          </select>
-        </Campo>
-        <Campo rotulo="Atendimento pronto de hoje" help="vinculoAtendimento">
-          <select value={atendimento} onChange={(e) => escolherAtendimento(e.target.value)}>
-            <option value="">Sem atendimento</option>
-            {prontos.map((a) => (
+        <section className="cartao pdv-carrinho" aria-label="Carrinho e pagamento">
+          <div className="pdv-carrinho-topo">
+            <h2>Carrinho</h2>
+            <p className="meta">{itens.length + (selecionado ? 1 : 0)} item(ns)</p>
+          </div>
+          <Campo rotulo="Buscar tutor da venda">
+            <input value={buscaTutor} onChange={(e) => setBuscaTutor(e.target.value)} />
+          </Campo>
+          <Paginador lista={tutores} />
+          <Campo rotulo="Tutor (opcional)">
+            <select
+              value={tutor}
+              onChange={(e) => {
+                setTutor(e.target.value);
+                setAtendimento('');
+                setTutorEscolhido(listaT.find((t) => String(t.id) === e.target.value) ?? null);
+              }}
+            >
+              <option value="">Venda avulsa</option>
+              {listaT.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.nome}
+                </option>
+              ))}
+            </select>
+          </Campo>
+          <Campo rotulo="Atendimento pronto de hoje" help="vinculoAtendimento">
+            <select value={atendimento} onChange={(e) => escolherAtendimento(e.target.value)}>
+              <option value="">Sem atendimento</option>
+              {prontos.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.pet} · {a.tutor} · {moeda(a.precoCentavos)}
                 </option>
               ))}
-          </select>
-        </Campo>
-        {tutor&&<section className="pdv-prontos" aria-label="Atendimentos prontos deste tutor"><h3>Atendimentos prontos deste tutor</h3>{prontos.length?prontos.map(a=><button type="button" key={a.id} className={String(a.id)===atendimento?"primario":"secundario"} onClick={()=>escolherAtendimento(String(a.id))}>{a.pet} · {a.servico??"Atendimento"} · {moeda(a.precoCentavos)}</button>):<p className="meta">Nenhum atendimento pronto sem acerto hoje.</p>}</section>}
-        <div className="tabela-rolagem">
-          <table className="tabela">
-            <thead>
-              <tr>
-                <th>Item</th>
-                <th>Quantidade</th>
-                <th>Total</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {itens.map((i) => (
-                <tr key={i.p.id}>
-                  <td>{i.p.nome}</td>
-                  <td>{exibirQtd(i.p, i.q)}</td>
-                  <td>{moeda(i.total)}</td>
-                  <td>
-                    <button
-                      className="link"
-                      onClick={() =>
-                        setCarrinho((v) =>
-                          Object.fromEntries(Object.entries(v).filter(([id]) => id !== i.p.id))
-                        )
-                      }
-                    >
-                      Remover
-                    </button>
-                  </td>
-                </tr>
-              ))}
-              {selecionado && (
-                <tr>
-                  <td>
-                    Serviço: {selecionado.pet}
-                    {aoAbrirPet && (
-                      <button
-                        type="button"
-                        className="link"
-                        onClick={() =>
-                          aoAbrirPet({
-                            id: selecionado.petId,
-                            tutorId: selecionado.tutorId,
-                            nome: selecionado.pet,
-                            tutor: selecionado.tutor
-                          })
-                        }
-                      >
-                        Perfil de {selecionado.pet}
-                      </button>
-                    )}
-                    {selecionado.servico && (
-                      <div>
-                        <ChipServico categorias={selecionado.categorias}>{selecionado.servico}</ChipServico>
-                      </div>
-                    )}
-                  </td>
-                  <td>1</td>
-                  <td>{moeda(selecionado.precoCentavos)}</td>
-                  <td />
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        <div className="pdv-total"><span>Total da venda</span><h2>Total: {moeda(total)}</h2><p>Pago: {moeda(pago)}</p></div>
-        <div className="grade-2">
-          <Campo rotulo="Forma de pagamento">
-            <select aria-label="Forma de pagamento" value={forma} onChange={(e) => setForma(e.target.value)}>
-              {formaOp}
-              <option value="fiado">Fiado</option>
             </select>
           </Campo>
-          <Campo rotulo="Valor (F6)">
-            <input id="pdv-pg" inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} />
-          </Campo>
-        </div>
-        <div className="acoes">
+          {tutor && (
+            <section className="pdv-prontos" aria-label="Atendimentos prontos deste tutor">
+              <h3>Atendimentos prontos deste tutor</h3>
+              {prontos.length ? (
+                prontos.map((a) => (
+                  <button
+                    type="button"
+                    key={a.id}
+                    className={String(a.id) === atendimento ? 'primario' : 'secundario'}
+                    onClick={() => escolherAtendimento(String(a.id))}
+                  >
+                    {a.pet} · {a.servico ?? 'Atendimento'} · {moeda(a.precoCentavos)}
+                  </button>
+                ))
+              ) : (
+                <p className="meta">Nenhum atendimento pronto sem acerto hoje.</p>
+              )}
+            </section>
+          )}
+          <div className="tabela-rolagem">
+            <table className="tabela">
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Quantidade</th>
+                  <th>Total</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {itens.map((i) => (
+                  <tr key={i.p.id}>
+                    <td>{i.p.nome}</td>
+                    <td>{exibirQtd(i.p, i.q)}</td>
+                    <td>{moeda(i.total)}</td>
+                    <td>
+                      <button
+                        className="link"
+                        onClick={() =>
+                          setCarrinho((v) =>
+                            Object.fromEntries(Object.entries(v).filter(([id]) => id !== i.p.id))
+                          )
+                        }
+                      >
+                        Remover
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+                {selecionado && (
+                  <tr>
+                    <td>
+                      Serviço: {selecionado.pet}
+                      {aoAbrirPet && (
+                        <button
+                          type="button"
+                          className="link"
+                          onClick={() =>
+                            aoAbrirPet({
+                              id: selecionado.petId,
+                              tutorId: selecionado.tutorId,
+                              nome: selecionado.pet,
+                              tutor: selecionado.tutor
+                            })
+                          }
+                        >
+                          Perfil de {selecionado.pet}
+                        </button>
+                      )}
+                      {selecionado.servico && (
+                        <div>
+                          <ChipServico categorias={selecionado.categorias}>{selecionado.servico}</ChipServico>
+                        </div>
+                      )}
+                    </td>
+                    <td>1</td>
+                    <td>{moeda(selecionado.precoCentavos)}</td>
+                    <td />
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          <div className="pdv-total">
+            <span>Total da venda</span>
+            <h2>Total: {moeda(total)}</h2>
+            <p>Pago: {moeda(pago)}</p>
+          </div>
+          <div className="grade-2">
+            <Campo rotulo="Forma de pagamento">
+              <select
+                aria-label="Forma de pagamento"
+                value={forma}
+                onChange={(e) => setForma(e.target.value)}
+              >
+                {formaOp}
+                <option value="fiado">Fiado</option>
+              </select>
+            </Campo>
+            <Campo rotulo="Valor (F6)">
+              <input
+                id="pdv-pg"
+                inputMode="decimal"
+                value={valor}
+                onChange={(e) => setValor(e.target.value)}
+              />
+            </Campo>
+          </div>
+          <div className="acoes">
+            <button
+              className="secundario"
+              disabled={!(cent(valor) > 0)}
+              onClick={() => {
+                setPgs((p) => [...p, { forma, valorCentavos: cent(valor) }]);
+                setValor('');
+              }}
+            >
+              Adicionar pagamento
+            </button>
+            <button
+              className="link"
+              disabled={total <= pago}
+              onClick={() => setValor(((total - pago) / 100).toFixed(2))}
+            >
+              Preencher saldo
+            </button>
+          </div>
+          <ul>
+            {pgs.map((p, i) => (
+              <li key={i}>
+                {p.forma}: {moeda(p.valorCentavos)}{' '}
+                <button className="link" onClick={() => setPgs((v) => v.filter((_, j) => j !== i))}>
+                  Remover
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p>Falta: {moeda(total - pago)}</p>
           <button
-            className="secundario"
-            disabled={!(cent(valor) > 0)}
-            onClick={() => {
-              setPgs((p) => [...p, { forma, valorCentavos: cent(valor) }]);
-              setValor('');
-            }}
+            id="pdv-finalizar"
+            className="primario"
+            disabled={!caixa || total <= 0 || pago !== total || envio.enviando}
+            onClick={() => void finalizar()}
           >
-            Adicionar pagamento
+            Finalizar venda (F8)
           </button>
-          <button
-            className="link"
-            disabled={total <= pago}
-            onClick={() => setValor(((total - pago) / 100).toFixed(2))}
-          >
-            Preencher saldo
-          </button>
-        </div>
-        <ul>
-          {pgs.map((p, i) => (
-            <li key={i}>
-              {p.forma}: {moeda(p.valorCentavos)}{' '}
-              <button className="link" onClick={() => setPgs((v) => v.filter((_, j) => j !== i))}>
-                Remover
-              </button>
-            </li>
-          ))}
-        </ul>
-        <p>Falta: {moeda(total - pago)}</p>
-        <button
-          id="pdv-finalizar"
-          className="primario"
-          disabled={!caixa || total <= 0 || pago !== total || envio.enviando}
-          onClick={() => void finalizar()}
-        >
-          Finalizar venda (F8)
-        </button>
-        <Erro erro={envio.erro} />
-        <Erro erro={erro} />
-      </section>
+          <Erro erro={envio.erro} />
+          <Erro erro={erro} />
+        </section>
       </div>
       <section className="cartao">
         <h2>Vendas recentes</h2>
@@ -778,7 +834,13 @@ function PDV({
         <section className="cartao comprovante">
           <HelpHeading help="comprovante">Comprovante não fiscal</HelpHeading>
           {recibo.venda.estornado_em && <strong>VENDA ESTORNADA — sem validade como recebimento</strong>}
-          <div className="recibo-marca"><Mascote compacto/><div><strong>PetShop ArtiSys</strong><p className="meta">Registro comercial · não fiscal</p></div></div>
+          <div className="recibo-marca">
+            <Mascote compacto />
+            <div>
+              <strong>PetShop ArtiSys</strong>
+              <p className="meta">Registro comercial · não fiscal</p>
+            </div>
+          </div>
           <p>Venda {recibo.venda.id}</p>
           <p>
             {new Date(recibo.venda.em).toLocaleString('pt-BR')} · {recibo.venda.tutor ?? 'Avulsa'}

@@ -194,13 +194,42 @@ export function rotasRelatorios(app: FastifyInstance, db: Db) {
       .header('X-Content-Type-Options', 'nosniff')
       .send(pdf);
   });
-  app.get('/api/relatorios/pet/:id.pdf',async(req,rep)=>{
-    exigir(db,req,'tutores.ler');
-    const {id}=validar(z.object({id:z.coerce.number().int().positive()}),req.params);
-    const p=db.prepare('SELECT p.*,t.nome AS tutor,t.telefone FROM pet p JOIN tutor t ON t.id=p.tutor_id WHERE p.id=? AND p.arquivado_em IS NULL AND t.arquivado_em IS NULL').get(id);
-    if(!p)throw naoEncontrado('Pet');
-    const pdf=gerarPdf({loja:loja(),titulo:'Ficha do pet #'+id,subtitulo:'Cadastro e informações de atendimento',foto:p.foto as Uint8Array|null,colunas:[col('Campo',145),col('Registro',366)],registros:[['Nome',p.nome],['Tutor',p.tutor],['Telefone',p.telefone],['Espécie',({cao:'Cão',gato:'Gato',outro:'Outro'} as Record<string,string>)[String(p.especie)]],['Raça',p.raca],['Porte',p.porte],['Peso',p.peso_gramas==null?'Não informado':Number(p.peso_gramas)/1000+' kg'],['Nascimento',p.nascimento],['Alergias',p.alergias],['Temperamento',p.temperamento],['Observações',p.observacoes]]});
-    return rep.type('application/pdf').header('Content-Disposition','attachment; filename="pet-'+id+'.pdf"').send(pdf);
+  app.get('/api/relatorios/pet/:id.pdf', async (req, rep) => {
+    exigir(db, req, 'tutores.ler');
+    const { id } = validar(z.object({ id: z.coerce.number().int().positive() }), req.params);
+    const p = db
+      .prepare(
+        'SELECT p.*,t.nome AS tutor,t.telefone FROM pet p JOIN tutor t ON t.id=p.tutor_id WHERE p.id=? AND p.arquivado_em IS NULL AND t.arquivado_em IS NULL'
+      )
+      .get(id);
+    if (!p) throw naoEncontrado('Pet');
+    const pdf = gerarPdf({
+      loja: loja(),
+      titulo: 'Ficha do pet #' + id,
+      subtitulo: 'Cadastro e informações de atendimento',
+      foto: p.foto as Uint8Array | null,
+      colunas: [col('Campo', 145), col('Registro', 366)],
+      registros: [
+        ['Nome', p.nome],
+        ['Tutor', p.tutor],
+        ['Telefone', p.telefone],
+        [
+          'Espécie',
+          ({ cao: 'Cão', gato: 'Gato', outro: 'Outro' } as Record<string, string>)[String(p.especie)]
+        ],
+        ['Raça', p.raca],
+        ['Porte', p.porte],
+        ['Peso', p.peso_gramas == null ? 'Não informado' : Number(p.peso_gramas) / 1000 + ' kg'],
+        ['Nascimento', p.nascimento],
+        ['Alergias', p.alergias],
+        ['Temperamento', p.temperamento],
+        ['Observações', p.observacoes]
+      ]
+    });
+    return rep
+      .type('application/pdf')
+      .header('Content-Disposition', 'attachment; filename="pet-' + id + '.pdf"')
+      .send(pdf);
   });
   app.get('/api/relatorios/ordem/:id.pdf', async (req, rep) => {
     const u = exigir(db, req, 'agenda.ler'),
@@ -233,7 +262,7 @@ export function rotasRelatorios(app: FastifyInstance, db: Db) {
       loja: loja(),
       titulo: 'Ordem de serviço #' + id,
       subtitulo: 'Registro operacional',
-      foto:a.foto as Uint8Array|null,
+      foto: a.foto as Uint8Array | null,
       notas: [
         'Fotos e assinatura originais permanecem na ordem de serviço do sistema; este documento lista seus registros.'
       ],

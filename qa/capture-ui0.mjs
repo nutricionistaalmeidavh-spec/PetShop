@@ -70,10 +70,10 @@ try {
       await page.getByLabel('Período', { exact: true }).selectOption('1');
     }
     if (label === 'Tutores') {
-      await page.getByRole('button',{name:'Grade de pets',exact:true}).click();
-      await page.getByRole('region',{name:'Grade de pets'}).locator('.grade-pet').first().waitFor();
+      await page.getByRole('button', { name: 'Grade de pets', exact: true }).click();
+      await page.getByRole('region', { name: 'Grade de pets' }).locator('.grade-pet').first().waitFor();
       await screenshot('02-grade-pets');
-      await page.getByRole('button',{name:'Tabela de tutores',exact:true}).click();
+      await page.getByRole('button', { name: 'Tabela de tutores', exact: true }).click();
       await page.getByRole('button', { name: 'Ana Souza', exact: true }).click();
       await page.getByRole('dialog', { name: 'Ficha do tutor' }).getByText('Luna', { exact: true }).waitFor();
       await screenshot('02-ficha-pet');
@@ -82,8 +82,8 @@ try {
         .getByRole('button', { name: 'Fechar' })
         .click();
     }
-    if(label==='PDV'){
-      await page.getByRole('region',{name:'Carrinho e pagamento'}).waitFor();
+    if (label === 'PDV') {
+      await page.getByRole('region', { name: 'Carrinho e pagamento' }).waitFor();
       await screenshot('04-estacao-venda');
     }
     if (label === 'Visão geral') {
