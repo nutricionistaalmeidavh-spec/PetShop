@@ -41,3 +41,7 @@ Foram revisadas as 49 imagens do artefato anterior: entrada, guia, busca, hoje, 
 - Core permanece local, sem serviços pagos obrigatórios. Nenhuma release foi publicada.
 
 Estado de aceite: **não homologado para publicação** até os bloqueios aplicáveis serem resolvidos.
+
+## Consolidação dos PRs #11, #13–#17
+
+QA anterior ao merge: [UI final, reservas e mobile](https://github.com/nutricionistaalmeidavh-spec/PetShop/actions/runs/47167474362) aprovado (inclui Playwright, PDFs e laboratório). [Volume na branch própria](https://github.com/nutricionistaalmeidavh-spec/PetShop/actions/runs/47168491334) aprovado. A integração incorpora consentimento único, progresso, seleção de canal gratuito/comercial e testes de falha do PR #11; preserva a validação de manifesto comercial existente. Incorpora os testes de volume do PR #17 com seletores compatíveis com a nova navegação e PDV persistente. A nova CI integrada é necessária; homologação física permanece não comprovada.

@@ -1,5 +1,4 @@
 import { app, BrowserWindow, shell, dialog } from 'electron';
-import { descobrirCanalComercial } from './canal-atualizacao.ts';
 import { chaveComercial } from '../server/licenca-comercial.ts';
 declare const __PETSHOP_COMMERCIAL_JWK__: string;
 const commercialJwk = typeof __PETSHOP_COMMERCIAL_JWK__ === 'string' ? __PETSHOP_COMMERCIAL_JWK__ : '';
@@ -7,6 +6,7 @@ import { join } from 'node:path';
 import { iniciarServidor } from '../server/main.ts';
 import { criarBackup } from '../server/backup.ts';
 import type { Db } from '../server/db.ts';
+import { executarAtualizacao, selecionarRelease } from './atualizacao.ts';
 
 // Uma única instância: o banco SQLite tem um único escritor.
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -90,56 +90,88 @@ app.whenReady().then(iniciar);
 app.on('window-all-closed', () => app.quit());
 
 type Atualizador = {
-  setFeedURL: (opcoes: { provider: 'generic'; url: string }) => void;
   autoDownload: boolean;
   autoInstallOnAppQuit: boolean;
+  setFeedURL: (config: { provider: 'generic'; url: string }) => void;
   checkForUpdates: () => Promise<{ updateInfo: { version: string }; isUpdateAvailable?: boolean } | null>;
   downloadUpdate: () => Promise<unknown>;
-  quitAndInstall: () => void;
+  quitAndInstall: (isSilent: boolean, isForceRunAfter: boolean) => void;
   on: (event: string, fn: (...args: unknown[]) => void) => unknown;
 };
+
 async function verificarAtualizacao(db: Db, dataDir: string) {
+  const proprietaria = janela;
+  if (!proprietaria || proprietaria.isDestroyed()) return;
+  let autorizada = false;
   try {
-    // Dependência instalada apenas no pacote Windows distribuível.
+    // As releases comerciais não são marcadas como latest: selecionar apenas o canal desta instalação.
+    const repositorio = 'nutricionistaalmeidavh-spec/PetShop';
+    const resposta = await fetch('https://api.github.com/repos/' + repositorio + '/releases?per_page=100', {
+      headers: { Accept: 'application/vnd.github+json' },
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!resposta.ok) throw new Error('Não foi possível consultar as releases: ' + resposta.status);
+    const tag = selecionarRelease(await resposta.json(), Boolean(commercialJwk), app.getVersion());
+    if (!tag || proprietaria.isDestroyed()) return;
     const pacote = 'electron-updater';
     const { default: modulo } = (await import(pacote)) as { default: { autoUpdater: Atualizador } };
     const { autoUpdater } = modulo;
-    if (commercialJwk) {
-      const url = await descobrirCanalComercial(app.getVersion());
-      if (!url) return;
-      autoUpdater.setFeedURL({ provider: 'generic', url });
-    }
     autoUpdater.autoDownload = false;
     autoUpdater.autoInstallOnAppQuit = false;
-    let disponivel: string | null = null;
+    autoUpdater.setFeedURL({
+      provider: 'generic',
+      url: 'https://github.com/' + repositorio + '/releases/download/' + tag
+    });
     autoUpdater.on('error', (e) => console.error('Atualização:', e));
+    let disponivel: string | null = null;
     autoUpdater.on('update-available', (info) => {
       disponivel = (info as { version: string }).version;
     });
+    autoUpdater.on('download-progress', (info) => {
+      if (!autorizada || proprietaria.isDestroyed()) return;
+      const percentual = Math.max(0, Math.min(100, (info as { percent: number }).percent));
+      proprietaria.setProgressBar(percentual / 100);
+      proprietaria.setTitle('PetShop ArtiSys — baixando atualização ' + Math.round(percentual) + '%');
+    });
     await autoUpdater.checkForUpdates();
-    if (!disponivel) return;
-    const baixar = await dialog.showMessageBox({
-      type: 'info',
-      title: 'Atualização disponível',
-      message: 'Versão ' + disponivel + ' disponível. Deseja baixar agora?',
-      buttons: ['Baixar atualização', 'Agora não'],
-      defaultId: 1,
-      cancelId: 1
+    if (!disponivel || disponivel !== tag.split('v').at(-1) || proprietaria.isDestroyed()) return;
+    await executarAtualizacao({
+      autorizar: async () => {
+        const escolha = await dialog.showMessageBox(proprietaria, {
+          type: 'info',
+          title: 'Atualização disponível',
+          message: 'Versão ' + disponivel + ' disponível. Deseja baixar e instalar agora?',
+          detail: 'Uma cópia de segurança será criada antes da instalação. O PetShop será reiniciado.',
+          buttons: ['Baixar e instalar', 'Agora não'],
+          defaultId: 1,
+          cancelId: 1
+        });
+        autorizada = escolha.response === 0;
+        return autorizada;
+      },
+      baixar: async () => {
+        proprietaria.setProgressBar(2);
+        proprietaria.setTitle('PetShop ArtiSys — baixando atualização');
+        await autoUpdater.downloadUpdate();
+      },
+      backup: () => criarBackup(db, dataDir),
+      instalar: () => autoUpdater.quitAndInstall(false, true)
     });
-    if (baixar.response !== 0) return;
-    await autoUpdater.downloadUpdate();
-    const instalar = await dialog.showMessageBox({
-      type: 'question',
-      title: 'Instalar atualização',
-      message: 'Instalar agora? Uma cópia de segurança será criada antes de fechar o PetShop.',
-      buttons: ['Instalar e reiniciar', 'Agora não'],
-      defaultId: 1,
-      cancelId: 1
-    });
-    if (instalar.response !== 0) return;
-    criarBackup(db, dataDir);
-    autoUpdater.quitAndInstall();
   } catch (e) {
     console.error('Verificação de atualização não concluída:', e);
+    if (autorizada && !proprietaria.isDestroyed()) {
+      await dialog.showMessageBox(proprietaria, {
+        type: 'warning',
+        title: 'Atualização não concluída',
+        message: 'Não foi possível atualizar o PetShop.',
+        detail: 'O sistema continuará disponível. Tente novamente ao abrir o aplicativo.',
+        buttons: ['OK']
+      });
+    }
+  } finally {
+    if (!proprietaria.isDestroyed()) {
+      proprietaria.setProgressBar(-1);
+      proprietaria.setTitle('PetShop ArtiSys');
+    }
   }
 }
