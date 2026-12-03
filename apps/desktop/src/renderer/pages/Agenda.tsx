@@ -55,7 +55,7 @@ interface Agendamento {
   profissionalId?: number | null;
   estacaoId?: number | null;
   estacao?: string | null;
-  secagemRealizada?:number;
+  secagemRealizada?: number;
   reservas?: (ReservaEstacaoInput & { estacao: string; inicio: string; fim: string })[];
   acerto?: string | null;
   reembolsadoCentavos?: number;
@@ -884,7 +884,11 @@ function CartaoAgendamento(props: {
             ))}
           </ul>
         )}
-        <BarraEtapas status={a.status} categorias={a.categorias} secagem={!!a.secagemRealizada||a.reservas?.some(r=>r.etapa==='em_secagem')}/>
+        <BarraEtapas
+          status={a.status}
+          categorias={a.categorias}
+          secagem={!!a.secagemRealizada || a.reservas?.some((r) => r.etapa === 'em_secagem')}
+        />
         {a.observacoes && <p className="meta">{a.observacoes}</p>}
         {props.podeAgendar && a.status === 'pronto' && (
           <Campo

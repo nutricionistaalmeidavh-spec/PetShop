@@ -199,13 +199,13 @@ export function Kpi({
 export function BarraEtapas({
   categorias,
   status,
-  secagem=false
+  secagem = false
 }: {
   categorias?: string | null;
   status: StatusAgendamento;
-  secagem?:boolean;
+  secagem?: boolean;
 }) {
-  const etapas = etapasVisuais(categorias,secagem||status==='em_secagem');
+  const etapas = etapasVisuais(categorias, secagem || status === 'em_secagem');
   const atual = status === 'confirmado' ? 'agendado' : status;
   if (!etapas.includes(atual))
     return (
