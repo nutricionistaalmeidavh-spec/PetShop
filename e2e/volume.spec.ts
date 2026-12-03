@@ -6,7 +6,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-test('volume real no Chromium: vendas, catálogo, tutores, agenda e concorrência', async ({ browser }, info) => {
+test('volume real no Chromium: vendas, catálogo, agenda e concorrência', async ({ browser }, info) => {
   test.setTimeout(300000);
   const dir = mkdtempSync(join(tmpdir(), 'petshop-volume-ui-'));
   const port = await new Promise<number>((resolve, reject) => {
@@ -159,7 +159,11 @@ test('volume real no Chromium: vendas, catálogo, tutores, agenda e concorrênci
       const inicio = new Date();
       inicio.setDate(inicio.getDate() - (i % 30));
       inicio.setHours(8 + (i % 10), 0, 0, 0);
-      return post('/api/agenda', { petId: at(pets, i).id, servicoId: servico.id, inicio: inicio.toISOString() });
+      return post('/api/agenda', {
+        petId: at(pets, i).id,
+        servicoId: servico.id,
+        inicio: inicio.toISOString()
+      });
     });
     const ordenadas = latencias.sort((a, b) => a - b);
     console.info(
