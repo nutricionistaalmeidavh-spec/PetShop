@@ -8,19 +8,19 @@ Revisão do roadmap UI e contrato UX, rotas do servidor, migração, código de 
 
 ## Correções e evidências
 
-| Área | Correção ou verificação | Evidência |
-|---|---|---|
-| Dados | Migração 17 aditiva; backup pré-migração; CPF, vacinas, estações, lembretes | Testes de migração 16→17, registros e invariantes |
-| Agenda | Reserva de estação, conflito, recorrência e reagendamento; timeline por estação | Testes de servidor; agenda em lista, jornada, semana e mês capturada |
-| Carteira | Cadastro, edição, arquivamento, próxima dose e alerta | Testes de dose mais recente; ficha PDF |
-| Busca | CPF, homônimos, prioridade numérica e expansão até 100 por categoria | Testes de servidor e busca Chromium |
-| PDV | Carrinho preservado entre módulos; inclusão compartilhada; atalhos | Smoke com navegação, venda e entrega |
-| PWA | Perfil banhista real, reconexão offline e fluxo até pronto, sem entrega financeira | Teste Playwright |
-| API | Verificação de ausência de sessão nas rotas estáticas enumeradas; fotos e relatório autenticam antes de validar parâmetros | Teste de servidor; não substitui matriz de autorização de todas as operações |
-| PDF | Comprovante, ficha, OS; fonte Nunito OFL embutida localmente | Renderização Poppler no QA anterior à fonte; nova suíte unitária aprovada após correção de caminho |
-| Atualização | Canal comercial isolado; manifesto, blockmap, hashes; confirmação e backup | Testes de seleção da release; empacotamento anterior aprovado |
-| Exportação | CPF em modelos de tutores, vacinas e estações na exportação administrativa | Código e suíte unitária |
-| Design system | Vite não intercepta api.ts; laboratório funciona | QA aprovado antes da mudança PDF |
+| Área          | Correção ou verificação                                                                                                    | Evidência                                                                                          |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Dados         | Migração 17 aditiva; backup pré-migração; CPF, vacinas, estações, lembretes                                                | Testes de migração 16→17, registros e invariantes                                                  |
+| Agenda        | Reserva de estação, conflito, recorrência e reagendamento; timeline por estação                                            | Testes de servidor; agenda em lista, jornada, semana e mês capturada                               |
+| Carteira      | Cadastro, edição, arquivamento, próxima dose e alerta                                                                      | Testes de dose mais recente; ficha PDF                                                             |
+| Busca         | CPF, homônimos, prioridade numérica e expansão até 100 por categoria                                                       | Testes de servidor e busca Chromium                                                                |
+| PDV           | Carrinho preservado entre módulos; inclusão compartilhada; atalhos                                                         | Smoke com navegação, venda e entrega                                                               |
+| PWA           | Perfil banhista real, reconexão offline e fluxo até pronto, sem entrega financeira                                         | Teste Playwright                                                                                   |
+| API           | Verificação de ausência de sessão nas rotas estáticas enumeradas; fotos e relatório autenticam antes de validar parâmetros | Teste de servidor; não substitui matriz de autorização de todas as operações                       |
+| PDF           | Comprovante, ficha, OS; fonte Nunito OFL embutida localmente                                                               | Renderização Poppler no QA anterior à fonte; nova suíte unitária aprovada após correção de caminho |
+| Atualização   | Canal comercial isolado; manifesto, blockmap, hashes; confirmação e backup                                                 | Testes de seleção da release; empacotamento anterior aprovado                                      |
+| Exportação    | CPF em modelos de tutores, vacinas e estações na exportação administrativa                                                 | Código e suíte unitária                                                                            |
+| Design system | Vite não intercepta api.ts; laboratório funciona                                                                           | QA aprovado antes da mudança PDF                                                                   |
 
 QA integral aprovado: https://github.com/nutricionistaalmeidavh-spec/PetShop/actions/runs/47161043380 — 89 testes unitários, 2 cenários E2E, build, laboratório e capturas. Artefato https://github.com/nutricionistaalmeidavh-spec/PetShop/actions/runs/47161043380/artifacts/15754171521 (antes da incorporação Nunito ao PDF).
 Nova revisão 3bf8084bd56df05f324c38cda2f3e5dc8f049ce2: https://github.com/nutricionistaalmeidavh-spec/PetShop/actions/runs/47162482534. Lint, tipos, 89 testes e build aprovados na consulta; E2E, renderização final e instalador sujeitos ao resultado desse run.
