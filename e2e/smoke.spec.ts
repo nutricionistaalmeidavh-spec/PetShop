@@ -63,7 +63,8 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   const ficha = page.getByRole('dialog', { name: 'Ficha do tutor' });
   await ficha.getByRole('button', { name: 'Adicionar pet' }).click();
   await ficha.getByLabel('Nome do pet').fill('Thor');
-  await ficha.getByLabel('Porte', { exact: true }).selectOption('G');
+  await ficha.getByRole('combobox', { name: /^Porte/ }).selectOption('G');
+  await expect(ficha.getByRole('combobox', { name: /^Porte/ })).toHaveValue('G');
   await ficha.getByLabel('Alergias', { exact: true }).fill('Shampoo com perfume');
   await ficha.getByRole('button', { name: 'Salvar pet' }).click();
   await expect(ficha.getByText('Thor')).toBeVisible();
