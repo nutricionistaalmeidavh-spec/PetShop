@@ -273,7 +273,7 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await expect(page.getByRole('heading', { name: 'Comprovante não fiscal' })).toBeVisible();
   const reciboUrl = await page.getByRole('link', { name: 'Baixar comprovante PDF' }).getAttribute('href');
   expect(reciboUrl).toBeTruthy();
-  const reciboPdf = await page.request.get(reciboUrl!);
+  const reciboPdf = await page.request.get(reciboUrl ?? '/api/relatorios/recibo/inexistente.pdf');
   expect(reciboPdf.ok()).toBeTruthy();
   writeFileSync('test-results/comprovante-qa.pdf', await reciboPdf.body());
   await page.screenshot({ path: 'test-results/pdv-venda.png', fullPage: true });
