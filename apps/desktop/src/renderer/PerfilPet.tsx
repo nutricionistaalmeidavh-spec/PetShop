@@ -4,6 +4,7 @@ import { ROTULO_PORTE, type Porte } from '@petshop/domain';
 import { api } from './api.ts';
 import { Dialogo, Erro, PetAvatar, SeloAlerta } from './ui.tsx';
 import { HistoricoLista, formatarTelefone } from './pages/Tutores.tsx';
+import { Vacinas } from './RecursosPet.tsx';
 import { NovoAgendamento } from './pages/Agenda.tsx';
 import { dataChave } from './calendario.ts';
 import type { PetReferencia } from './perfilPet.ts';
@@ -224,11 +225,7 @@ export function PerfilPet({
             <HistoricoLista key={'d' + tick} petId={p.id} modo="documentos" />
           </>
         )}
-        {aba === 'Vacinas' && (
-          <p className="meta">
-            O cadastro atual não possui registros de vacinação. Nenhum status de vacina foi presumido.
-          </p>
-        )}
+        {aba==='Vacinas'&&<Vacinas petId={p.id} podeEditar={podeAgendar}/>}
       </div>
     </Dialogo>
   );

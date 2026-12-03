@@ -1,3 +1,4 @@
+import {EstacoesConfig,ConfigLembretes} from '../RecursosPet.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import { DatabaseBackup, Plus } from 'lucide-react';
 import { PERFIS, problemasDaSenha, ROTULO_PERFIL, type Perfil } from '@petshop/domain';
@@ -37,6 +38,7 @@ export function Sistema({
       <header className="pagina-topo">
         <h1>Equipe e sistema</h1>
       </header>
+      <EstacoesConfig/><ConfigLembretes/>
 
       <div className="cartao">
         <div className="subtitulo">

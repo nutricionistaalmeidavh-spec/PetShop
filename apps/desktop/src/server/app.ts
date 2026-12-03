@@ -8,6 +8,7 @@ import { auditar, exigir, validar } from './contexto.ts';
 import { criarBackup, listarBackups, agendarRestauracao, restauracaoPendente } from './backup.ts';
 import { z } from 'zod';
 import { rotasAcesso } from './rotas-acesso.ts';
+import { rotasRecursosPet } from './recursos-pet.ts';
 import { rotasBuscaGlobal } from './busca-global.ts';
 import { rotasCadastros } from './rotas-cadastros.ts';
 import { rotasFotos } from './fotos.ts';
@@ -106,6 +107,7 @@ export async function criarApp({
     });
   rotasCadastros(app, db);
   rotasBuscaGlobal(app, db);
+  rotasRecursosPet(app,db);
   rotasAgenda(app, db);
   rotasFotos(app, db);
   rotasOperacao(app, db);

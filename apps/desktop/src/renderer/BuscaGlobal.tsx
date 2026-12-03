@@ -23,6 +23,7 @@ type Dados = Partial<Record<(typeof grupos)[number][0], ResultadoBusca[]>>;
 export function BuscaGlobal({ aoEscolher }: { aoEscolher: (r: ResultadoBusca) => void }) {
   const [aberto, setAberto] = useState(false);
   const [q, setQ] = useState('');
+  const [limite,setLimite]=useState(8);
   const [dados, setDados] = useState<Dados>({});
   const [erro, setErro] = useState<unknown>(null);
   const [carregando, setCarregando] = useState(false);
@@ -49,7 +50,7 @@ export function BuscaGlobal({ aoEscolher }: { aoEscolher: (r: ResultadoBusca) =>
     setErro(null);
     setCarregando(true);
     const t = setTimeout(() => {
-      void api<Dados>('GET', '/api/busca-global?q=' + encodeURIComponent(q.trim())).then(
+      void api<Dados>('GET', '/api/busca-global?q=' + encodeURIComponent(q.trim())+'&limite='+limite).then(
         (d) => {
           if (ativo) {
             setDados(d);
@@ -68,11 +69,11 @@ export function BuscaGlobal({ aoEscolher }: { aoEscolher: (r: ResultadoBusca) =>
       ativo = false;
       clearTimeout(t);
     };
-  }, [aberto, q]);
+  }, [aberto, q,limite]);
   const total = grupos.reduce((n, [id]) => n + (dados[id]?.length ?? 0), 0);
   function escolher(r: ResultadoBusca) {
     setAberto(false);
-    setQ('');
+    setQ('');setLimite(8);
     aoEscolher(r);
   }
   return (
@@ -102,10 +103,10 @@ export function BuscaGlobal({ aoEscolher }: { aoEscolher: (r: ResultadoBusca) =>
           <input
             ref={campo}
             aria-label="Pesquisar em todo o sistema"
-            placeholder="Nome, telefone, código de barras ou venda"
+            placeholder="Nome, telefone, CPF, código de barras ou venda"
             maxLength={100}
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => {setQ(e.target.value);setLimite(8);}}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
@@ -117,14 +118,14 @@ export function BuscaGlobal({ aoEscolher }: { aoEscolher: (r: ResultadoBusca) =>
             {carregando
               ? 'Buscando…'
               : q.trim()
-                ? total + ' resultados (até 8 por grupo)'
+                ? total + ' resultados (até '+limite+' por grupo)'
                 : 'Recentes · ' + total + ' registros'}
           </p>
           <Erro erro={erro} />
           {!carregando && !erro && !total && (
             <p>{q.trim() ? 'Nenhum resultado encontrado.' : 'Nenhum atendimento entregue recentemente.'}</p>
           )}
-          {grupos.map(
+          {(q.trim()&&/^[\d\s()+.-]+$/.test(q)?[grupos[2],grupos[1],grupos[0],grupos[3],grupos[4]]:grupos).map(
             ([id, rotulo]) =>
               !!dados[id]?.length && (
                 <section key={id}>
@@ -137,7 +138,7 @@ export function BuscaGlobal({ aoEscolher }: { aoEscolher: (r: ResultadoBusca) =>
                             nome={r.nome}
                             especie={r.especie}
                             pequeno
-                            foto={r.temFoto && r.tipo === 'pet' ? '/api/fotos/pet/' + r.id : undefined}
+                            foto={r.temFoto ? '/api/fotos/pet/' + (r.tipo==='pet'?r.id:r.petId) : undefined}
                           />
                         )}
                         <span>
@@ -166,6 +167,7 @@ export function BuscaGlobal({ aoEscolher }: { aoEscolher: (r: ResultadoBusca) =>
                 </section>
               )
           )}
+          {limite<100&&grupos.some(([id])=>(dados[id]?.length??0)>=limite)&&<button type="button" className="secundario" onClick={()=>setLimite(n=>Math.min(100,n+16))}>Mostrar mais resultados</button>}
         </div>
       </Dialogo>
     </>

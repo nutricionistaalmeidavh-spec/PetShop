@@ -252,12 +252,15 @@ test('primeiro acesso → tutor e pet → serviço → agendar → entregar', as
   await page.getByRole('textbox', { name: 'Produto / código de barras (F2)' }).fill('7890001');
   await page.getByRole('textbox', { name: 'Produto / código de barras (F2)' }).press('Enter');
   await expect(page.getByRole('heading', { name: /Total: R\$\s?12,00/ })).toBeVisible();
+  await page.getByRole('navigation').getByRole('button',{name:'Estoque',exact:true}).click();
+  await page.getByRole('navigation').getByRole('button',{name:'PDV',exact:true}).click();
+  await expect(page.getByRole('heading',{name:/Total: R\$\s?12,00/})).toBeVisible();
   await page.getByLabel('Valor (F6)').fill('7');
   await page.getByRole('button', { name: 'Adicionar pagamento', exact: true }).click();
   await page.getByLabel('Forma de pagamento', { exact: true }).selectOption('dinheiro');
   await page.getByLabel('Valor (F6)').fill('5');
   await page.getByRole('button', { name: 'Adicionar pagamento', exact: true }).click();
-  await page.getByRole('button', { name: 'Finalizar venda (F8)', exact: true }).click();
+  await page.keyboard.press('F8');
   await expect(page.getByRole('heading', { name: 'Comprovante não fiscal' })).toBeVisible();
   await page.screenshot({ path: 'test-results/pdv-venda.png', fullPage: true });
   await page.getByRole('navigation').getByRole('button', { name: 'Visão geral', exact: true }).click();

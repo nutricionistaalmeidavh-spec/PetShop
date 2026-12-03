@@ -1,3 +1,4 @@
+import { validarEstacao } from './recursos-pet.ts';
 import { paginaLista } from './paginacao.ts';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -29,7 +30,7 @@ const SELECT_AGENDAMENTO = `
          p.id AS petId, p.nome AS pet, p.porte, p.especie, p.raca, (p.foto IS NOT NULL) AS temFoto, p.alergias, p.temperamento,
          t.id AS tutorId, t.nome AS tutor, t.telefone, (t.consentimento_whatsapp_em IS NOT NULL) AS aceitaWhatsapp,
          COALESCE((SELECT GROUP_CONCAT(s2.nome,' + ') FROM agendamento_servico asi JOIN servico s2 ON s2.id=asi.servico_id WHERE asi.agendamento_id=a.id),s.nome) AS servico,
-         a.profissional_id AS profissionalId,u.nome AS profissional,a.global_id AS globalId,a.serie_id AS serieId,
+         a.profissional_id AS profissionalId,u.nome AS profissional,a.estacao_id AS estacaoId,(SELECT nome FROM estacao WHERE id=a.estacao_id) AS estacao,a.global_id AS globalId,a.serie_id AS serieId,
          (SELECT GROUP_CONCAT(asi.categoria,',') FROM agendamento_servico asi WHERE asi.agendamento_id=a.id) AS categorias,
          (SELECT ac.tipo FROM atendimento_acerto ac JOIN atendimento at ON at.id=ac.atendimento_id WHERE at.agendamento_id=a.id) AS acerto,
          COALESCE((SELECT SUM(d.total) FROM devolucao d JOIN atendimento at ON at.id=d.atendimento_id WHERE at.agendamento_id=a.id),0) AS reembolsadoCentavos,
@@ -192,6 +193,7 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
           );
           const fim = new Date(inicio.getTime() + duracaoMin * 60_000);
           validarDisponibilidade(db, d.profissionalId, inicio.toISOString(), fim.toISOString());
+          validarEstacao(db,d.estacaoId,inicio.toISOString(),fim.toISOString());
           if (
             db
               .prepare(
@@ -202,8 +204,8 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
             throw new ErroHttp(409, 'Horário ocupado para o pet ou profissional.');
           const r = db
             .prepare(
-              `INSERT INTO agendamento (pet_id, servico_id, inicio, fim, preco_centavos, status, observacoes, criado_por, criado_em, profissional_id,serie_id)
-           VALUES (?, ?, ?, ?, ?, 'agendado', ?, ?, ?, ?, ?)`
+              `INSERT INTO agendamento (pet_id, servico_id, inicio, fim, preco_centavos, status, observacoes, criado_por, criado_em, profissional_id,serie_id,estacao_id)
+           VALUES (?, ?, ?, ?, ?, 'agendado', ?, ?, ?, ?, ?,?)`
             )
             .run(
               d.petId,
@@ -215,7 +217,8 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
               u.id,
               agora(),
               d.profissionalId ?? null,
-              serieId
+              serieId,
+              d.estacaoId??null
             );
           const id = Number(r.lastInsertRowid);
           for (const l of linhas)
@@ -244,7 +247,8 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
         commandId: z.string().uuid(),
         revision: z.number().int().positive(),
         inicio: z.string().datetime({ offset: true }),
-        profissionalId: z.number().int().positive().nullable()
+        profissionalId: z.number().int().positive().nullable(),
+        estacaoId:z.number().int().positive().nullable().optional()
       }),
       req.body
     );
@@ -254,9 +258,9 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
       'agenda.reagendar.' + id,
       () => {
         const a = db
-          .prepare('SELECT pet_id,inicio,fim,status,revision FROM agendamento WHERE id=?')
+          .prepare('SELECT pet_id,inicio,fim,status,revision,estacao_id FROM agendamento WHERE id=?')
           .get(id) as
-          | { pet_id: number; inicio: string; fim: string; status: string; revision: number }
+          | { pet_id: number; inicio: string; fim: string; status: string; revision: number;estacao_id:number|null }
           | undefined;
         if (!a) throw naoEncontrado('Agendamento');
         if (!['agendado', 'confirmado'].includes(a.status) || a.revision !== d.revision)
@@ -281,9 +285,11 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
         )
           throw new ErroHttp(409, 'Horário ocupado.');
         validarDisponibilidade(db, d.profissionalId, inicio, fim);
+        const estacao=d.estacaoId===undefined?a.estacao_id:d.estacaoId;
+        validarEstacao(db,estacao,inicio,fim,id);
         db.prepare(
-          'UPDATE agendamento SET inicio=?,fim=?,profissional_id=?,revision=revision+1 WHERE id=?'
-        ).run(inicio, fim, d.profissionalId, id);
+          'UPDATE agendamento SET inicio=?,fim=?,profissional_id=?,estacao_id=?,revision=revision+1 WHERE id=?'
+        ).run(inicio, fim, d.profissionalId,estacao,id);
         auditar(db, u.id, 'reagendar', 'agendamento', id, { anterior: a.inicio, novo: inicio });
         return comProximos(db.prepare(SELECT_AGENDAMENTO + ' WHERE a.id=?').get(id) as Linha);
       },
