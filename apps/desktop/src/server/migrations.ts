@@ -387,7 +387,7 @@ CREATE TABLE pet_vacina(id INTEGER PRIMARY KEY,pet_id INTEGER NOT NULL REFERENCE
 CREATE INDEX vacina_pet ON pet_vacina(pet_id,aplicacao);
 CREATE INDEX vacina_proxima ON pet_vacina(proxima) WHERE arquivada_em IS NULL;
 CREATE TABLE lembrete_config(id INTEGER PRIMARY KEY CHECK(id=1),dias_banho INTEGER NOT NULL CHECK(dias_banho BETWEEN 1 AND 365),dias_vacina INTEGER NOT NULL CHECK(dias_vacina BETWEEN 0 AND 90));
-INSERT INTO lembrete_config VALUES(1,60,30);
+INSERT INTO lembrete_config(id,dias_banho,dias_vacina) VALUES(1,60,30);
 `
   }
 ];

@@ -1295,3 +1295,49 @@ describe('busca global e lembretes', () => {
     expect((await req('GET', '/api/hoje/lembretes?dia=2026-12-03', undefined, c)).status).toBe(403);
   });
 });
+
+describe('recursos operacionais UI',()=>{
+ it('CPF opcional validado, busca por homônimos e expansão sem expor CPF no resultado',async()=>{
+  await configurar();
+  const t=await req('POST','/api/tutores',{commandId:cmd(),nome:'Ana CPF',telefone:'11911112222',cpf:'529.982.247-25'});
+  expect(t.status).toBe(200);
+  expect((await req('GET','/api/tutores/'+t.json.id)).json.cpf).toBe('52998224725');
+  expect((await req('POST','/api/tutores',{commandId:cmd(),nome:'Inválido',telefone:'11911112223',cpf:'11111111111'})).status).toBe(400);
+  for(let i=0;i<10;i++)expect((await req('POST','/api/pets',{commandId:cmd(),tutorId:t.json.id,nome:'Thor',especie:'cao',porte:'P'})).status).toBe(200);
+  const inicial=await req('GET','/api/busca-global?q=52998224725');expect(inicial.json.pets).toHaveLength(8);
+  const mais=await req('GET','/api/busca-global?q=52998224725&limite=24');expect(mais.json.pets).toHaveLength(10);
+  expect(mais.json.tutores[0].cpf).toBeUndefined();
+ });
+ it('registra, edita, arquiva vacina e evita lembrete de dose anterior',async()=>{
+  await configurar();
+  const t=await req('POST','/api/tutores',{commandId:cmd(),nome:'Ana',telefone:'11911112222'});
+  const p=await req('POST','/api/pets',{commandId:cmd(),tutorId:t.json.id,nome:'Luna',especie:'cao',porte:'P'});
+  const url='/api/pets/'+p.json.id+'/vacinas';
+  expect((await req('POST',url,{commandId:cmd(),nome:'V10',aplicacao:'2026-01-01',proxima:'2025-12-31'})).status).toBe(400);
+  const v=await req('POST',url,{commandId:cmd(),nome:'V10',aplicacao:'2026-01-01',proxima:'2026-12-10'});
+  expect(v.status).toBe(200);
+  expect((await req('GET','/api/hoje/lembretes?dia=2026-12-03')).json.vacinas).toHaveLength(1);
+  const n=await req('POST',url,{commandId:cmd(),nome:'V10',aplicacao:'2026-12-02',proxima:'2027-12-02'});
+  expect(n.status).toBe(200);
+  expect((await req('GET','/api/hoje/lembretes?dia=2026-12-03')).json.vacinas).toHaveLength(0);
+  expect((await req('POST',url,{commandId:cmd(),vacinaId:n.json.id,nome:'V10',aplicacao:'2026-12-02',proxima:'2027-12-03'})).status).toBe(200);
+  expect((await req('POST',url+'/arquivar',{commandId:cmd(),vacinaId:v.json.id})).status).toBe(200);
+  expect((await req('GET',url)).json).toHaveLength(1);
+  expect((await req('GET',url,undefined,'')).status).toBe(401);
+ });
+ it('bloqueia conflito de estação inclusive na recorrência e reagendamento',async()=>{
+  await configurar();
+  const t=await req('POST','/api/tutores',{commandId:cmd(),nome:'Ana',telefone:'11911112222'});
+  const pets=[];for(const nome of ['Luna','Thor'])pets.push((await req('POST','/api/pets',{commandId:cmd(),tutorId:t.json.id,nome,especie:'cao',porte:'P'})).json.id);
+  const s=await req('POST','/api/servicos',{commandId:cmd(),nome:'Banho',categoria:'banho',tabela});
+  const est=await req('POST','/api/estacoes',{commandId:cmd(),nome:'Banheira 1',tipo:'banheira'});expect(est.status).toBe(200);
+  const criar=(petId:number,inicio:string)=>req('POST','/api/agenda',{commandId:cmd(),petId,servicoId:s.json.id,estacaoId:est.json.id,inicio});
+  const a=await criar(pets[0],'2026-12-03T13:00:00Z');expect(a.status).toBe(200);
+  expect((await criar(pets[1],'2026-12-03T13:30:00Z')).status).toBe(409);
+  const livre=await criar(pets[1],'2026-12-03T14:00:00Z');expect(livre.status).toBe(200);
+  expect((await req('POST','/api/agenda/'+livre.json.id+'/reagendar',{commandId:cmd(),revision:1,inicio:'2026-12-03T13:00:00Z',profissionalId:null})).status).toBe(409);
+  expect((await req('POST','/api/estacoes',{commandId:cmd(),id:est.json.id,nome:'Banheira 1',tipo:'banheira',ativa:false})).status).toBe(409);
+  expect((await req('POST','/api/lembretes/config',{commandId:cmd(),diasBanho:20,diasVacina:10})).status).toBe(200);
+  expect((await req('GET','/api/lembretes/config')).json).toEqual({diasBanho:20,diasVacina:10});
+ });
+});
