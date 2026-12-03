@@ -2,13 +2,12 @@ import { PetLoading } from '../Mascote.tsx';
 import { FotoCadastro } from '../FotoCadastro.tsx';
 import { EtapaIcone } from '../PetVisual.tsx';
 import { ROTULO_STATUS, type StatusAgendamento } from '@petshop/domain';
-import { PetAvatar } from '../PetVisual.tsx';
 import { useDados, Paginador } from '../useDados.tsx';
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, Plus, Search, Users } from 'lucide-react';
+import { Plus, Search, Users } from 'lucide-react';
 import { PORTES, ROTULO_PORTE } from '@petshop/domain';
 import { api } from '../api.ts';
-import { Campo, Dialogo, Erro, useEnvio, Vazio } from '../ui.tsx';
+import { Campo, Dialogo, Erro, useEnvio, Vazio, PetAvatar, PetCard, ChipServico, SeloAlerta } from '../ui.tsx';
 import { Pacotes } from './Pacotes.tsx';
 
 interface TutorLinha {
@@ -330,9 +329,9 @@ function FichaTutor({
       {t.pets.length === 0 && !novoPet && <p className="meta">Nenhum pet cadastrado ainda.</p>}
       <ul className="lista-pets">
         {t.pets.map((p) => (
-          <li key={p.id}>
+          <PetCard as="li" key={p.id}>
             <div className="pet-ficha-cabecalho">
-              <PetAvatar especie={p.especie} foto={p.temFoto ? '/api/fotos/pet/' + p.id : undefined} />
+              <PetAvatar nome={p.nome} especie={p.especie} foto={p.temFoto ? '/api/fotos/pet/' + p.id : undefined} />
               <div>
                 <strong>{p.nome}</strong>
                 <div className="meta">
@@ -388,12 +387,9 @@ function FichaTutor({
               </>
             )}
             {(p.alergias || p.temperamento) && (
-              <span className="aviso-pet">
-                <AlertTriangle size={14} aria-hidden />{' '}
-                {[p.alergias && `Alergias: ${p.alergias}`, p.temperamento].filter(Boolean).join(' · ')}
-              </span>
+              <SeloAlerta>{[p.alergias && `Alergias: ${p.alergias}`, p.temperamento].filter(Boolean).join(' · ')}</SeloAlerta>
             )}
-          </li>
+          </PetCard>
         ))}
       </ul>
     </div>
@@ -521,6 +517,7 @@ function HistoricoLista({ petId }: { petId: number }) {
       id: number;
       inicio: string;
       servico: string;
+      categorias?: string | null;
       status: StatusAgendamento;
       fotos: { id: string; tipo: 'antes' | 'depois'; em: string }[];
     }[]
@@ -535,7 +532,7 @@ function HistoricoLista({ petId }: { petId: number }) {
         ) : (
           lista.dados.map((a) => (
             <li key={a.id}>
-              <EtapaIcone status={a.status} /> {new Date(a.inicio).toLocaleString('pt-BR')} · {a.servico} ·{' '}
+              <EtapaIcone status={a.status} /> {new Date(a.inicio).toLocaleString('pt-BR')} · <ChipServico categorias={a.categorias}>{a.servico}</ChipServico> ·{' '}
               {ROTULO_STATUS[a.status]}
               {a.fotos.length > 0 && (
                 <div className="pet-historico-fotos" aria-label="Galeria do atendimento">

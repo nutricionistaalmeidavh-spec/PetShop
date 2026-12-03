@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { populate } from './demo-seed.mjs';
 
 const url = 'http://127.0.0.1:4790';
-const dir = 'qa/ui-baseline';
+const dir = process.env.PETSHOP_QA_DIR || 'qa/ui-baseline';
 const browser = await chromium.launch({ headless: true });
 await mkdir(dir, { recursive: true });
 try {

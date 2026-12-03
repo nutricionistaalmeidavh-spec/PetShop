@@ -1,3 +1,4 @@
+import { ChipServico } from '../ui.tsx';
 import { EtapaIcone } from '../PetVisual.tsx';
 import { ROTULO_STATUS, type StatusAgendamento } from '@petshop/domain';
 import { dataChave, eventosDia, colunasDia } from '../calendario.ts';
@@ -7,6 +8,7 @@ type Evento = {
   fim: string;
   pet: string;
   servico: string;
+  categorias?: string | null;
   profissional?: string | null;
   status: StatusAgendamento;
 };
@@ -53,7 +55,7 @@ function EventoBotao({
       <strong>
         <EtapaIcone status={e.status} /> {hora(e.inicio)} {e.pet}
       </strong>
-      <span>{e.servico}</span>
+      <ChipServico categorias={e.categorias}>{e.servico}</ChipServico>
       <small>
         {e.profissional ?? 'Sem atribuição'} · {ROTULO_STATUS[e.status]}
       </small>

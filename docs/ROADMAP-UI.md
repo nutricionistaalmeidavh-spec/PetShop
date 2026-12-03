@@ -30,11 +30,13 @@ Cada tela reformulada só é considerada pronta quando, **removendo o mascote e 
 
 ## UI-0 — Base e congelamento de referência
 
-- [ ] Capturas de QA de referência (antes) de todas as telas principais, versionadas em `qa/` para comparação.
-- [ ] Inventário de rotas, atalhos e ações atuais do menu lateral, com o destino de cada um na nova navegação (nada pode ficar sem caminho). Ver [inventário UI-0](../qa/UI-0-INVENTARIO.md); preparado, aguardando QA.
-- [ ] Atualizar `DESIGN.md` para refletir os tokens de runtime; documentação corrigida, aguardando QA.
+- [x] Capturas de QA de referência (antes) de todas as telas principais, versionadas em `qa/` para comparação.
+- [x] Inventário de rotas, atalhos e ações atuais do menu lateral, com o destino de cada um na nova navegação (nada pode ficar sem caminho). Ver [inventário UI-0](../qa/UI-0-INVENTARIO.md); QA Chromium concluído.
+- [x] Atualizar `DESIGN.md` para refletir os tokens de runtime; documentação atualizada conforme CSS de UI-1.
 
 ## UI-1 — Design system próprio
+
+Implementação na branch UI-1; checklist de aceite permanece aberto até testes e capturas serem confirmados. A aplicação transversal completa das cores em PDV e relatórios será consolidada nas respectivas fases.
 
 - [ ] Tokens em `styles.css` como fonte canônica: fundo creme `#FBF6EF`, superfície branca, verde-petróleo `#0F4D42` (marca/texto forte), laranja `#E2702A` (ação de destaque), tons de coluna por etapa.
 - [ ] Paleta fixa por serviço (banho, banho e tosa, tosa higiênica, hidratação e demais), com par texto/fundo que passa 4,5:1.

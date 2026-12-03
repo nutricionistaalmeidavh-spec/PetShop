@@ -3,7 +3,7 @@ import { useDados, Paginador } from '../useDados.tsx';
 import { useState } from 'react';
 import { api } from '../api.ts';
 import { xlsxParaCsv } from '../planilha.ts';
-import { Campo, Erro, useEnvio, HelpHeading } from '../ui.tsx';
+import { Campo, Erro, useEnvio, HelpHeading, Kpi } from '../ui.tsx';
 import { formatarCentavos as moeda, ROTULO_STATUS } from '@petshop/domain';
 const hoje = () => new Date().toLocaleDateString('sv-SE');
 function iso(d: string) {
@@ -138,10 +138,7 @@ function Indicadores() {
                 ).toFixed(1)
               ]
             ].map(([n, x]) => (
-              <div className="cartao indicador" key={n}>
-                <span className="meta">{n}</span>
-                <strong>{x}</strong>
-              </div>
+              <Kpi key={n} rotulo={n} valor={x} />
             ))}
           </div>
           <section className="cartao" aria-label="Indicadores especializados do petshop">
@@ -159,10 +156,7 @@ function Indicadores() {
                     .reduce((n, a) => n + a.quantidade, 0)
                 ]
               ].map(([n, x]) => (
-                <div className="pet-resumo" key={n}>
-                  <span>{n}</span>
-                  <strong>{x}</strong>
-                </div>
+                <Kpi key={n} rotulo={n} valor={x} />
               ))}
             </div>
             <div className="grade-2 pet-graficos">

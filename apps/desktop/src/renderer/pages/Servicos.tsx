@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Plus, Scissors } from 'lucide-react';
 import { formatarCentavos, PORTES, reaisParaCentavos, ROTULO_PORTE, type Porte } from '@petshop/domain';
 import { api } from '../api.ts';
-import { Campo, Dialogo, Erro, useEnvio, Vazio, HelpHint } from '../ui.tsx';
+import { Campo, Dialogo, Erro, useEnvio, Vazio, HelpHint, ChipServico } from '../ui.tsx';
 
 interface Servico {
   id: number;
@@ -73,7 +73,7 @@ export function Servicos({ podeGerenciar }: { podeGerenciar: boolean }) {
                       <ServicoIcone categoria={s.categoria} />
                       <div>
                         <strong>{s.nome}</strong>
-                        <div className="meta">{CATEGORIAS[s.categoria]}</div>
+                        <ChipServico categorias={s.categoria}>{CATEGORIAS[s.categoria] ?? 'Outro'}</ChipServico>
                       </div>
                     </div>
                   </td>

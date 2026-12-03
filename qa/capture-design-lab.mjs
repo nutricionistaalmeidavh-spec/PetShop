@@ -1,0 +1,20 @@
+import { chromium } from '@playwright/test';
+import { mkdir } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const browser = await chromium.launch({ headless: true });
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  await page.goto('http://127.0.0.1:5173/?design-system');
+  await page.getByRole('heading', { name: 'Balcão acolhedor', exact: true }).waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  assert(await page.evaluate(() => document.fonts.check('800 24px "Nunito Variable"')));
+  assert.equal(await page.locator('.ds-chip').count(), 7);
+  assert.equal(await page.locator('.ds-etapas [aria-current="step"]').count(), 2);
+  await mkdir('qa/ui1-after', { recursive: true });
+  await page.screenshot({ path: 'qa/ui1-after/00-design-system.png', fullPage: true, animations: 'disabled' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: 'qa/ui1-after/00-design-system-mobile.png', fullPage: true, animations: 'disabled' });
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+} finally {
+  await browser.close();
+}

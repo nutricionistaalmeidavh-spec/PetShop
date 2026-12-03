@@ -1,17 +1,49 @@
 /* Tokens canônicos (ver DESIGN.md) */
 :root {
-  --brand: #237b63;
-  --brand-navy: #142437;
-  --accent: #398b73;
-  --bg: #f5f7f6;
+  --brand: #0f4d42;
+  --brand-navy: #0f4d42;
+  --accent: #237b63;
+  --bg: #fbf6ef;
   --surface: #ffffff;
-  --text: #1b2433;
-  --muted: #5b6678;
-  --border: #dfe4ec;
-  --warning: #c77700;
-  --danger: #d12c2c;
-  --radius: 12px;
-  --sombra: 0 1px 2px rgb(8 26 53 / 6%), 0 4px 16px rgb(8 26 53 / 6%);
+  --text: #22352e;
+  --muted: #52665d;
+  --border: #e1d9cc;
+  --warning: #86430d;
+  --danger: #b42318;
+  --destaque: #e2702a;
+  --destaque-texto: #241307;
+  --radius: 18px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+  --sombra: 0 2px 4px rgb(15 77 66 / 4%), 0 8px 24px rgb(15 77 66 / 5%);
+  --font-titulo: 'Nunito Variable', system-ui, sans-serif;
+  --tipo-display: clamp(1.8rem, 3vw, 2.45rem);
+  --tipo-titulo: 1.42rem;
+  --tipo-subtitulo: 1.12rem;
+  --tipo-corpo: 1rem;
+  --tipo-legenda: 0.85rem;
+  --ds-banho-fg: #174e75;
+  --ds-banho-bg: #e3f0fa;
+  --ds-tosa-fg: #75451b;
+  --ds-tosa-bg: #fae9d5;
+  --ds-banho-tosa-fg: #493479;
+  --ds-banho-tosa-bg: #ede7fa;
+  --ds-hidratacao-fg: #225d45;
+  --ds-hidratacao-bg: #e3f1e5;
+  --ds-outro-fg: #46534c;
+  --ds-outro-bg: #edf0ec;
+  --ds-alerta-fg: #853b0b;
+  --ds-alerta-bg: #fcebd4;
+  --ds-chegou-fg: #6b4019;
+  --ds-chegou-bg: #fbebd5;
+  --ds-pronto-fg: #155a44;
+  --ds-pronto-bg: #dff1e5;
+  --ds-entregue-fg: #40544b;
+  --ds-entregue-bg: #e8eeea;
+  --ds-espera-fg: #4e5571;
+  --ds-espera-bg: #ececf8;
+  --ds-cancelado-fg: #9b2920;
+  --ds-cancelado-bg: #fce8e3;
   font-family:
     Inter,
     system-ui,
@@ -21,7 +53,7 @@
     sans-serif;
   color: var(--text);
   background: var(--bg);
-  font-size: 15px;
+  font-size: 16px;
 }
 * {
   box-sizing: border-box;
@@ -37,10 +69,10 @@ h4 {
   color: var(--brand-navy);
 }
 h1 {
-  font-size: 1.5rem;
+  font-size: var(--tipo-display);
 }
 h2 {
-  font-size: 1.1rem;
+  font-size: var(--tipo-titulo);
 }
 :focus-visible {
   outline: 3px solid color-mix(in srgb, var(--brand) 55%, white);
@@ -1643,4 +1675,81 @@ textarea:focus-visible {
     padding-right: 40px;
     min-height: 36px;
   }
+}
+
+/* UI-1 — fundação Balcão acolhedor. Não altera a navegação nem os fluxos. */
+h1, h2, h3, h4, .marca, .ds-kpi strong, .cartao-agenda .hora strong, .indicador strong {
+  font-family: var(--font-titulo);
+  font-weight: 800;
+  letter-spacing: -0.022em;
+}
+h3 { font-size: var(--tipo-subtitulo); }
+h4 { font-size: var(--tipo-corpo); }
+.meta { font-size: var(--tipo-legenda); }
+.pagina { max-width: 1440px; }
+.pagina-topo { padding-bottom: 0.65rem; border-bottom: 1px solid var(--border); }
+.conteudo { background: var(--bg); }
+.cartao, .tabela-rolagem, .cartao-agenda { border-radius: var(--radius); }
+.cartao { box-shadow: none; border: 1px solid var(--border); }
+.cartao-agenda { border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.cartao-acesso, .dialogo { border-radius: var(--radius-lg); }
+button, .botao, input:not([type='checkbox']):not([type='radio']), select { min-height: 44px; }
+.primario, .secundario, .perigo, .whatsapp, .botao { border-radius: 14px; }
+.pagina-topo .primario { background: var(--destaque); color: var(--destaque-texto); font-weight: 750; }
+.pagina-topo .primario:hover:not(:disabled) { background: #f09761; color: var(--destaque-texto); }
+.menu ul button { color: #f1f5ee; border-radius: var(--radius-pill); }
+.menu ul button.ativo { background: #e8f2e7; color: var(--brand-navy); box-shadow: none; }
+.menu .usuario small { color: #e1eee4; }
+.menu .usuario .icone { color: #ffffff; }
+.pet-avatar { width: 52px; height: 52px; border-radius: 18px; }
+.pet-avatar .ds-inicial { font-family: var(--font-titulo); font-weight: 850; font-size: 1.35rem; }
+.pet-avatar.pequeno .ds-inicial { font-size: 1rem; }
+.pet-avatar.pequeno { border-radius: 11px; }
+.ds-pet-card { min-width: 0; }
+.ds-chip, .ds-alerta { display: inline-flex; align-items: center; gap: 0.35rem; border-radius: var(--radius-pill); padding: 0.25rem 0.6rem; font-size: var(--tipo-legenda); font-weight: 650; max-width: 100%; overflow-wrap: anywhere; }
+.ds-servico-banho { color: var(--ds-banho-fg); background: var(--ds-banho-bg); }
+.ds-servico-tosa { color: var(--ds-tosa-fg); background: var(--ds-tosa-bg); }
+.ds-servico-banho-tosa { color: var(--ds-banho-tosa-fg); background: var(--ds-banho-tosa-bg); }
+.ds-servico-hidratacao { color: var(--ds-hidratacao-fg); background: var(--ds-hidratacao-bg); }
+.ds-servico-outro { color: var(--ds-outro-fg); background: var(--ds-outro-bg); }
+.ds-alerta { color: var(--ds-alerta-fg); background: var(--ds-alerta-bg); }
+.ds-alerta svg { flex-shrink: 0; }
+.pill-agendado, .pill-confirmado { color: var(--ds-espera-fg); background: var(--ds-espera-bg); }
+.pill-check_in { color: var(--ds-chegou-fg); background: var(--ds-chegou-bg); }
+.pill-em_banho { color: var(--ds-banho-fg); background: var(--ds-banho-bg); }
+.pill-em_tosa { color: var(--ds-tosa-fg); background: var(--ds-tosa-bg); }
+.pill-pronto { color: var(--ds-pronto-fg); background: var(--ds-pronto-bg); }
+.pill-entregue { color: var(--ds-entregue-fg); background: var(--ds-entregue-bg); }
+.pill-faltou, .pill-cancelado { color: var(--ds-cancelado-fg); background: var(--ds-cancelado-bg); }
+.status-check_in { border-left-color: var(--ds-chegou-fg); }
+.status-em_banho { border-left-color: var(--ds-banho-fg); }
+.status-em_tosa { border-left-color: var(--ds-tosa-fg); }
+.status-pronto { border-left-color: var(--ds-pronto-fg); }
+.status-entregue, .status-faltou, .status-cancelado { opacity: 1; }
+.ds-kpi { display: grid; gap: 0.4rem; padding: 1rem; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); min-width: 0; }
+.ds-kpi strong { color: var(--brand-navy); font-size: clamp(1.4rem, 2.3vw, 2rem); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; line-height: 1.2; }
+.ds-kpi .meta { color: var(--muted); }
+.ds-kpi[data-status='check_in'] { background: var(--ds-chegou-bg); }
+.ds-kpi[data-status='em_banho'] { background: var(--ds-banho-bg); }
+.ds-kpi[data-status='em_tosa'] { background: var(--ds-tosa-bg); }
+.ds-kpi[data-status='pronto'] { background: var(--ds-pronto-bg); }
+.ds-kpi[data-status='entregue'] { background: var(--ds-entregue-bg); }
+.ds-kpi[data-status='agendado'] { background: var(--ds-espera-bg); }
+.ds-kpi[data-status] .meta, .ds-kpi[data-status] strong { color: var(--text); }
+.ds-etapas { list-style: none; display: flex; gap: 4px; margin: 0.6rem 0; padding: 0; max-width: 320px; }
+.ds-etapas li { height: 6px; flex: 1; background: #d9e2dc; border-radius: 999px; }
+.ds-etapas li[aria-current='step'] { background: var(--brand); height: 9px; }
+.ds-lembrete { display: flex; gap: 0.6rem; align-items: flex-start; background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--destaque); padding: 0.85rem; border-radius: 16px; }
+.ds-lembrete p { margin: 0.25rem 0 0; color: var(--muted); }
+.ds-lembrete > svg { color: var(--warning); flex-shrink: 0; }
+.ds-lab { max-width: 1050px; margin: auto; padding: 2rem; }
+.ds-lab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin: 1rem 0; }
+.ds-lab .ds-pet-card { padding: 1rem; border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius-lg); }
+@media (pointer: coarse) {
+  .help-trigger, .icone, .link { min-height: 44px; min-width: 44px; }
+  .campo-com-ajuda > label > span { min-height: 44px; padding-right: 48px; }
+}
+@media (max-width: 760px) {
+  .menu ul button.ativo { border-radius: 12px; }
+  .ds-lab { padding: 1rem; }
 }

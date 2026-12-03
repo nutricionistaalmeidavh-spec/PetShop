@@ -1,9 +1,8 @@
 import { PetLoading } from '../Mascote.tsx';
 import { confirmarOperacao } from '../GuiaPet.tsx';
-import { PetAvatar, EtapaIcone } from '../PetVisual.tsx';
+import { EtapaIcone } from '../PetVisual.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  AlertTriangle,
   CalendarPlus,
   ChevronLeft,
   ChevronRight,
@@ -13,7 +12,7 @@ import {
 import { formatarCentavos, ROTULO_PORTE, ROTULO_STATUS, type StatusAgendamento } from '@petshop/domain';
 import { api, ErroApi } from '../api.ts';
 import { enfileirar, habilitado, lerFila, type Escopo, type ComandoFila } from '../fila.ts';
-import { Campo, Dialogo, Erro, useEnvio, Vazio } from '../ui.tsx';
+import { Campo, Dialogo, Erro, useEnvio, Vazio, PetAvatar, PetCard, ChipServico, SeloAlerta, Kpi, BarraEtapas } from '../ui.tsx';
 import { useDados, Paginador } from '../useDados.tsx';
 import { Anexos } from './Anexos.tsx';
 import { CalendarioAgenda } from './CalendarioAgenda.tsx';
@@ -39,6 +38,7 @@ interface Agendamento {
   telefone: string;
   aceitaWhatsapp: boolean;
   servico: string;
+  categorias?: string | null;
   profissional?: string | null;
   profissionalId?: number | null;
   acerto?: string | null;
@@ -292,13 +292,7 @@ export function Agenda({
       {itens !== null && filtrados.length > 0 && (
         <section className="pet-resumo-grid" aria-label="Resumo operacional da agenda">
           {(['agendado', 'check_in', 'em_banho', 'em_tosa', 'pronto', 'entregue'] as const).map((s) => (
-            <div className="pet-resumo" key={s}>
-              <span className="pet-item">
-                <EtapaIcone status={s} />
-                {ROTULO_STATUS[s]}
-              </span>
-              <strong>{filtrados.filter((a) => a.status === s).length}</strong>
-            </div>
+            <Kpi key={s} status={s} rotulo={<span className="pet-item"><EtapaIcone status={s} />{ROTULO_STATUS[s]}</span>} valor={filtrados.filter((a) => a.status === s).length} />
           ))}
         </section>
       )}
@@ -498,9 +492,9 @@ function CartaoAgendamento(props: {
         <small>até {hora(a.fim)}</small>
         <small>{new Date(a.inicio).toLocaleDateString('pt-BR')}</small>
       </div>
-      <div className="corpo">
+      <PetCard as="div" className="corpo">
         <div className="linha-titulo">
-          <PetAvatar especie={a.especie} foto={a.temFoto ? '/api/fotos/pet/' + a.petId : undefined} />
+          <PetAvatar nome={a.pet} especie={a.especie} foto={a.temFoto ? '/api/fotos/pet/' + a.petId : undefined} />
           <h3>{a.pet}</h3>
           <span className={`pill pill-${a.status}`}>
             <EtapaIcone status={a.status} />
@@ -509,7 +503,7 @@ function CartaoAgendamento(props: {
         </div>
         <p className="meta">
           {a.raca && a.raca + ' · '}
-          {a.servico} · {ROTULO_PORTE[a.porte]} · {formatarCentavos(a.precoCentavos)} · Tutor: {a.tutor}
+          <ChipServico categorias={a.categorias}>{a.servico}</ChipServico> · {ROTULO_PORTE[a.porte]} · {formatarCentavos(a.precoCentavos)} · Tutor: {a.tutor}
           {a.profissional ? ' · ' + a.profissional : ''}
         </p>
         <div className="pet-item meta">
@@ -517,11 +511,9 @@ function CartaoAgendamento(props: {
           {hora(a.fim)}
         </div>
         {(a.alergias || a.temperamento) && (
-          <p className="aviso-pet">
-            <AlertTriangle size={14} aria-hidden />{' '}
-            {[a.alergias && `Alergias: ${a.alergias}`, a.temperamento].filter(Boolean).join(' · ')}
-          </p>
+          <SeloAlerta>{[a.alergias && `Alergias: ${a.alergias}`, a.temperamento].filter(Boolean).join(' · ')}</SeloAlerta>
         )}
+        <BarraEtapas status={a.status} categorias={a.categorias} />
         {a.observacoes && <p className="meta">{a.observacoes}</p>}
         {props.podeAgendar && a.status === 'pronto' && (
           <Campo
@@ -664,7 +656,7 @@ function CartaoAgendamento(props: {
           )}
         {pendente && <p role="status">Ação aguardando sincronização. Não avance até a confirmação.</p>}
         <Erro erro={envio.erro} />
-      </div>
+      </PetCard>
     </li>
   );
 }
