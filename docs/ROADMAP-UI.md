@@ -74,6 +74,8 @@ Implementação na branch UI-2/3: estados reais, incluindo tosa (sem secagem fic
 
 ## UI-4 — Ficha do pet em painel lateral
 
+Implementação em validação: painel lateral com dados reais, abas e ações rápidas; perfil restrito para banhista com dados do atendimento atribuído. Ficha completa e edição originais preservadas. Vacinas não têm entidade cadastrada, portanto apenas aviso explícito; documentos são ordens de serviço existentes.
+
 - [ ] Clicar em qualquer pet (Hoje, busca, agenda, PDV) abre um **painel lateral** sem sair da tela.
 - [ ] Topo: foto grande, nome, raça/porte/peso, tutor com telefone, selos de alerta em destaque.
 - [ ] Linha do tempo de atendimentos com cor do serviço, data, valor e fotos antes/depois.
@@ -81,6 +83,8 @@ Implementação na branch UI-2/3: estados reais, incluindo tosa (sem secagem fic
 - [ ] Ficha completa reorganizada como perfil (abas: Resumo, Histórico, Vacinas, Fotos, Documentos).
 
 ## UI-5 — Agenda reformulada
+
+Implementação em validação: lista original, jornada diária, linha por profissional, painel operacional legado, semana e mês. Sem cadastro de mesas/estações; agrupamento por profissional real e sem atribuição. Minutos reservados são união de intervalos ativos, não jornada contratual.
 
 - [ ] Duas visões: **Jornada** (a mesma da tela Hoje, para qualquer dia) e **Por mesa/profissional** (linha do tempo horizontal inspirada na direção B, com ocupação por linha).
 - [ ] Blocos de agendamento com avatar do pet e cor do serviço; linha do "agora".

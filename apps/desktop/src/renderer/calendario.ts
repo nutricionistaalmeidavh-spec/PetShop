@@ -68,3 +68,13 @@ export function colunasDia<T extends EventoCalendario>(eventos: T[], dia: string
     });
   return { itens, faixas: Math.max(1, finais.length) };
 }
+
+/** União de intervalos em minutos: sobreposições não contam duas vezes. */
+export function minutosOcupados(intervalos: {inicio:number;fim:number}[]) {
+  let total=0, fim=0;
+  for(const i of [...intervalos].sort((a,b)=>a.inicio-b.inicio)) {
+    total+=Math.max(0,i.fim-Math.max(i.inicio,fim));
+    fim=Math.max(fim,i.fim);
+  }
+  return total;
+}

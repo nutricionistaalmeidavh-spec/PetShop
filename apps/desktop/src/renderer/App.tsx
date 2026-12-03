@@ -13,6 +13,8 @@ import {
   Plus
 } from 'lucide-react';
 import { ROTULO_PERFIL, type Perfil, type Permissao } from '@petshop/domain';
+import { PerfilPet } from './PerfilPet.tsx';
+import type { PetReferencia } from './perfilPet.ts';
 import { BuscaGlobal } from './BuscaGlobal.tsx';
 import type { DestinoBusca, ResultadoBusca } from './navegacao.ts';
 import { TaxiPetIcone } from './PetVisual.tsx';
@@ -58,6 +60,8 @@ export function App() {
   const [destino, setDestino] = useState<DestinoBusca | null>(null);
   const [checkinTick, setCheckinTick] = useState(0);
   const [filaTick, setFilaTick] = useState(0);
+  const [perfilPet,setPerfilPet]=useState<PetReferencia|null>(null);
+  const [agendaTick,setAgendaTick]=useState(0);
   const empresaId = estado?.identidade?.empresaId;
   const unidadeId = estado?.identidade?.unidadeId;
   const usuarioId = estado?.usuario?.id;
@@ -159,7 +163,8 @@ export function App() {
   }
   function escolher(r: ResultadoBusca) {
     const nonce = Date.now();
-    if (r.tipo === 'pet' || r.tipo === 'tutor') {
+    if(r.tipo==='pet' && pode('tutores.ler')) {setPerfilPet({id:Number(r.id),tutorId:r.tutorId,nome:r.nome,tutor:r.tutor??'',especie:r.especie,raca:r.raca,temFoto:!!r.temFoto});return;}
+    if (r.tipo === 'tutor') {
       if (atual === 'pdv' && pode('erp.vender') && r.tipo === 'tutor') {
         setDestino({ resultado: r, nonce });
         return;
@@ -234,6 +239,7 @@ export function App() {
             onClick={async () => {
               await api('POST', '/api/logout');
               ir('hoje');
+              setPerfilPet(null);
               setCheckinTick(0);
               void carregar();
             }}
@@ -295,12 +301,15 @@ export function App() {
             pagina={atual as 'pdv' | 'estoque' | 'financeiro'}
             admin={pode('erp.gerenciar')}
             destino={destino}
+            aoAbrirPet={setPerfilPet}
           />
         )}
         {(atual === 'agenda' || atual === 'hoje') && pode('agenda.ler') && (
           <Agenda
             key={atual + ':' + (destino?.resultado.tipo === 'agendamento' ? destino.nonce : 0)}
             central={atual === 'hoje'}
+            aoAbrirPet={setPerfilPet}
+            agendaTick={agendaTick}
             destino={atual === 'agenda' ? destino : null}
             checkinTick={atual === 'hoje' ? checkinTick : 0}
             usuarioNome={usuario.nome}
@@ -331,6 +340,7 @@ export function App() {
           <Sistema modoLan={estado.modoLan} licencaComercial={estado.licencaComercial} />
         )}
       </main>
+      {perfilPet&&<PerfilPet key={perfilPet.id} pet={perfilPet} aoFechar={()=>setPerfilPet(null)} podeTutor={pode('tutores.ler')} podeHistorico={pode('agenda.escrever')} podeAgendar={pode('agenda.escrever')} podeVender={pode('erp.vender')} aoFicha={id=>{setPerfilPet(null);setDestino({resultado:{tipo:'tutor',id:String(id),nome:''},nonce:Date.now()});setPagina('tutores');}} aoVenda={(id,nome)=>{setPerfilPet(null);setDestino({resultado:{tipo:'tutor',id:String(id),nome},nonce:Date.now()});setPagina('pdv');}} aoAgendar={()=>setAgendaTick(n=>n+1)}/>}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import type { PetReferencia } from '../perfilPet.ts';
 import type { DestinoBusca } from '../navegacao.ts';
 import { Mascote, PetLoading } from '../Mascote.tsx';
 import { confirmarOperacao } from '../GuiaPet.tsx';
@@ -56,6 +57,8 @@ type Tutor = { id: number; nome: string };
 type Atendimento = {
   id: number;
   pet: string;
+  petId: number;
+  tutorId: number;
   tutor: string;
   precoCentavos: number;
   status: string;
@@ -97,8 +100,10 @@ const formaOp = (
 export function Comercial({
   pagina,
   admin,
-  destino
+  destino,
+  aoAbrirPet
 }: {
+  aoAbrirPet?: (pet:PetReferencia)=>void;
   pagina: 'pdv' | 'estoque' | 'financeiro';
   admin: boolean;
   destino?: DestinoBusca | null;
@@ -138,6 +143,7 @@ export function Comercial({
             refresh={refresh}
             admin={admin}
             destino={destino}
+            aoAbrirPet={aoAbrirPet}
           />
         </>
       )}
@@ -242,8 +248,10 @@ function PDV({
   caixa,
   refresh,
   admin,
-  destino
+  destino,
+  aoAbrirPet
 }: {
+  aoAbrirPet?: (pet:PetReferencia)=>void;
   destino?: DestinoBusca | null;
   produtos: Produto[];
   caixa: Caixa | null;
@@ -366,6 +374,7 @@ function PDV({
       );
     } else if (r.tipo === 'tutor') {
       setTutor(String(r.id));
+      setTutorEscolhido({id:Number(r.id),nome:r.nome});
       setBuscaTutor(r.nome);
     }
   }, [destino, caixa]);
@@ -635,6 +644,7 @@ function PDV({
                 <tr>
                   <td>
                     Serviço: {selecionado.pet}
+                    {aoAbrirPet&&<button type="button" className="link" onClick={()=>aoAbrirPet({id:selecionado.petId,tutorId:selecionado.tutorId,nome:selecionado.pet,tutor:selecionado.tutor})}>Perfil de {selecionado.pet}</button>}
                     {selecionado.servico && (
                       <div>
                         <ChipServico categorias={selecionado.categorias}>{selecionado.servico}</ChipServico>

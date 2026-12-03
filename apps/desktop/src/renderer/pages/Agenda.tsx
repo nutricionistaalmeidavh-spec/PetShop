@@ -1,3 +1,4 @@
+import type { PetReferencia } from '../perfilPet.ts';
 import type { DestinoBusca } from '../navegacao.ts';
 import { PetLoading } from '../Mascote.tsx';
 import { confirmarOperacao } from '../GuiaPet.tsx';
@@ -23,13 +24,14 @@ import {
 } from '../ui.tsx';
 import { useDados, Paginador } from '../useDados.tsx';
 import { Anexos } from './Anexos.tsx';
-import { CalendarioAgenda } from './CalendarioAgenda.tsx';
+import { CalendarioAgenda, LinhaProfissionais } from './CalendarioAgenda.tsx';
 import { ReembolsoValores, valoresVazios, pagamentosReembolso, somaReembolso } from '../ReembolsoValores.tsx';
 import { intervaloAgenda, navegar, somarDias, dataChave } from '../calendario.ts';
 
 interface Agendamento {
   id: number;
   petId: number;
+  tutorId?: number;
   inicio: string;
   fim: string;
   status: StatusAgendamento;
@@ -81,8 +83,12 @@ export function Agenda({
   usuarioNome = '',
   podeLembretes = false,
   aoAbrirTutor,
-  aoAbrirAgenda
+  aoAbrirAgenda,
+  aoAbrirPet,
+  agendaTick=0
 }: {
+  aoAbrirPet?: (pet:PetReferencia)=>void;
+  agendaTick?:number;
   central?: boolean;
   destino?: DestinoBusca | null;
   checkinTick?: number;
@@ -100,6 +106,9 @@ export function Agenda({
   const [periodo, setPeriodo] = useState(1);
   const [filtro, setFiltro] = useState('');
   const [painel, setPainel] = useState(false);
+  const [visao,setVisao]=useState<'lista'|'jornada'|'profissionais'>('lista');
+  const [equipe,setEquipe]=useState<{id:number;nome:string}[]>([]);
+  useEffect(()=>{if(podeAgendar)void api<{id:number;nome:string}[]>('GET','/api/profissionais').then(setEquipe).catch(()=>setEquipe([]));},[podeAgendar]);
   const [selecionado, setSelecionado] = useState<number | null>(
     destino?.resultado.tipo === 'agendamento' ? Number(destino.resultado.id) : null
   );
@@ -110,8 +119,10 @@ export function Agenda({
   const arraste = useRef<{ a: Agendamento; mudar: (s: StatusAgendamento) => void } | null>(null);
   const [novoDia, setNovoDia] = useState(dia),
     [novoHorario, setNovoHorario] = useState('09:00');
+  const [novoProfissional,setNovoProfissional]=useState<number|undefined>();
   const intervalo = intervaloAgenda(dia, periodo);
-  const abrirNovo = (d = dia, h = '09:00') => {
+  const abrirNovo = (d = dia, h = '09:00', profissionalId?:number) => {
+    setNovoProfissional(profissionalId);
     setNovoDia(d);
     setNovoHorario(h);
     setNovo(true);
@@ -149,7 +160,7 @@ export function Agenda({
     void carregar();
     const timer = setInterval(() => void carregar(), 15000);
     return () => clearInterval(timer);
-  }, [carregar]);
+  }, [carregar,agendaTick]);
 
   const titulo =
     periodo === 30
@@ -172,6 +183,7 @@ export function Agenda({
     setDia(d);
     setPeriodo(1);
     setPainel(false);
+    setVisao('lista');
     setSelecionado(null);
   };
 
@@ -248,6 +260,7 @@ export function Agenda({
                 onChange={(e) => {
                   setPeriodo(Number(e.target.value));
                   setPainel(false);
+                  setVisao('lista');
                   setSelecionado(null);
                 }}
               >
@@ -269,7 +282,7 @@ export function Agenda({
                 <option value="sem">Sem atribuição</option>
                 {[
                   ...new Map(
-                    (itens ?? [])
+                    [...equipe.map(p=>({profissionalId:p.id,profissional:p.nome})),...(itens ?? [])]
                       .filter((a) => a.profissionalId != null)
                       .map((a) => [String(a.profissionalId), a.profissional ?? 'Profissional'])
                   ).entries()
@@ -284,6 +297,7 @@ export function Agenda({
               </select>
             </Campo>
           </div>
+          {periodo===1&&<div className="acoes agenda-visoes" aria-label="Visão da agenda">{(['lista','jornada','profissionais'] as const).map(v=><button key={v} type="button" className={visao===v&&!painel?'primario':'secundario'} aria-pressed={visao===v&&!painel} onClick={()=>{setPainel(false);setVisao(v);setSelecionado(null);}}>{{lista:'Lista',jornada:'Jornada',profissionais:'Por profissional'}[v]}</button>)}</div>}
           <div className="acoes">
             <button
               type="button"
@@ -329,6 +343,7 @@ export function Agenda({
             <CartaoAgendamento
               a={detalhe}
               podeAgendar={podeAgendar}
+              aoAbrirPet={aoAbrirPet}
               modelos={modelos}
               escopo={escopo}
               podeReembolsar={podeReembolsar}
@@ -404,7 +419,8 @@ export function Agenda({
           }
         />
       )}
-      {central && itens !== null && (
+      {!central&&periodo===1&&visao==='profissionais'&&!painel&&itens!==null&&<LinhaProfissionais dia={dia} eventos={filtrados} equipe={equipe.filter(p=>!filtro||String(p.id)===filtro)} aoAbrir={setSelecionado} aoNovo={podeAgendar?abrirNovo:undefined}/>}
+      {(central || (periodo===1&&visao==='jornada'&&!painel)) && itens !== null && (
         <div className="hoje-jornada" aria-label="Jornada dos pets">
           {(
             [
@@ -423,9 +439,10 @@ export function Agenda({
                 key={col.id}
                 className={'hoje-coluna hoje-' + col.id}
                 aria-label={col.nome}
+                onDragEnter={(e)=>{if(arraste.current?.a.proximos.includes(col.id)&&col.id!=='cancelado')e.preventDefault();}}
                 onDragOver={(e) => {
                   const r = arraste.current;
-                  if (r && r.a.proximos.includes(col.id) && col.id !== 'cancelado') e.preventDefault();
+                  if (r && r.a.proximos.includes(col.id) && col.id !== 'cancelado') { e.preventDefault(); e.dataTransfer.dropEffect='move'; }
                 }}
                 onDrop={(e) => {
                   e.preventDefault();
@@ -439,7 +456,7 @@ export function Agenda({
                   r.mudar(col.id);
                 }}
               >
-                <h2>
+                <h2 data-testid={'etapa-'+col.id}>
                   {col.nome} <span>{rows.length}</span>
                 </h2>
                 <ul className="lista-agenda">
@@ -448,7 +465,8 @@ export function Agenda({
                       key={a.id}
                       a={a}
                       podeAgendar={podeAgendar}
-                      modelos={modelos}
+                      aoAbrirPet={aoAbrirPet}
+              modelos={modelos}
                       escopo={escopo}
                       podeReembolsar={podeReembolsar}
                       aoAtualizar={(n) => setItens((l) => l?.map((x) => (x.id === n.id ? n : x)) ?? null)}
@@ -500,7 +518,7 @@ export function Agenda({
           )}
         </Dialogo>
       )}
-      {!central && (periodo === 1 || painel) && (
+      {!central && (painel || (periodo === 1 && visao==='lista')) && (
         <div className={painel ? 'painel-operacional' : ''}>
           {(painel
             ? ([
@@ -530,7 +548,8 @@ export function Agenda({
                       key={a.id}
                       a={a}
                       podeAgendar={podeAgendar}
-                      modelos={modelos}
+                      aoAbrirPet={aoAbrirPet}
+              modelos={modelos}
                       escopo={escopo}
                       podeReembolsar={podeReembolsar}
                       aoAtualizar={(n) => setItens((l) => l?.map((x) => (x.id === n.id ? n : x)) ?? null)}
@@ -548,6 +567,7 @@ export function Agenda({
         <NovoAgendamento
           dia={novoDia}
           horarioInicial={novoHorario}
+          profissionalInicial={novoProfissional}
           aoSalvar={() => {
             setNovo(false);
             void carregar();
@@ -578,6 +598,7 @@ function CartaoAgendamento(props: {
   aoAtualizar: (a: Agendamento) => void;
   aoConflito: () => void;
   aoCancelar: () => void;
+  aoAbrirPet?: (pet:PetReferencia)=>void;
   aoArrastar?: (mudar: (s: StatusAgendamento) => void) => void;
   aoFimArraste?: () => void;
 }) {
@@ -705,7 +726,7 @@ function CartaoAgendamento(props: {
             especie={a.especie}
             foto={a.temFoto ? '/api/fotos/pet/' + a.petId : undefined}
           />
-          <h3>{a.pet}</h3>
+          <h3>{props.aoAbrirPet?<button type="button" className="link pet-nome-link" onClick={()=>props.aoAbrirPet?.({id:a.petId,tutorId:a.tutorId,nome:a.pet,tutor:a.tutor,especie:a.especie,raca:a.raca,porte:a.porte,temFoto:a.temFoto,alergias:a.alergias,temperamento:a.temperamento,telefone:a.telefone})}>{a.pet}</button>:a.pet}</h3>
           <span className={`pill pill-${a.status}`}>
             <EtapaIcone status={a.status} />
             {ROTULO_STATUS[a.status]}
@@ -915,25 +936,29 @@ interface Servico {
   tabela: Record<PetBusca['porte'], { precoCentavos: number; duracaoMin: number }>;
 }
 
-function NovoAgendamento({
+export function NovoAgendamento({
   dia,
   horarioInicial = '09:00',
+  petInicial,
+  profissionalInicial,
   aoSalvar
 }: {
   dia: string;
   horarioInicial?: string;
+  petInicial?:PetBusca;
+  profissionalInicial?:number;
   aoSalvar: () => void;
 }) {
-  const [busca, setBusca] = useState('');
+  const [busca, setBusca] = useState(petInicial?.nome??'');
   const listaPets = useDados<PetBusca[]>('/api/pets?busca=' + encodeURIComponent(busca) + '&porPagina=8', []);
   const pets = listaPets.dados;
-  const [pet, setPet] = useState<PetBusca | null>(null);
+  const [pet, setPet] = useState<PetBusca | null>(petInicial??null);
   const [servicos, setServicos] = useState<Servico[] | null>(null);
   const [servicoId, setServicoId] = useState('');
   const [adicionais, setAdicionais] = useState<number[]>([]);
   const [intervalo, setIntervalo] = useState(0);
   const [quantidade, setQuantidade] = useState(4);
-  const [profissional, setProfissional] = useState('');
+  const [profissional, setProfissional] = useState(profissionalInicial?String(profissionalInicial):'');
   const [equipe, setEquipe] = useState<{ id: number; nome: string }[]>([]);
   useEffect(() => {
     void api<{ id: number; nome: string }[]>('GET', '/api/profissionais')

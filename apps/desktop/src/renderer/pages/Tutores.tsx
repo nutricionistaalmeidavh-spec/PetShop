@@ -5,7 +5,7 @@ import { ROTULO_STATUS, type StatusAgendamento } from '@petshop/domain';
 import { useDados, Paginador } from '../useDados.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import { Plus, Search, Users } from 'lucide-react';
-import { PORTES, ROTULO_PORTE } from '@petshop/domain';
+import { PORTES, ROTULO_PORTE, formatarCentavos } from '@petshop/domain';
 import { api } from '../api.ts';
 import {
   Campo,
@@ -529,7 +529,7 @@ function Historico({ petId }: { petId: number }) {
     </div>
   );
 }
-function HistoricoLista({ petId }: { petId: number }) {
+export function HistoricoLista({ petId, modo = 'historico' }: { petId: number; modo?: 'historico' | 'fotos' | 'documentos' }) {
   const lista = useDados<
     {
       id: number;
@@ -537,6 +537,7 @@ function HistoricoLista({ petId }: { petId: number }) {
       servico: string;
       categorias?: string | null;
       status: StatusAgendamento;
+      precoCentavos: number;
       fotos: { id: string; tipo: 'antes' | 'depois'; em: string }[];
     }[]
   >('/api/pets/' + petId + '/historico', []);
@@ -544,15 +545,18 @@ function HistoricoLista({ petId }: { petId: number }) {
     <>
       <Erro erro={lista.erro} />
       <Paginador lista={lista} />
-      <ul>
+      {modo==='fotos' && !lista.carregando && lista.dados.length>0 && !lista.dados.some(a=>a.fotos.length) && <p className="meta">Nenhuma foto nesta página do histórico.</p>}
+      <ul className="perfil-timeline">
         {lista.dados.length === 0 && !lista.carregando ? (
           <li>Sem atendimentos</li>
         ) : (
-          lista.dados.map((a) => (
+          lista.dados.filter(a => modo !== 'fotos' || a.fotos.length > 0).map((a) => (
             <li key={a.id}>
               <EtapaIcone status={a.status} /> {new Date(a.inicio).toLocaleString('pt-BR')} ·{' '}
               <ChipServico categorias={a.categorias}>{a.servico}</ChipServico> · {ROTULO_STATUS[a.status]}
-              {a.fotos.length > 0 && (
+              {modo !== 'fotos' && <p className="meta">Valor do serviço: {formatarCentavos(a.precoCentavos)}</p>}
+              {modo === 'documentos' && <a className="botao secundario" href={'/api/relatorios/ordem/' + a.id + '.pdf'} download>Ordem de serviço PDF</a>}
+              {modo !== 'documentos' && a.fotos.length > 0 && (
                 <div className="pet-historico-fotos" aria-label="Galeria do atendimento">
                   {(['antes', 'depois'] as const).map((tipo) => (
                     <div key={tipo}>
