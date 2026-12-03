@@ -2,6 +2,8 @@
 
 Escopo: desenvolvimento, operação, segurança, qualidade, instalação e manutenção do sistema. Núcleo local, self-hosted, sem serviços pagos obrigatórios. Landing page, anúncios, campanhas, materiais promocionais, publicação em marketplaces e definição de estratégia comercial não são entregas deste projeto. Licenciamento comercial e telemetria são decisões opcionais separadas, não bloqueiam a entrega técnica. Documentação operacional e screenshots para QA permanecem no escopo.
 
+A reformulação visual da interface está em [`ROADMAP-UI.md`](ROADMAP-UI.md).
+
 Este documento consolida o roadmap após o merge P0–P3 do PR #2 (385e8c0). Marque [x] somente para código entregue com validação automatizada correspondente; homologação física é separada. O histórico anterior permanece no Git.
 
 ## P0 — Fundação
