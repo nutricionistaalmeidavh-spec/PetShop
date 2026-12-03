@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 type Fonte = {
@@ -13,7 +13,7 @@ type Fonte = {
 let cache: { regular: Fonte; bold: Fonte } | undefined;
 function carregar(nome: string): Fonte {
   const pasta =
-    typeof __dirname === 'string'
+    typeof __dirname === 'string' && existsSync(join(__dirname, 'fonts', nome + '.ttf'))
       ? join(__dirname, 'fonts')
       : fileURLToPath(new URL('./vendor/fonts/', import.meta.url));
   const dados = readFileSync(join(pasta, nome + '.ttf'));
