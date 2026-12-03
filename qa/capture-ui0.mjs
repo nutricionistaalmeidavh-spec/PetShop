@@ -30,7 +30,11 @@ try {
   ];
   async function screenshot(name) {
     await page.waitForLoadState('networkidle');
-    await page.getByText(/^Carregando(?:.*)…$/).filter({ visible: true }).first().waitFor({ state: 'hidden', timeout: 15000 });
+    await page
+      .getByText(/^Carregando(?:.*)…$/)
+      .filter({ visible: true })
+      .first()
+      .waitFor({ state: 'hidden', timeout: 15000 });
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: dir + '/' + name + '.png', animations: 'disabled' });
   }
@@ -39,7 +43,11 @@ try {
   if (await page.getByRole('heading', { name: 'Hoje no petshop' }).count()) {
     await page.getByLabel('Jornada dos pets').waitFor();
     if (process.env.PETSHOP_QA_ETAPAS === '1') {
-      await page.getByRole('region', { name: 'Na secagem', exact: true }).getByTestId('agendamento').first().waitFor();
+      await page
+        .getByRole('region', { name: 'Na secagem', exact: true })
+        .getByTestId('agendamento')
+        .first()
+        .waitFor();
     }
     await screenshot('00-hoje');
     await page.keyboard.press('Control+k');
