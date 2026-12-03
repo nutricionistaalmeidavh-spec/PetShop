@@ -204,4 +204,25 @@ export async function populate(ctx) {
     });
   for (const [i, nome] of ['Mariana Lima', 'Rafael Costa', 'Juliana Santos', 'Bruna Alves'].entries())
     await post('/api/usuarios', { nome, login: 'demo-equipe-' + i, senha: randomUUID(), perfil: 'banhista' });
+  if (process.env.PETSHOP_QA_ETAPAS === '1') {
+    const estacoes = [];
+    for (const [nome, tipo] of [['Banheira 01', 'banheira'], ['Secador 01', 'secador'], ['Mesa 01', 'mesa']]) {
+      estacoes.push(await post('/api/estacoes', { nome, tipo }));
+    }
+    const reservas = ['em_banho', 'em_secagem', 'em_tosa'].map((etapa, i) => ({
+      etapa, estacaoId: estacoes[i].id, inicioMin: i * 15, duracaoMin: 15
+    }));
+    for (let i = 0; i < 2; i++) {
+      const a = await post('/api/agenda', {
+        petId: pets[i].id, servicoId: services[1].id, inicio: today + (i ? 'T15:15:00-03:00' : 'T15:00:00-03:00'), reservas
+      });
+      if (!i) {
+        let revision = 1;
+        for (const para of ['check_in', 'em_banho', 'em_secagem']) {
+          const v = await post('/api/agenda/' + a.id + '/status', { para, revision });
+          revision = v.revision;
+        }
+      }
+    }
+  }
 }

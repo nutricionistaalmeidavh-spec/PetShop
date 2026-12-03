@@ -30,11 +30,17 @@ try {
   ];
   async function screenshot(name) {
     await page.waitForLoadState('networkidle');
+    await page.getByText(/^Carregando(?:.*)…$/).filter({ visible: true }).first().waitFor({ state: 'hidden', timeout: 15000 });
+    await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: dir + '/' + name + '.png', animations: 'disabled' });
   }
   await screenshot('00-primeiros-passos');
   await page.getByRole('button', { name: 'Pular guia', exact: true }).click();
   if (await page.getByRole('heading', { name: 'Hoje no petshop' }).count()) {
+    await page.getByLabel('Jornada dos pets').waitFor();
+    if (process.env.PETSHOP_QA_ETAPAS === '1') {
+      await page.getByRole('region', { name: 'Na secagem', exact: true }).getByTestId('agendamento').first().waitFor();
+    }
     await screenshot('00-hoje');
     await page.keyboard.press('Control+k');
     await page.getByRole('dialog', { name: 'Busca global' }).getByRole('textbox').fill('Ana');
@@ -57,6 +63,14 @@ try {
       }
       await page.getByRole('button', { name: 'Por profissional', exact: true }).click();
       await screenshot('01-por-profissional');
+      if (process.env.PETSHOP_QA_ETAPAS === '1') {
+        await page.getByRole('button', { name: 'Por estação', exact: true }).click();
+        const agenda = page.getByRole('region', { name: 'Agenda por estação' });
+        await agenda.getByText('Banheira 01', { exact: true }).waitFor();
+        await agenda.getByText('Secador 01', { exact: true }).waitFor();
+        await agenda.getByText('Mesa 01', { exact: true }).waitFor();
+        await screenshot('01-por-estacao');
+      }
       await page.getByRole('button', { name: 'Jornada', exact: true }).click();
       await screenshot('01-jornada');
       await page.getByRole('button', { name: 'Lista', exact: true }).click();
@@ -102,6 +116,13 @@ try {
       }
     }
   }
+  await menu.getByRole('button', { name: 'Hoje', exact: true }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('navigation', { name: 'Navegação inferior' }).waitFor();
+  await screenshot('11-hoje-mobile');
+  await page.getByRole('navigation', { name: 'Navegação inferior' }).getByRole('button', { name: 'Mais', exact: true }).click();
+  await screenshot('12-menu-mobile');
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await menu.getByRole('button', { name: 'Sair', exact: true }).click();
   await page.getByRole('heading', { name: 'Entrar', exact: true }).waitFor();
   await screenshot('10-login');
