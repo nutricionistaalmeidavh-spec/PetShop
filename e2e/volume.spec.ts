@@ -255,7 +255,11 @@ test('volume real no Chromium: vendas, catálogo, agenda e concorrência', async
     await measure('pdv-vendas', async () => {
       await nav.getByRole('button', { name: 'PDV', exact: true }).click();
       await expect(page.getByText(/10002 registro/)).toBeVisible();
-      await page.getByText(/10002 registro/).locator('..').getByRole('button', { name: 'Próxima' }).click();
+      await page
+        .getByText(/10002 registro/)
+        .locator('..')
+        .getByRole('button', { name: 'Próxima' })
+        .click();
       await expect(page.getByText(/Página 2 de .*10002 registro/)).toBeVisible();
       await recent.last().getByRole('button', { name: 'Comprovante', exact: true }).first().click();
       await expect(page.getByRole('heading', { name: 'Comprovante não fiscal' })).toBeVisible();
@@ -273,7 +277,11 @@ test('volume real no Chromium: vendas, catálogo, agenda e concorrência', async
     await measure('financeiro', async () => {
       await nav.getByRole('button', { name: 'Financeiro', exact: true }).click();
       await expect(page.getByText(/10003 registro/)).toBeVisible();
-      await page.getByText(/10003 registro/).locator('..').getByRole('button', { name: 'Próxima' }).click();
+      await page
+        .getByText(/10003 registro/)
+        .locator('..')
+        .getByRole('button', { name: 'Próxima' })
+        .click();
       await expect(page.getByText(/Página 2 de .*10003 registro/)).toBeVisible();
     });
     await measure('dashboard', async () => {
