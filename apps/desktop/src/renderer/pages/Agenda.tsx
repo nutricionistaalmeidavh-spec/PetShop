@@ -850,7 +850,7 @@ function CartaoAgendamento(props: {
             {[a.alergias && `Alergias: ${a.alergias}`, a.temperamento].filter(Boolean).join(' · ')}
           </SeloAlerta>
         )}
-        {a.estacao&&<p className="meta">Estação: {a.estacao}</p>}
+        {a.estacao && <p className="meta">Estação: {a.estacao}</p>}
         <BarraEtapas status={a.status} categorias={a.categorias} />
         {a.observacoes && <p className="meta">{a.observacoes}</p>}
         {props.podeAgendar && a.status === 'pronto' && (

@@ -123,8 +123,14 @@ export function Comercial({
   }, [pagina, destino]);
   const produtos = useDados<Produto[]>('/api/erp/produtos?busca=' + encodeURIComponent(buscaEstoque), []),
     caixa = useDados<Caixa | null>('/api/erp/caixa', null);
-  const recarregarProdutos=produtos.carregar,recarregarCaixa=caixa.carregar;
-  useEffect(()=>{if(ativo&&pagina==='pdv'){void recarregarProdutos();void recarregarCaixa();}},[ativo,pagina,recarregarProdutos,recarregarCaixa]);
+  const recarregarProdutos = produtos.carregar,
+    recarregarCaixa = caixa.carregar;
+  useEffect(() => {
+    if (ativo && pagina === 'pdv') {
+      void recarregarProdutos();
+      void recarregarCaixa();
+    }
+  }, [ativo, pagina, recarregarProdutos, recarregarCaixa]);
   const refresh = () => {
     void produtos.carregar();
     void caixa.carregar();
@@ -298,7 +304,16 @@ function PDV({
     [pgs, setPgs] = useState<{ forma: string; valorCentavos: number }[]>([]),
     [erro, setErro] = useState<unknown>(null),
     [recibo, setRecibo] = useState<{
-      venda: { id: string; total: number; em: string; tutor: string | null; estornado_em: string | null;petId?:number|null;pet?:string|null;temFoto?:number };
+      venda: {
+        id: string;
+        total: number;
+        em: string;
+        tutor: string | null;
+        estornado_em: string | null;
+        petId?: number | null;
+        pet?: string | null;
+        temFoto?: number;
+      };
       totalDevolvido: number;
       itens: {
         id: string;
@@ -888,7 +903,14 @@ function PDV({
               <p className="meta">Registro comercial · não fiscal</p>
             </div>
           </div>
-          {recibo.venda.pet&&<div className="recibo-pet">{recibo.venda.temFoto&&<img alt={'Foto de '+recibo.venda.pet} src={'/api/fotos/pet/'+recibo.venda.petId}/>}<strong>{recibo.venda.pet}</strong></div>}
+          {recibo.venda.pet && (
+            <div className="recibo-pet">
+              {recibo.venda.temFoto && (
+                <img alt={'Foto de ' + recibo.venda.pet} src={'/api/fotos/pet/' + recibo.venda.petId} />
+              )}
+              <strong>{recibo.venda.pet}</strong>
+            </div>
+          )}
           <p>Venda {recibo.venda.id}</p>
           <p>
             {new Date(recibo.venda.em).toLocaleString('pt-BR')} · {recibo.venda.tutor ?? 'Avulsa'}
@@ -934,7 +956,13 @@ function PDV({
             >
               Imprimir / salvar PDF
             </button>
-            <a className="botao secundario" href={'/api/relatorios/recibo/'+recibo.venda.id+'.pdf'} download>Baixar comprovante PDF</a>
+            <a
+              className="botao secundario"
+              href={'/api/relatorios/recibo/' + recibo.venda.id + '.pdf'}
+              download
+            >
+              Baixar comprovante PDF
+            </a>
             <button className="link" onClick={() => setRecibo(null)}>
               Fechar
             </button>

@@ -2788,4 +2788,18 @@ select {
   }
 }
 
-.recibo-pet {display:flex;align-items:center;gap:12px;padding:8px 0;} .recibo-pet img {width:64px;height:64px;object-fit:cover;border-radius:12px;} .app-balcao [hidden] {display:none!important;}
+.recibo-pet {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+.recibo-pet img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+.app-balcao [hidden] {
+  display: none !important;
+}
