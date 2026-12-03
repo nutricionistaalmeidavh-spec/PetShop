@@ -6,9 +6,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-test('volume real no Chromium: vendas, catálogo, tutores, agenda e concorrência', async ({
-  browser
-}, info) => {
+test('volume real no Chromium: vendas, catálogo, tutores, agenda e concorrência', async ({ browser }, info) => {
   test.setTimeout(300000);
   const dir = mkdtempSync(join(tmpdir(), 'petshop-volume-ui-'));
   const port = await new Promise<number>((resolve, reject) => {
@@ -73,6 +71,11 @@ test('volume real no Chromium: vendas, catálogo, tutores, agenda e concorrênci
       }
       return result;
     }
+    function at<T>(items: T[], i: number): T {
+      const item = items[i];
+      if (item === undefined) throw new Error('Registro ausente: ' + i);
+      return item;
+    }
     const code = (i: number) => String(i).padStart(5, '0');
     await post('/api/setup', {
       nome: 'QA Volume',
@@ -89,7 +92,7 @@ test('volume real no Chromium: vendas, catálogo, tutores, agenda e concorrênci
     );
     const pets = await batch(5000, (i) =>
       post<{ id: number }>('/api/pets', {
-        tutorId: tutores[i % tutores.length]!.id,
+        tutorId: at(tutores, i % tutores.length).id,
         nome: 'Pet Volume ' + code(i),
         especie: 'cao',
         porte: 'M'
@@ -106,7 +109,7 @@ test('volume real no Chromium: vendas, catálogo, tutores, agenda e concorrênci
     );
     await batch(5000, (i) =>
       post('/api/erp/estoque/entrada', {
-        produtoId: produtos[i]!.id,
+        produtoId: at(produtos, i).id,
         quantidade: i === 4998 ? 1 : 100,
         custoCentavos: 5000,
         lote: 'VOL-' + code(i)
@@ -114,8 +117,8 @@ test('volume real no Chromium: vendas, catálogo, tutores, agenda e concorrênci
     );
     await post('/api/erp/caixa/abrir', { valorCentavos: 10000 });
     const venda = (i: number) => ({
-      tutorId: tutores[i % tutores.length]!.id,
-      itens: [{ produtoId: produtos[i % 4998]!.id, quantidade: 1 }],
+      tutorId: at(tutores, i % tutores.length).id,
+      itens: [{ produtoId: at(produtos, i % 4998).id, quantidade: 1 }],
       pagamentos: [{ forma: 'pix', valorCentavos: 1000 }]
     });
     const latencias: number[] = [];
@@ -130,13 +133,13 @@ test('volume real no Chromium: vendas, catálogo, tutores, agenda e concorrênci
     const commandId = randomUUID();
     const repetidas = await batch(20, () => post<{ id: string }>('/api/erp/vendas', venda(0), commandId));
     expect(new Set(repetidas.map((v) => v.id)).size).toBe(1);
-    expect(vendas).not.toContain(repetidas[0]!.id);
+    expect(vendas).not.toContain(at(repetidas, 0).id);
     const disputa = await batch(20, () =>
       request.post(url + '/api/erp/vendas', {
         data: {
           ...venda(0),
           commandId: randomUUID(),
-          itens: [{ produtoId: produtos[4998]!.id, quantidade: 1 }]
+          itens: [{ produtoId: at(produtos, 4998).id, quantidade: 1 }]
         }
       })
     );
@@ -144,7 +147,7 @@ test('volume real no Chromium: vendas, catálogo, tutores, agenda e concorrênci
     expect(disputa.filter((r) => r.status() === 409)).toHaveLength(19);
     await Promise.all(disputa.map((r: APIResponse) => r.dispose()));
     const saldo = await get<{ saldo: number }[]>('/api/erp/produtos?codigo=VOL-04998');
-    expect(saldo[0]!.saldo).toBe(0);
+    expect(at(saldo, 0).saldo).toBe(0);
     const servico = await post<{ id: number }>('/api/servicos', {
       nome: 'Banho Volume',
       categoria: 'banho',
@@ -156,7 +159,7 @@ test('volume real no Chromium: vendas, catálogo, tutores, agenda e concorrênci
       const inicio = new Date();
       inicio.setDate(inicio.getDate() - (i % 30));
       inicio.setHours(8 + (i % 10), 0, 0, 0);
-      return post('/api/agenda', { petId: pets[i]!.id, servicoId: servico.id, inicio: inicio.toISOString() });
+      return post('/api/agenda', { petId: at(pets, i).id, servicoId: servico.id, inicio: inicio.toISOString() });
     });
     const ordenadas = latencias.sort((a, b) => a - b);
     console.info(
@@ -214,8 +217,16 @@ test('volume real no Chromium: vendas, catálogo, tutores, agenda e concorrênci
     await measure('agenda-dia', async () => {
       await expect(page.getByTestId('agendamento')).toHaveCount(67);
     });
+    await measure('agenda-semana', async () => {
+      await page.getByLabel('Período', { exact: true }).selectOption('7');
+      await expect(page.getByRole('region', { name: 'Grade semanal por horário' })).toBeVisible();
+    });
     await measure('agenda-mes', async () => {
       await page.getByLabel('Período', { exact: true }).selectOption('30');
+      await expect(page.getByRole('region', { name: 'Grade mensal da agenda' })).toBeVisible();
+    });
+    await measure('agenda-mes-anterior', async () => {
+      await page.getByRole('button', { name: 'Mês anterior' }).click();
       await expect(page.getByRole('region', { name: 'Grade mensal da agenda' })).toBeVisible();
     });
     await measure('tutores', async () => {
@@ -234,7 +245,9 @@ test('volume real no Chromium: vendas, catálogo, tutores, agenda e concorrênci
       await page.getByLabel('Buscar produto no estoque').fill('Produto Volume 04999');
       await expect(page.getByRole('cell', { name: 'Produto Volume 04999', exact: true })).toBeVisible();
     });
-    const recent = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Vendas recentes' }) });
+    const recent = page
+      .locator('section')
+      .filter({ has: page.getByRole('heading', { name: 'Vendas recentes' }) });
     await measure('pdv-vendas', async () => {
       await nav.getByRole('button', { name: 'PDV', exact: true }).click();
       await expect(page.getByText(/10002 registro/)).toBeVisible();
@@ -268,19 +281,23 @@ test('volume real no Chromium: vendas, catálogo, tutores, agenda e concorrênci
       const frames: number[] = [];
       const el = document.scrollingElement;
       if (!el) throw new Error('Documento sem área de rolagem');
+      window.scrollTo(0, 0);
+      let maxScroll = 0;
       let last = performance.now();
       for (let i = 0; i < 60; i++) {
         window.scrollBy(0, i < 30 ? 100 : -100);
         await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        maxScroll = Math.max(maxScroll, window.scrollY);
         const now = performance.now();
         frames.push(now - last);
         last = now;
       }
       const w = window as Window & { qaLongTasks: number[] };
       frames.sort((a, b) => a - b);
-      return { frameP95Ms: frames[56], longTasks: w.qaLongTasks, frames: frames.length };
+      return { frameP95Ms: frames[56], longTasks: w.qaLongTasks, frames: frames.length, maxScroll };
     });
     console.info('VOLUME_SCROLL ' + JSON.stringify(scroll));
+    expect(scroll.maxScroll).toBeGreaterThan(0);
     await info.attach('volume-metricas', {
       body: JSON.stringify({ metrics, scroll, errors }, null, 2),
       contentType: 'application/json'
