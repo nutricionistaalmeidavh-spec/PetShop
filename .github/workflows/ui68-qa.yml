@@ -41,6 +41,14 @@ jobs:
       - run: test -f apps/desktop/dist/renderer/licenses/Nunito-OFL.txt
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e
+      - name: Renderizar PDFs de QA
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y poppler-utils
+          for f in test-results/*-qa.pdf; do
+            pdftotext "$f" "${f%.pdf}.txt"
+            pdftoppm -f 1 -l 1 -scale-to 1400 -png "$f" "${f%.pdf}"
+          done
       - name: Capturas comparativas UI-6 a UI-8
         run: |
           export PETSHOP_DATA_DIR="$(mktemp -d)"

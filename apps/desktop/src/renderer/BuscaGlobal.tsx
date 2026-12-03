@@ -133,7 +133,7 @@ export function BuscaGlobal({ aoEscolher }: { aoEscolher: (r: ResultadoBusca) =>
             <p>{q.trim() ? 'Nenhum resultado encontrado.' : 'Nenhum atendimento entregue recentemente.'}</p>
           )}
           {(q.trim() && /^[\d\s()+.-]+$/.test(q)
-            ? [grupos[2], grupos[1], grupos[0], grupos[3], grupos[4]]
+            ? [grupos[2], grupos[0], grupos[1], grupos[3], grupos[4]]
             : grupos
           ).map(
             ([id, rotulo]) =>

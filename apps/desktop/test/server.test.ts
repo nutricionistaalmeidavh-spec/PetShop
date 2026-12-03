@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync,readdirSync,readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
@@ -1456,4 +1456,30 @@ describe('recursos operacionais UI', () => {
     ).toBe(200);
     expect((await req('GET', '/api/lembretes/config')).json).toEqual({ diasBanho: 20, diasVacina: 10 });
   });
+});
+
+it('audita acesso anônimo em todas as rotas estáticas protegidas declaradas no servidor',async()=>{
+ await configurar();
+ const pasta=join(import.meta.dirname,'../src/server');
+ const rotas=new Set<string>();
+ for(const p of readdirSync(pasta).filter(p=>p.endsWith('.ts'))){
+  const c=readFileSync(join(pasta,p),'utf8');
+  for(const match of c.matchAll(/app\.(get|post)\(\s*['"]([^'"]+)['"]/g)){
+   const metodo=match[1]?.toUpperCase(),rota=match[2];
+   if(rota?.startsWith('/api/')&&metodo)rotas.add(metodo+' '+rota);
+  }
+ }
+ const publicas=new Set(['GET /api/estado','POST /api/login','POST /api/logout','POST /api/setup','POST /api/parear','POST /api/comercial/ativar']);
+ const excecoes:string[]=[];
+ for(const r of rotas){
+  if(publicas.has(r))continue;
+  const [method,path]=r.split(' ');
+  if(!path||!method)continue;
+  const url=path.replace(/:[a-zA-Z_][a-zA-Z0-9_]*/g,'1');
+  // Rotas montadas apenas em LAN e edições opcionais retornam 404 na instância local.
+  const res=await app.inject({method:method as 'GET'|'POST',url,...(method==='POST'?{payload:{}}:{})});
+  if(![401,403,404].includes(res.statusCode))excecoes.push(r+' → '+res.statusCode);
+ }
+ expect(rotas.size).toBeGreaterThan(70);
+ expect(excecoes).toEqual([]);
 });
