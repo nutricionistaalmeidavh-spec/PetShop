@@ -87,8 +87,7 @@ export class LicencaComercial {
     this.arquivo = join(dir, 'commercial-entitlement.json');
     try {
       const raw = readJson(this.arquivo);
-      if (raw && typeof raw === 'object' && 'revogada' in raw && raw.revogada === true)
-        this.revogada = true;
+      if (raw && typeof raw === 'object' && 'revogada' in raw && raw.revogada === true) this.revogada = true;
       else if (this.validar(raw)) this.direito = direitoSchema.parse(raw);
     } catch {
       /* Sem comprovante válido, permanece bloqueado. */
