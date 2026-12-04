@@ -1,6 +1,6 @@
 import { homedir } from 'node:os';
 import type { KeyObject } from 'node:crypto';
-import { LicencaComercial } from './licenca-comercial.ts';
+import { iniciarRevalidacaoComercial, LicencaComercial } from './licenca-comercial.ts';
 import { readFileSync } from 'node:fs';
 import { lerConfigLan, validarLan, type ConfigLan } from './lan-config.ts';
 import type { FastifyInstance } from 'fastify';
@@ -95,7 +95,9 @@ export async function iniciarServidor(
   };
   const timer = setInterval(tentarBackup, 60 * 60 * 1000);
   timer.unref();
+  let pararRevalidacao: (() => void) | undefined;
   app.addHook('onClose', async () => {
+    pararRevalidacao?.();
     clearInterval(timer);
     await lan?.close();
     db.close();
@@ -106,6 +108,7 @@ export async function iniciarServidor(
     await app.close();
     throw e;
   }
+  if (licencaComercial) pararRevalidacao = iniciarRevalidacaoComercial(licencaComercial);
   tentarBackup();
   const address = app.server.address();
   const actualPort = typeof address === 'object' && address ? address.port : port;

@@ -36,7 +36,13 @@ import { Gestao, Transporte } from './pages/Gestao.tsx';
 
 interface Estado {
   precisaSetup: boolean;
-  licencaComercial?: { obrigatoria: boolean; ativa: boolean; email: string | null; expiraEm: string | null };
+  licencaComercial?: {
+    obrigatoria: boolean;
+    ativa: boolean;
+    revogada?: boolean;
+    email: string | null;
+    expiraEm: string | null;
+  };
   identidade?: { empresaId: string; unidadeId: string };
   modoLan?: boolean;
   loja: string | null;
@@ -73,12 +79,14 @@ export function App() {
   const unidadeId = estado?.identidade?.unidadeId;
   const usuarioId = estado?.usuario?.id;
   const usuarioGlobalId = estado?.usuario?.globalId;
+  const comercial = Boolean(estado?.licencaComercial);
+  const acessoLicenciado = !comercial || estado?.licencaComercial?.ativa === true;
   const escopo = useMemo<Escopo | null>(
     () =>
-      empresaId && unidadeId && usuarioId !== undefined && usuarioGlobalId
+      acessoLicenciado && empresaId && unidadeId && usuarioId !== undefined && usuarioGlobalId
         ? { empresaId, unidadeId, usuarioId, usuarioGlobalId }
         : null,
-    [empresaId, unidadeId, usuarioId, usuarioGlobalId]
+    [acessoLicenciado, empresaId, unidadeId, usuarioId, usuarioGlobalId]
   );
   const chave = escopo ? escopo.empresaId + ':' + escopo.unidadeId + ':' + escopo.usuarioGlobalId : '';
   useEffect(() => {
@@ -113,6 +121,34 @@ export function App() {
     }
   }, [carregar]);
 
+  useEffect(() => {
+    if (!comercial || location.protocol === 'https:') return;
+    let encerrado = false;
+    const timer = setInterval(() => {
+      void api<Estado>('GET', '/api/estado').then(
+        (v) => {
+          if (encerrado) return;
+          setEstado((anterior) => {
+            if (!anterior?.licencaComercial || !v.licencaComercial) return anterior;
+            if (
+              anterior.licencaComercial.ativa === v.licencaComercial.ativa &&
+              anterior.licencaComercial.revogada === v.licencaComercial.revogada
+            )
+              return anterior;
+            return { ...anterior, licencaComercial: v.licencaComercial };
+          });
+        },
+        () => {
+          // A falha na consulta local não modifica o estado de licença já exibido.
+        }
+      );
+    }, 15000);
+    return () => {
+      encerrado = true;
+      clearInterval(timer);
+    };
+  }, [comercial]);
+
   if (erro instanceof ErroApi && erro.status === 403 && location.protocol === 'https:')
     return <Parear aoConcluir={carregar} />;
   if (erro && !(erro instanceof ErroApi && erro.status === 0 && estado?.usuario && habilitado()))
@@ -128,7 +164,13 @@ export function App() {
       </div>
     );
   if (estado.licencaComercial && !estado.licencaComercial.ativa)
-    return <AtivarComercial modoLan={!!estado.modoLan} aoConcluir={carregar} />;
+    return (
+      <AtivarComercial
+        modoLan={!!estado.modoLan}
+        revogada={estado.licencaComercial.revogada}
+        aoConcluir={carregar}
+      />
+    );
   if (estado.precisaSetup) return <PrimeiroAcesso aoConcluir={carregar} />;
   if (!estado.usuario) return <Login loja={estado.loja} aoEntrar={carregar} />;
 
