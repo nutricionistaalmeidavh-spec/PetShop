@@ -246,7 +246,8 @@ test('volume real no Chromium: vendas, catálogo, agenda e concorrência', async
     });
     await measure('estoque', async () => {
       await nav.getByRole('button', { name: 'Estoque', exact: true }).click();
-      await expect(page.getByText(/5000 registro/)).toBeVisible();
+      const estoque = page.locator('main .pagina:visible');
+      await expect(estoque.getByRole('status').filter({ hasText: /5000 registro/ })).toBeVisible();
       await page.getByLabel('Buscar produto no estoque').fill('Produto Volume 04999');
       await expect(page.getByRole('cell', { name: 'Produto Volume 04999', exact: true })).toBeVisible();
     });
