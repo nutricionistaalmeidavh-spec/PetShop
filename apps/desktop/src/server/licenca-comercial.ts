@@ -238,10 +238,7 @@ export function iniciarRevalidacaoComercial(licenca: LicencaComercial): () => vo
   const consultar = async () => {
     const resultado = await licenca.revalidar();
     if (encerrado) return;
-    timer = setTimeout(
-      () => void consultar(),
-      resultado === 'indisponivel' ? RETENTATIVA : DIA
-    );
+    timer = setTimeout(() => void consultar(), resultado === 'indisponivel' ? RETENTATIVA : DIA);
     timer.unref();
   };
   void consultar();

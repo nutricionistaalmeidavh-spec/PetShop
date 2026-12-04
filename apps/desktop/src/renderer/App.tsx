@@ -125,20 +125,23 @@ export function App() {
     if (!comercial || location.protocol === 'https:') return;
     let encerrado = false;
     const timer = setInterval(() => {
-      void api<Estado>('GET', '/api/estado').then((v) => {
-        if (encerrado) return;
-        setEstado((anterior) => {
-          if (!anterior?.licencaComercial || !v.licencaComercial) return anterior;
-          if (
-            anterior.licencaComercial.ativa === v.licencaComercial.ativa &&
-            anterior.licencaComercial.revogada === v.licencaComercial.revogada
-          )
-            return anterior;
-          return { ...anterior, licencaComercial: v.licencaComercial };
-        });
-      }, () => {
-        // A falha na consulta local não modifica o estado de licença já exibido.
-      });
+      void api<Estado>('GET', '/api/estado').then(
+        (v) => {
+          if (encerrado) return;
+          setEstado((anterior) => {
+            if (!anterior?.licencaComercial || !v.licencaComercial) return anterior;
+            if (
+              anterior.licencaComercial.ativa === v.licencaComercial.ativa &&
+              anterior.licencaComercial.revogada === v.licencaComercial.revogada
+            )
+              return anterior;
+            return { ...anterior, licencaComercial: v.licencaComercial };
+          });
+        },
+        () => {
+          // A falha na consulta local não modifica o estado de licença já exibido.
+        }
+      );
     }, 15000);
     return () => {
       encerrado = true;

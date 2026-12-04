@@ -3,6 +3,8 @@ import { generateKeyPairSync, sign } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { abrirBanco } from '../src/server/db.ts';
+import { criarApp } from '../src/server/app.ts';
 import { iniciarRevalidacaoComercial, LicencaComercial } from '../src/server/licenca-comercial.ts';
 
 async function preparar() {
@@ -39,6 +41,7 @@ async function preparar() {
   await licenca.ativar({ email, code: '123456' });
   return {
     licenca,
+    dir,
     responderCom: (fn: () => Response) => {
       responder = fn;
     },
@@ -75,6 +78,29 @@ describe('revalidação comercial', () => {
     }
   });
 
+  it('tenta novamente após 15 minutos se a Central falhar', async () => {
+    const f = await preparar();
+    vi.useFakeTimers();
+    let consultas = 0;
+    f.responderCom(() => {
+      consultas++;
+      return new Response('', { status: 503 });
+    });
+    const parar = iniciarRevalidacaoComercial(f.licenca);
+    try {
+      await vi.advanceTimersByTimeAsync(0);
+      expect(consultas).toBe(1);
+      expect(f.licenca.estado().ativa).toBe(true);
+      await vi.advanceTimersByTimeAsync(15 * 60 * 1000);
+      expect(consultas).toBe(2);
+      expect(f.licenca.estado().ativa).toBe(true);
+    } finally {
+      parar();
+      vi.useRealTimers();
+      f.limpar();
+    }
+  });
+
   it('mantém a licença ativa diante de falhas de conexão, HTTP ou respostas inválidas', async () => {
     const f = await preparar();
     try {
@@ -94,6 +120,23 @@ describe('revalidação comercial', () => {
       }
       expect(f.reiniciar().estado().ativa).toBe(true);
     } finally {
+      f.limpar();
+    }
+  });
+
+  it('bloqueia as rotas operacionais e preserva o acesso ao estado da licença', async () => {
+    const f = await preparar();
+    const db = abrirBanco(join(f.dir, 'petshop.sqlite'));
+    const app = await criarApp({ db, dataDir: f.dir, licencaComercial: f.licenca });
+    try {
+      expect((await app.inject({ url: '/api/tutores' })).statusCode).toBe(401);
+      f.responderCom(() => Response.json({ active: false, product: 'PETSHOP', expiresAt: null }));
+      await f.licenca.revalidar();
+      expect((await app.inject({ url: '/api/tutores' })).statusCode).toBe(423);
+      expect((await app.inject({ url: '/api/estado' })).json().licencaComercial.revogada).toBe(true);
+    } finally {
+      await app.close();
+      db.close();
       f.limpar();
     }
   });
