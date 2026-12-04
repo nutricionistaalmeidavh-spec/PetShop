@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { LicencaComercial } from '../src/server/licenca-comercial.ts';
+import { iniciarRevalidacaoComercial, LicencaComercial } from '../src/server/licenca-comercial.ts';
 
 async function preparar() {
   const dir = mkdtempSync(join(tmpdir(), 'petshop-revalidar-'));
@@ -42,14 +42,39 @@ async function preparar() {
     responderCom: (fn: () => Response) => {
       responder = fn;
     },
-    reiniciar: () => new LicencaComercial(dir, publicKey, async () => {
-      throw Error('offline');
-    }),
+    reiniciar: () =>
+      new LicencaComercial(dir, publicKey, async () => {
+        throw Error('offline');
+      }),
     limpar: () => rmSync(dir, { recursive: true, force: true })
   };
 }
 
 describe('revalidação comercial', () => {
+  it('consulta na abertura, repete após 24 horas e encerra o agendamento', async () => {
+    const f = await preparar();
+    vi.useFakeTimers();
+    let consultas = 0;
+    f.responderCom(() => {
+      consultas++;
+      return Response.json({ active: true, product: 'PETSHOP', expiresAt: null });
+    });
+    const parar = iniciarRevalidacaoComercial(f.licenca);
+    try {
+      await vi.advanceTimersByTimeAsync(0);
+      expect(consultas).toBe(1);
+      await vi.advanceTimersByTimeAsync(24 * 60 * 60 * 1000);
+      expect(consultas).toBe(2);
+      parar();
+      await vi.advanceTimersByTimeAsync(24 * 60 * 60 * 1000);
+      expect(consultas).toBe(2);
+    } finally {
+      parar();
+      vi.useRealTimers();
+      f.limpar();
+    }
+  });
+
   it('mantém a licença ativa diante de falhas de conexão, HTTP ou respostas inválidas', async () => {
     const f = await preparar();
     try {

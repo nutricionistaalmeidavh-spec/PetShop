@@ -88,7 +88,12 @@ export async function criarApp({
         path !== '/api/logout' &&
         !(!modoLan && path.startsWith('/api/backup'))
       ) {
-        throw new ErroHttp(423, 'Ative a licença no computador principal.');
+        throw new ErroHttp(
+          423,
+          licencaComercial.estado().revogada
+            ? 'Licença revogada pela Central ArtiSys. Solicite reativação ao suporte.'
+            : 'Ative a licença no computador principal.'
+        );
       }
       if (modoLan && path !== '/api/parear') {
         if (path === '/api/setup' || path.startsWith('/api/dispositivos') || path.startsWith('/api/backup'))
