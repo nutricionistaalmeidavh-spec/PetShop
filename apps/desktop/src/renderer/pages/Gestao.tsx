@@ -75,6 +75,7 @@ export function Gestao({
       {tab === 'comissoes' && <Comissoes />}
       {tab === 'insumos' && <Insumos />}
       {tab === 'escalas' && <Escalas />}
+      {tab === 'escalas' && <Excecoes />}
       {tab === 'crm' && <CRM />}
       {tab === 'dados' && <Exportacoes />}
     </section>
@@ -1139,6 +1140,166 @@ function Escalas() {
           <Erro erro={envio.erro} />
         </>
       )}
+      <Erro erro={dados.erro} />
+    </section>
+  );
+}
+
+type ExcecaoCalendario = {
+  id: number;
+  profissionalId: number | null;
+  profissional: string | null;
+  motivo: string;
+  inicio: string;
+  fim: string;
+};
+const hojeLocal = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString();
+const localParaIso = (dia: string, hora: string) => new Date(dia + 'T' + hora).toISOString();
+const exibirPeriodo = (e: ExcecaoCalendario) => {
+  const i = new Date(e.inicio),
+    f = new Date(e.fim),
+    data = i.toLocaleDateString('pt-BR'),
+    fimData = new Date(f.getTime() - 1).toLocaleDateString('pt-BR'),
+    diaInteiro = i.getHours() === 0 && i.getMinutes() === 0 && f.getHours() === 0 && f.getMinutes() === 0;
+  if (diaInteiro) return data === fimData ? data + ' · dia inteiro' : data + ' a ' + fimData;
+  return (
+    data +
+    ' · ' +
+    i.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) +
+    '–' +
+    f.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+  );
+};
+function Excecoes() {
+  const inicioJanela = hojeLocal().slice(0, 10) + 'T00:00:00.000Z';
+  const janela =
+    '?de=' +
+    encodeURIComponent(inicioJanela) +
+    '&ate=' +
+    encodeURIComponent(new Date(Date.parse(inicioJanela) + 180 * 86400000).toISOString());
+  const dados = useDados<ExcecaoCalendario[]>('/api/agenda/excecoes' + janela, []),
+    profissionais = useDados<Escala[]>('/api/gestao/escalas', []),
+    [motivo, setMotivo] = useState(''),
+    [profissionalId, setProfissionalId] = useState(''),
+    [dia, setDia] = useState(() => hojeLocal().slice(0, 10)),
+    [diaFim, setDiaFim] = useState(() => hojeLocal().slice(0, 10)),
+    [diaInteiro, setDiaInteiro] = useState(true),
+    [ini, setIni] = useState('08:00'),
+    [fim, setFim] = useState('18:00'),
+    [aviso, setAviso] = useState('');
+  const periodo = () =>
+    diaInteiro
+      ? {
+          inicio: localParaIso(dia, '00:00'),
+          fim: localParaIso(diaFim < dia ? dia : diaFim, '00:00')
+        }
+      : { inicio: localParaIso(dia, ini), fim: localParaIso(dia, fim) };
+  const envio = useEnvio(async (commandId) => {
+    const p = periodo();
+    const r = (await api('POST', '/api/gestao/excecoes', {
+      commandId,
+      motivo: motivo.trim(),
+      profissionalId: profissionalId ? Number(profissionalId) : null,
+      inicio: p.inicio,
+      fim: diaInteiro ? new Date(Date.parse(p.fim) + 86400000).toISOString() : p.fim
+    })) as { agendamentosExistentes: number };
+    setAviso(
+      r.agendamentosExistentes
+        ? 'Bloqueio criado. Há ' +
+            r.agendamentosExistentes +
+            ' agendamento(s) já marcado(s) nesse período; remarque ou cancele manualmente.'
+        : 'Bloqueio criado.'
+    );
+    return r;
+  });
+  const remover = useEnvio((commandId, id?: number) =>
+    api('POST', '/api/gestao/excecoes/' + id + '/remover', { commandId })
+  );
+  return (
+    <section className="cartao">
+      <HelpHeading help="excecoes">Feriados e bloqueios de calendário</HelpHeading>
+      <p>
+        Um bloqueio impede novos agendamentos no período. Sem profissional, vale para toda a unidade
+        (feriado). Agendamentos já existentes não são cancelados automaticamente.
+      </p>
+      <Campo rotulo="Motivo">
+        <input
+          required
+          maxLength={120}
+          value={motivo}
+          onChange={(e) => setMotivo(e.target.value)}
+          placeholder="Feriado, manutenção, folga"
+        />
+      </Campo>
+      <Campo rotulo="Profissional">
+        <select value={profissionalId} onChange={(e) => setProfissionalId(e.target.value)}>
+          <option value="">Toda a unidade</option>
+          {profissionais.dados.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.nome}
+            </option>
+          ))}
+        </select>
+      </Campo>
+      <label>
+        <input type="checkbox" checked={diaInteiro} onChange={(e) => setDiaInteiro(e.target.checked)} /> Dia
+        inteiro
+      </label>
+      <div className="grade-2">
+        <Campo rotulo={diaInteiro ? 'Primeiro dia' : 'Dia'}>
+          <input type="date" value={dia} onChange={(e) => setDia(e.target.value)} />
+        </Campo>
+        {diaInteiro ? (
+          <Campo rotulo="Último dia">
+            <input type="date" min={dia} value={diaFim} onChange={(e) => setDiaFim(e.target.value)} />
+          </Campo>
+        ) : (
+          <>
+            <Campo rotulo="Início">
+              <input type="time" value={ini} onChange={(e) => setIni(e.target.value)} />
+            </Campo>
+            <Campo rotulo="Fim">
+              <input type="time" value={fim} onChange={(e) => setFim(e.target.value)} />
+            </Campo>
+          </>
+        )}
+      </div>
+      <button
+        className="primario"
+        disabled={envio.enviando || motivo.trim().length < 2 || (!diaInteiro && ini >= fim)}
+        onClick={async () => {
+          if (await envio.enviar()) {
+            setMotivo('');
+            void dados.carregar();
+          }
+        }}
+      >
+        Bloquear período
+      </button>
+      {aviso && <p role="status">{aviso}</p>}
+      <Erro erro={envio.erro} />
+      <h3>Próximos 180 dias</h3>
+      {dados.dados.length === 0 ? (
+        <p>Nenhum bloqueio registrado.</p>
+      ) : (
+        <ul>
+          {dados.dados.map((e) => (
+            <li key={e.id}>
+              <strong>{e.motivo}</strong> · {exibirPeriodo(e)} · {e.profissional ?? 'toda a unidade'}{' '}
+              <button
+                className="link"
+                disabled={remover.enviando}
+                onClick={async () => {
+                  if (await remover.enviar(e.id)) void dados.carregar();
+                }}
+              >
+                Remover
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Erro erro={remover.erro} />
       <Erro erro={dados.erro} />
     </section>
   );

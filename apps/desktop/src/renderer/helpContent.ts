@@ -18,6 +18,8 @@ export const helpContent = {
   duracaoPorte: 'Tempo estimado do serviço para cada porte, em minutos.',
   entrada: 'Registre as condições observadas na chegada do pet antes de iniciar o serviço.',
   equipe: 'Cadastre os usuários e organize as permissões de acesso da equipe.',
+  excecoes:
+    'Bloqueie feriados, manutenções e folgas. Novos agendamentos no período são recusados; os já marcados continuam e precisam ser remarcados à mão.',
   escalas: 'Configure os horários de trabalho utilizados para calcular a disponibilidade dos profissionais.',
   estoqueMin: 'Limite de estoque configurado para sinalizar a necessidade de reposição.',
   exportacao: 'Gere arquivos para análise e uso em planilhas externas.',
