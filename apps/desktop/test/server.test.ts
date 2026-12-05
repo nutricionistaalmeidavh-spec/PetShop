@@ -1608,3 +1608,109 @@ describe('reservas por etapa e secagem', () => {
     expect((await mudar(b.json.id, 'em_secagem', 4)).status).toBe(200);
   });
 });
+
+describe('exceções de calendário', () => {
+  it('bloqueia feriado da unidade e folga do profissional, informa agendamentos existentes e libera ao remover', async () => {
+    await configurar();
+    const servico = await req('POST', '/api/servicos', {
+      commandId: cmd(),
+      nome: 'Banho feriado',
+      categoria: 'banho',
+      tabela
+    });
+    const tutor = await req('POST', '/api/tutores', {
+      commandId: cmd(),
+      nome: 'Tutor feriado',
+      telefone: '11955554444'
+    });
+    const pet = await req('POST', '/api/pets', {
+      commandId: cmd(),
+      tutorId: tutor.json.id,
+      nome: 'Pipoca',
+      especie: 'cao',
+      porte: 'P'
+    });
+    const banhista = await req('POST', '/api/usuarios', {
+      commandId: cmd(),
+      nome: 'Banhista folga',
+      login: 'folga',
+      senha: SENHA,
+      perfil: 'banhista'
+    });
+    const agendar = (inicio: string, profissionalId?: number) =>
+      req('POST', '/api/agenda', {
+        commandId: cmd(),
+        petId: pet.json.id,
+        servicoId: servico.json.id,
+        inicio,
+        ...(profissionalId ? { profissionalId } : {})
+      });
+
+    const existente = await agendar('2026-12-25T13:00:00Z');
+    expect(existente.status).toBe(200);
+
+    const feriado = await req('POST', '/api/gestao/excecoes', {
+      commandId: cmd(),
+      motivo: 'Natal',
+      inicio: '2026-12-25T03:00:00Z',
+      fim: '2026-12-26T03:00:00Z'
+    });
+    expect(feriado.status).toBe(200);
+    expect(feriado.json.agendamentosExistentes).toBe(1);
+
+    const recusado = await agendar('2026-12-25T16:00:00Z');
+    expect(recusado.status).toBe(409);
+    expect(recusado.json.mensagem ?? recusado.json.erro ?? '').toContain('Natal');
+    expect((await agendar('2026-12-27T13:00:00Z')).status).toBe(200);
+
+    const folga = await req('POST', '/api/gestao/excecoes', {
+      commandId: cmd(),
+      motivo: 'Folga combinada',
+      profissionalId: banhista.json.id,
+      inicio: '2026-12-28T11:00:00Z',
+      fim: '2026-12-28T20:00:00Z'
+    });
+    expect(folga.status).toBe(200);
+    expect(folga.json.agendamentosExistentes).toBe(0);
+    expect((await agendar('2026-12-28T13:00:00Z', banhista.json.id)).status).toBe(409);
+    expect((await agendar('2026-12-28T13:00:00Z')).status).toBe(200);
+
+    const lista = await req('GET', '/api/agenda/excecoes?de=2026-12-01T00:00:00Z&ate=2026-12-31T00:00:00Z');
+    expect(lista.status).toBe(200);
+    expect(lista.json.map((e: { motivo: string }) => e.motivo)).toEqual(['Natal', 'Folga combinada']);
+
+    const remocao = await req('POST', '/api/gestao/excecoes/' + feriado.json.id + '/remover', {
+      commandId: cmd()
+    });
+    expect(remocao.status).toBe(200);
+    expect((await agendar('2026-12-25T16:00:00Z')).status).toBe(200);
+
+    const login = await req('POST', '/api/login', { login: 'folga', senha: SENHA }, '');
+    const comoBanhista = extrairCookie(login.setCookie);
+    expect(
+      (
+        await req(
+          'GET',
+          '/api/agenda/excecoes?de=2026-12-01T00:00:00Z&ate=2026-12-31T00:00:00Z',
+          undefined,
+          comoBanhista
+        )
+      ).status
+    ).toBe(200);
+    expect(
+      (
+        await req(
+          'POST',
+          '/api/gestao/excecoes',
+          {
+            commandId: cmd(),
+            motivo: 'Sem permissão',
+            inicio: '2026-12-29T11:00:00Z',
+            fim: '2026-12-29T20:00:00Z'
+          },
+          comoBanhista
+        )
+      ).status
+    ).toBe(403);
+  });
+});

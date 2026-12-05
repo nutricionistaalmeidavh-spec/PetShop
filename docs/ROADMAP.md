@@ -4,7 +4,7 @@ Escopo: desenvolvimento, operação, segurança, qualidade, instalação e manut
 
 A reformulação visual da interface está em [`ROADMAP-UI.md`](ROADMAP-UI.md).
 
-Este documento consolida o roadmap após o merge P0–P3 do PR #2 (385e8c0). Marque [x] somente para código entregue com validação automatizada correspondente; homologação física é separada. O histórico anterior permanece no Git.
+Este documento consolida o roadmap após o merge P0–P3 do PR #2 (385e8c0). Estado em 05/12/2026: a `main` está na versão 0.2.1 com os PRs #1 a #18 mergeados; o que resta de P0–P3 é homologação física e auditoria de acessibilidade, descritas em [`HOMOLOGACAO-WINDOWS.md`](HOMOLOGACAO-WINDOWS.md). Marque [x] somente para código entregue com validação automatizada correspondente; homologação física é separada. O histórico anterior permanece no Git.
 
 ## P0 — Fundação
 
@@ -15,7 +15,7 @@ Este documento consolida o roadmap após o merge P0–P3 do PR #2 (385e8c0). Mar
 - [x] Cadastro, edição e arquivamento de tutores/pets, cadastro de serviços e preservação do histórico.
 - [x] Backup manual/automático, restauração validada da mesma empresa, cópia anterior à restauração.
 - [x] Pipeline NSIS Windows e smoke do executável empacotado.
-- [ ] Homologar instalação/atualização real no Windows, incluindo preservação de dados e consentimento de download/instalação (auto-update implementado, ainda não homologado).
+- [ ] Homologar instalação/atualização real no Windows, incluindo preservação de dados e consentimento de download/instalação (auto-update implementado, ainda não homologado). Roteiro em [`HOMOLOGACAO-WINDOWS.md`](HOMOLOGACAO-WINDOWS.md).
 - [x] ESLint de corretude no CI; correções de rótulos acessíveis e prevenção de cliques duplos.
 - [ ] Auditoria abrangente de acessibilidade e consistência visual.
 - [x] Catálogo ArtiSys conferido e versões registradas em `artisys-modules.lock.json`; verificador de licença vendorizado e parser serial adaptado. Demais módulos avaliados, sem reescrita gratuita.
@@ -29,7 +29,7 @@ Este documento consolida o roadmap após o merge P0–P3 do PR #2 (385e8c0). Mar
 - [x] Modelos WhatsApp para pet pronto, lembrete e retorno (envio confirmado pelo operador).
 - [x] Escala semanal opcional com turnos, validação de novos horários e indicador de ocupação pela escala atual.
 - [x] Grade semanal por horários, eventos simultâneos em faixas, mês civil com semanas completas, navegação e criação por horário/dia; filtros e detalhes reutilizam os fluxos existentes.
-- [ ] Exceções de calendário (feriados, bloqueios pontuais).
+- [x] Exceções de calendário: feriados e bloqueios pontuais por unidade ou profissional, dia inteiro ou faixa de horário, impedindo novos agendamentos e sinalizando a agenda.
 - [x] Fila local de estados operacionais vinculada à instalação e ao operador, com teste E2E de reconexão.
 - [ ] Homologação em rede física instável e cenários ampliados de conflito; fila limitada à sessão aberta, financeiro exige conexão.
 - [ ] Homologar PWA e pareamento em Android/iOS reais com certificado confiável.
@@ -72,7 +72,7 @@ Este documento consolida o roadmap após o merge P0–P3 do PR #2 (385e8c0). Mar
 
 ## Evidência da consolidação P0–P3
 
-- [CI aprovado: 42 testes e 2 E2E, typecheck e build](https://github.com/nutricionistaalmeidavh-spec/PetShop/actions/runs/46745978151).
+- [CI aprovado: 42 testes e 2 E2E, typecheck e build](https://github.com/nutricionistaalmeidavh-spec/PetShop/actions/runs/46745978151) na consolidação original. A `main` hoje roda lint, formatação, tipos, testes, build e E2E a cada push; a contagem de testes unitários está acima de 100.
 - [NSIS e smoke Windows aprovados](https://github.com/nutricionistaalmeidavh-spec/PetShop/actions/runs/46745978171).
 - Limites: fila offline restrita a estados operacionais; XLSX lê a primeira folha e rejeita fórmulas; assinatura manuscrita não é assinatura digital certificada; pagamentos são registros manuais. Nenhuma homologação física deve ser inferida dos testes automatizados.
 
@@ -84,7 +84,15 @@ Este documento consolida o roadmap após o merge P0–P3 do PR #2 (385e8c0). Mar
 
 ## Saneamento técnico
 
-- Colunas explícitas em INSERTs e migrações; teste automatizado contra regressão.
+- Colunas explícitas em INSERTs e migrações; teste automatizado contra regressão (`apps/desktop/test/sql-colunas.test.ts`).
 - QR por qrcode, XLSX por ExcelJS, validação de arquivos preservada.
 - Listas paginadas com total, busca no servidor e índices; indicadores com recorte explícito.
 - ESLint e Prettier integrados ao workspace e CI, com formatação isolada.
+
+## Dívida técnica conhecida (05/12/2026)
+
+Nenhum destes itens bloqueia a operação, mas todos aumentam o custo de cada alteração futura:
+
+- Telas muito grandes: `Comercial.tsx` (1.720 linhas) e `Agenda.tsx` (1.631 linhas) concentram dezenas de estados locais. A divisão por sub-tela está em andamento e deve continuar a cada novo recurso dessas áreas.
+- Regra de negócio acoplada ao SQL: `packages/domain` tem pouco mais de 170 linhas, enquanto comissão, devolução e fechamento vivem nas rotas (`erp.ts`, `gestao.ts`, `devolucoes.ts`). Cada regra nova deve nascer em `domain`, com teste sem banco.
+- SQL legível: as consultas antigas ficam em uma única linha longa. Novas consultas usam template literal multilinha, como em `migrations.ts`.

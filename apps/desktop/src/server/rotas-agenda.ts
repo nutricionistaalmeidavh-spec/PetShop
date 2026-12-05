@@ -10,7 +10,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { registrarAcerto } from './erp.ts';
-import { validarDisponibilidade } from './escala.ts';
+import { validarDisponibilidade, validarExcecoes } from './escala.ts';
 import { consumirPacote } from './rotas-operacao.ts';
 import { agendamentoSchema, statusSchema, reservaEstacaoSchema } from '@petshop/contracts';
 import {
@@ -214,6 +214,7 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
           );
           const fim = new Date(inicio.getTime() + duracaoMin * 60_000);
           validarDisponibilidade(db, d.profissionalId, inicio.toISOString(), fim.toISOString());
+          validarExcecoes(db, d.profissionalId, inicio.toISOString(), fim.toISOString());
           validarEstacao(db, d.estacaoId, inicio.toISOString(), fim.toISOString());
           const reservas = validarReservas(
             db,
@@ -322,6 +323,7 @@ export function rotasAgenda(app: FastifyInstance, db: Db) {
         )
           throw new ErroHttp(409, 'Horário ocupado.');
         validarDisponibilidade(db, d.profissionalId, inicio, fim);
+        validarExcecoes(db, d.profissionalId, inicio, fim);
         const estacao = d.estacaoId === undefined ? a.estacao_id : d.estacaoId;
         const plano = d.reservas ?? reservasDo(db, id);
         if (estacao && plano.length) throw new ErroHttp(400, 'Escolha reserva integral ou por etapa.');
