@@ -14,3 +14,7 @@ A primeira edição comercial usa instalador e identificador de aplicação pró
 4. Validar os links `/download/petshop` e `/manual/petshop.pdf`. Não emitir licenças para clientes antes dessa verificação.
 
 Nenhuma API de IA, assinatura mensal ou novo serviço pago é necessário para o núcleo. O envio comercial usa a infraestrutura existente, sujeita aos limites da conta.
+
+## Material de venda
+
+Manuais do cliente, e-mail de entrega e anúncio do Mercado Livre ficam em [docs/comercial/](comercial/README.md). O manual PDF da release é gerado a partir de `docs/comercial/01-*.md` e `02-*.md`.
