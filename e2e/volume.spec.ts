@@ -7,7 +7,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 test('volume real no Chromium: vendas, catálogo, agenda e concorrência', async ({ browser }, info) => {
-  test.setTimeout(300000);
+  // No CI o volume completo leva perto de 5 min; a folga evita falha por tempo sem afrouxar as verificações.
+  test.setTimeout(480000);
   const dir = mkdtempSync(join(tmpdir(), 'petshop-volume-ui-'));
   const port = await new Promise<number>((resolve, reject) => {
     const s = createServer();
