@@ -20,12 +20,12 @@ python scripts/manual-comercial.py   # gera artifacts/Manual-PetShop-ArtiSys.pdf
 
 ## Decisões em aberto ([DEFINIR])
 
-Antes de publicar o anúncio e a próxima release comercial, decidir e substituir nos arquivos:
+Ficam só no e-mail de entrega e no anúncio; o manual PDF traz apenas orientações de uso do sistema. Antes de publicar, decidir e substituir:
 
 1. **Preço** do anúncio e se existe licença adicional para outra loja.
 2. **Tipo de licença**: vitalícia ou com validade (o painel ArtiSys aceita os dois).
 3. **Suporte**: dias e horários, prazo de resposta, canais (e-mail, WhatsApp, acesso remoto) e por quanto tempo está incluído.
-4. **Configuração da rede local (celulares)**: incluída no suporte ou cobrada à parte. É a etapa mais técnica para o cliente.
+4. **Configuração da rede local (celulares)**: incluída no suporte ou cobrada à parte. É a etapa mais técnica para o cliente. Fica fora do manual; vai no e-mail de entrega e no anúncio.
 5. **Atualizações**: por quanto tempo as versões novas estão incluídas.
 6. **Prazo de liberação** depois da compra, garantia e se há versão de teste.
 7. **Como o e-mail do comprador é obtido** no Mercado Livre (manter o mesmo processo dos outros produtos).

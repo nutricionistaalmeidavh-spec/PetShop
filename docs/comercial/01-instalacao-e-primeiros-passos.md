@@ -112,8 +112,6 @@ Para cada aparelho:
 
 O convite vale 5 minutos e serve uma vez só. Se um celular for perdido ou um funcionário sair, **revogue** o aparelho na mesma tela.
 
-[DEFINIR] A configuração da rede local é incluída no suporte de instalação ou é um serviço à parte? Ajustar este parágrafo conforme a política de suporte.
-
 ## 11. Trazer seus dados de planilha
 
 Se você já tem clientes em planilha, vá em **Gestão > Visão geral > Exportações**:
@@ -147,7 +145,7 @@ Só é possível restaurar backups **da mesma loja**.
 
 ## 13. Atualizações
 
-Quando houver versão nova, a ArtiSys avisa por e-mail. Antes de atualizar, **faça um backup** (seção 12). Baixe o instalador pelo mesmo link da compra e execute por cima: seus dados são mantidos. O sistema só baixa ou instala algo com a sua autorização.
+Quando houver uma versão nova, antes de atualizar, **faça um backup** (seção 12). Baixe o instalador pelo mesmo link da compra e execute por cima: seus dados são mantidos. O sistema só baixa ou instala algo com a sua autorização.
 
 ## 14. Precisa de ajuda?
 
@@ -157,5 +155,3 @@ Veja o **Manual de uso** para o dia a dia de cada tela. Para falar com o suporte
 - o que você estava fazendo e a mensagem que apareceu (uma foto da tela ajuda muito).
 
 Nunca envie senhas, códigos de ativação já usados por outra pessoa ou dados pessoais dos seus clientes.
-
-[DEFINIR] Horário de atendimento, prazo de resposta e canais (e-mail, WhatsApp, acesso remoto).

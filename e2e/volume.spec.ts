@@ -247,7 +247,17 @@ test('volume real no Chromium: vendas, catálogo, agenda e concorrência', async
     await measure('estoque', async () => {
       await nav.getByRole('button', { name: 'Estoque', exact: true }).click();
       const estoque = page.locator('main .pagina:visible');
-      await expect(estoque.getByRole('status').filter({ hasText: /5000 registro/ })).toBeVisible();
+      // Lotes e movimentações têm paginador próprio e ambos podem mostrar 5000 registros:
+      // o contador conferido é o de lotes, o primeiro da seção.
+      const lotes = estoque
+        .locator('section')
+        .filter({ has: page.getByRole('heading', { name: 'Lotes e validade' }) });
+      await expect(
+        lotes
+          .getByRole('status')
+          .filter({ hasText: /5000 registro/ })
+          .first()
+      ).toBeVisible();
       await page.getByLabel('Buscar produto no estoque').fill('Produto Volume 04999');
       await expect(page.getByRole('cell', { name: 'Produto Volume 04999', exact: true })).toBeVisible();
     });
