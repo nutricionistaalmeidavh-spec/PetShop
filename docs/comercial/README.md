@@ -8,6 +8,7 @@ Material para vender e entregar o PetShop pelo Mercado Livre. O licenciamento se
 | [02-manual-de-uso.md](02-manual-de-uso.md)                                 | Cliente   | Uso de cada tela no dia a dia                                                |
 | [03-email-de-entrega.md](03-email-de-entrega.md)                           | Victor    | Texto do e-mail pós-venda e da mensagem curta no Mercado Livre               |
 | [04-anuncio-mercado-livre.md](04-anuncio-mercado-livre.md)                 | Victor    | Título, descrição, requisitos, perguntas frequentes e lista de fotos         |
+| [fotos-anuncio/](fotos-anuncio/)                                           | Victor    | As 10 imagens do anúncio, capturadas de uma loja de demonstração             |
 
 ## O manual em PDF sai destes arquivos
 
@@ -18,17 +19,20 @@ pip install reportlab==4.4.9
 python scripts/manual-comercial.py   # gera artifacts/Manual-PetShop-ArtiSys.pdf
 ```
 
-## Decisões em aberto ([DEFINIR])
+## Termos comerciais
 
-Ficam só no e-mail de entrega e no anúncio; o manual PDF traz apenas orientações de uso do sistema. Antes de publicar, decidir e substituir:
+Ficam só no e-mail de entrega e no anúncio; o manual PDF traz apenas orientações de uso do sistema.
 
-1. **Preço** do anúncio e se existe licença adicional para outra loja.
-2. **Tipo de licença**: vitalícia ou com validade (o painel ArtiSys aceita os dois).
-3. **Suporte**: dias e horários, prazo de resposta, canais (e-mail, WhatsApp, acesso remoto) e por quanto tempo está incluído.
-4. **Configuração da rede local (celulares)**: incluída no suporte ou cobrada à parte. É a etapa mais técnica para o cliente. Fica fora do manual; vai no e-mail de entrega e no anúncio.
-5. **Atualizações**: por quanto tempo as versões novas estão incluídas.
-6. **Prazo de liberação** depois da compra, garantia e se há versão de teste.
-7. **Como o e-mail do comprador é obtido** no Mercado Livre (manter o mesmo processo dos outros produtos).
+### Definidos em 08/12/2026
+
+- **Preço:** R$ 89,90.
+- **Garantia:** 1 ano (garantia do vendedor).
+- **Entrega:** liberação pelo chat da venda do Mercado Livre, logo após a confirmação da compra. O comprador informa o e-mail ali e o Victor libera no painel ArtiSys.
+- **Licença:** vitalícia, 1 computador principal, sem mensalidade.
+- **Atualizações:** garantidas por 2 anos a partir da compra.
+- **Suporte:** por e-mail, para dúvidas de instalação e uso. **Não inclui configuração remota** (instalação, rede local, impressora, periféricos). Quem quiser contratar responde o e-mail de entrega ou escreve para `sistemas.artisys@gmail.com`. No anúncio do Mercado Livre o endereço não aparece (regra do ML); o texto só diz que pode ser contratada à parte.
+
+Atendimento (horário e prazo), versão de teste e licença adicional não são divulgados: o Victor decidiu não incluir esses itens nos textos.
 
 ## Pontos a confirmar na homologação no Windows
 

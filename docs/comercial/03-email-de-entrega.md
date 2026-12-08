@@ -2,7 +2,7 @@
 
 Uso: texto do e-mail que o comprador recebe depois que o Victor libera o e-mail dele no **painel ArtiSys**. A Central ArtiSys já envia o código de ativação e os links oficiais (`/download/petshop` e `/manual/petshop.pdf`) e só emite a licença depois que o instalador e o manual da versão estão publicados. Este modelo serve para revisar o texto do e-mail automático ou para mandar um complemento manual com o mesmo conteúdo.
 
-Campos entre chaves são preenchidos na hora do envio. Itens `[DEFINIR]` dependem da política comercial do Victor.
+Campos entre chaves são preenchidos na hora do envio.
 
 ---
 
@@ -49,10 +49,13 @@ Responda a este e-mail ou escreva para **contato@artisys.dev** contando:
 
 Nunca envie senhas nem dados dos seus clientes.
 
-Atendimento: [DEFINIR: dias e horários]
-Prazo de resposta: [DEFINIR: por exemplo, até 1 dia útil]
-Suporte incluso na compra: [DEFINIR: período e o que cobre (instalação, rede local, dúvidas de uso, acesso remoto)]
-Atualizações: [DEFINIR: por quanto tempo as novas versões estão incluídas]
+**Sua licença e o que está incluído**
+
+- **Licença vitalícia** para 1 computador principal: pagamento único, sem mensalidade.
+- **1 ano de garantia** a partir da compra.
+- **Atualizações garantidas por 2 anos** a partir da compra. As versões novas ficam disponíveis pelo mesmo link do instalador.
+- **Suporte por e-mail** para dúvidas de instalação e de uso do sistema.
+- O suporte **não inclui configuração remota** (acesso ao seu computador para instalar, configurar a rede, a impressora ou outros periféricos). Se quiser contratar a configuração remota, responda a este e-mail ou escreva para **sistemas.artisys@gmail.com**.
 
 Bom trabalho e bons banhos!
 Equipe ArtiSys
@@ -61,8 +64,6 @@ Equipe ArtiSys
 
 ## Mensagem curta para o pós-venda do Mercado Livre
 
-Para mandar na conversa da venda, logo após a compra. O Mercado Livre bloqueia e-mails, telefones e links externos nas mensagens, então ela não leva nenhum desses dados: só avisa o que vai acontecer.
+Para mandar no chat da venda, logo após a confirmação da compra. É por esse chat que a liberação acontece: o comprador informa ali o e-mail que vai receber a licença, e o Victor libera esse e-mail no painel ArtiSys. O Mercado Livre bloqueia e-mails, telefones e links externos nas mensagens, então ela não leva nenhum desses dados: só avisa o que vai acontecer.
 
-> Olá! Obrigado pela compra do PetShop ArtiSys. A entrega é digital: a licença é liberada para o e-mail da sua conta e você recebe em seguida uma mensagem da ArtiSys com o instalador, o código de ativação e o manual. Confira também a caixa de spam e promoções. Qualquer dúvida, responda por aqui.
-
-[DEFINIR] Como o Victor obtém o e-mail do comprador no Mercado Livre (o da conta do ML ou um pedido na conversa). Ajustar a mensagem acima conforme o processo que ele já usa nos outros produtos.
+> Olá! Obrigado pela compra do PetShop ArtiSys. A entrega é digital: assim que você nos informar aqui no chat o e-mail que vai usar no sistema, liberamos a licença e você recebe uma mensagem da ArtiSys com o instalador, o código de ativação e o manual. Confira também a caixa de spam e promoções. Qualquer dúvida, responda por aqui.

@@ -1,6 +1,6 @@
 # Anúncio do Mercado Livre — PetShop ArtiSys
 
-Texto pronto para colar. Itens `[DEFINIR]` são decisões do Victor (preço, suporte, prazos).
+Texto pronto para colar.
 
 Regras do Mercado Livre que este texto já respeita: título de até **60 caracteres**, e **nenhum e-mail, telefone, site ou link externo** no título, na descrição ou nas fotos (o anúncio pode ser pausado). O contato acontece pelas perguntas e pela mensagem da venda.
 
@@ -12,15 +12,15 @@ Opções, todas com até 60 caracteres. Use a primeira e teste as outras se a vi
 2. `Software Pet Shop Agenda Banho Tosa Caixa Estoque Windows` (57)
 3. `Programa Para Pet Shop Agenda Pdv Estoque Licença Vitalícia` (59)
 
-A opção 3 só vale se a licença vendida for mesmo vitalícia. [DEFINIR] licença vitalícia ou com validade.
+A licença vendida é vitalícia, então a opção 3 pode ser usada.
 
 ## Dados do anúncio
 
 - **Categoria:** Informática > Software (ou a mesma categoria dos outros produtos ArtiSys).
 - **Condição:** Novo.
-- **Formato de entrega:** digital, por e-mail. [DEFINIR] conforme a configuração já usada nos outros anúncios.
-- **Preço:** [DEFINIR]
-- **Garantia:** [DEFINIR] (por exemplo, garantia do vendedor de X dias).
+- **Formato de entrega:** digital, por e-mail. A liberação é feita pelo chat da venda, logo após a confirmação da compra.
+- **Preço:** R$ 89,90
+- **Garantia:** 1 ano (garantia do vendedor).
 
 ## Descrição
 
@@ -74,17 +74,18 @@ A opção 3 só vale se a licença vendida for mesmo vitalícia. [DEFINIR] licen
 >
 > **O QUE VOCÊ RECEBE**
 >
-> - Licença do PetShop ArtiSys para 1 computador principal [DEFINIR: vitalícia ou com validade]
+> - **Licença vitalícia** do PetShop ArtiSys para 1 computador principal: pagamento único, sem mensalidade
 > - Instalador para Windows e código de ativação, enviados por e-mail
 > - Manual de instalação e de uso em PDF
 > - Celulares e tablets da equipe na rede local sem custo adicional
-> - Suporte para instalação: [DEFINIR: período e canal]
-> - Atualizações: [DEFINIR: por quanto tempo estão incluídas]
+> - **Atualizações garantidas por 2 anos**
+> - **1 ano de garantia**
+> - Suporte por e-mail para dúvidas de instalação e de uso
 >
 > **COMO FUNCIONA A ENTREGA**
 >
 > 1. Você compra.
-> 2. Liberamos a licença para o seu e-mail. [DEFINIR: prazo, por exemplo "em até X horas úteis"]
+> 2. Logo após a confirmação da compra, combinamos pelo chat da venda e liberamos a licença para o seu e-mail.
 > 3. Você recebe o instalador, o código de ativação e o manual.
 > 4. Instala, ativa e começa a usar.
 >
@@ -102,22 +103,26 @@ A opção 3 só vale se a licença vendida for mesmo vitalícia. [DEFINIR] licen
 > - Não funciona em Mac, Linux ou só no celular: precisa de um computador Windows como principal.
 > - Não é prontuário veterinário de clínica.
 > - Uso no celular pela rede local exige uma configuração inicial de segurança (certificado HTTPS), explicada no manual.
+> - O suporte não inclui configuração remota (acesso ao seu computador para instalar ou configurar rede, impressora e periféricos). Se precisar, a configuração remota pode ser contratada à parte depois da compra: o contato vai no e-mail de entrega.
 >
-> Ficou com dúvida? Pergunte aqui no anúncio antes de comprar. Respondemos [DEFINIR: horário].
+> Ficou com dúvida? Pergunte aqui no anúncio antes de comprar.
 
 ## Perguntas frequentes (para respostas rápidas)
 
 - **Precisa de internet?** Só para baixar e ativar. Depois funciona sem internet.
-- **Funciona em quantos computadores?** A licença é para 1 computador principal. Outros computadores, celulares e tablets acessam pela rede da loja. [DEFINIR: preço de licença adicional para outra loja ou unidade]
-- **Tem mensalidade?** [DEFINIR]
+- **Funciona em quantos computadores?** A licença é para 1 computador principal. Outros computadores, celulares e tablets acessam pela rede da loja.
+- **Tem mensalidade?** Não. A licença é vitalícia, com pagamento único, e as atualizações estão garantidas por 2 anos.
 - **Emite nota fiscal?** Não. O comprovante é não fiscal.
 - **Funciona com a minha impressora?** Funciona com impressoras térmicas 58 ou 80 mm que estejam instaladas no Windows com o driver do fabricante.
 - **E se eu trocar de computador?** Fale com o suporte antes de formatar. Você leva o backup e recebe um novo código.
-- **Tem versão de teste?** [DEFINIR]
+- **Vocês instalam ou configuram para mim?** O suporte incluído é por e-mail, para dúvidas de instalação e uso, e o manual traz o passo a passo. A configuração remota não está incluída, mas pode ser contratada à parte depois da compra.
+- **Até quando recebo atualizações?** As atualizações estão garantidas por 2 anos a partir da compra. A licença continua valendo depois disso.
 
 ## Fotos e capturas para o anúncio
 
 O Mercado Livre aceita até 10 imagens. Recomendado: fundo claro, sem texto de contato, sem dados reais de clientes. Use uma loja de demonstração com nomes fictícios de tutores e pets.
+
+As imagens prontas estão em [`fotos-anuncio/`](fotos-anuncio/), na mesma ordem da lista abaixo. Foram capturadas do sistema rodando com uma loja de demonstração (nomes fictícios, fotos dos pets ilustradas) e não mostram contato, tela de ativação nem código. A `08b-celular.jpg` é a tela do celular sozinha, para usar no lugar da 8 se preferir.
 
 Ordem sugerida:
 
@@ -125,7 +130,7 @@ Ordem sugerida:
 2. **Agenda semanal** cheia, com cores por status e vários profissionais.
 3. **Ficha do pet** com foto, alergia em destaque, vacinas e histórico.
 4. **PDV** com carrinho misto (ração a granel por kg + banho pronto) e duas formas de pagamento.
-5. **Comprovante** impresso em bobina térmica (foto real do papel ao lado da impressora).
+5. **Comprovante** impresso em bobina térmica (foto real do papel ao lado da impressora). A imagem da pasta é o comprovante na tela; troque pela foto do papel quando tiver a impressora.
 6. **Estoque** com lotes e validade, e o alerta de estoque mínimo.
 7. **Visão geral > Indicadores** com os números do mês.
 8. **Celular** com a tela Hoje aberta, ao lado do computador, mostrando o uso pela rede Wi-Fi.
