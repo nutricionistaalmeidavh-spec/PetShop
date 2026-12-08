@@ -1,6 +1,6 @@
 # Anúncio do Mercado Livre — PetShop ArtiSys
 
-Texto pronto para colar. Itens `[DEFINIR]` ainda são decisões do Victor (preço, garantia, prazos).
+Texto pronto para colar.
 
 Regras do Mercado Livre que este texto já respeita: título de até **60 caracteres**, e **nenhum e-mail, telefone, site ou link externo** no título, na descrição ou nas fotos (o anúncio pode ser pausado). O contato acontece pelas perguntas e pela mensagem da venda.
 
@@ -18,9 +18,9 @@ A licença vendida é vitalícia, então a opção 3 pode ser usada.
 
 - **Categoria:** Informática > Software (ou a mesma categoria dos outros produtos ArtiSys).
 - **Condição:** Novo.
-- **Formato de entrega:** digital, por e-mail. [DEFINIR] conforme a configuração já usada nos outros anúncios.
-- **Preço:** [DEFINIR]
-- **Garantia:** [DEFINIR] (por exemplo, garantia do vendedor de X dias).
+- **Formato de entrega:** digital, por e-mail. A liberação é feita pelo chat da venda, logo após a confirmação da compra.
+- **Preço:** R$ 89,90
+- **Garantia:** 1 ano (garantia do vendedor).
 
 ## Descrição
 
@@ -79,12 +79,13 @@ A licença vendida é vitalícia, então a opção 3 pode ser usada.
 > - Manual de instalação e de uso em PDF
 > - Celulares e tablets da equipe na rede local sem custo adicional
 > - **Atualizações garantidas por 2 anos**
+> - **1 ano de garantia**
 > - Suporte por e-mail para dúvidas de instalação e de uso
 >
 > **COMO FUNCIONA A ENTREGA**
 >
 > 1. Você compra.
-> 2. Liberamos a licença para o seu e-mail. [DEFINIR: prazo, por exemplo "em até X horas úteis"]
+> 2. Logo após a confirmação da compra, combinamos pelo chat da venda e liberamos a licença para o seu e-mail.
 > 3. Você recebe o instalador, o código de ativação e o manual.
 > 4. Instala, ativa e começa a usar.
 >
@@ -104,19 +105,18 @@ A licença vendida é vitalícia, então a opção 3 pode ser usada.
 > - Uso no celular pela rede local exige uma configuração inicial de segurança (certificado HTTPS), explicada no manual.
 > - O suporte não inclui configuração remota (acesso ao seu computador para instalar ou configurar rede, impressora e periféricos). Se precisar, a configuração remota pode ser contratada à parte depois da compra: o contato vai no e-mail de entrega.
 >
-> Ficou com dúvida? Pergunte aqui no anúncio antes de comprar. Respondemos [DEFINIR: horário].
+> Ficou com dúvida? Pergunte aqui no anúncio antes de comprar.
 
 ## Perguntas frequentes (para respostas rápidas)
 
 - **Precisa de internet?** Só para baixar e ativar. Depois funciona sem internet.
-- **Funciona em quantos computadores?** A licença é para 1 computador principal. Outros computadores, celulares e tablets acessam pela rede da loja. [DEFINIR: preço de licença adicional para outra loja ou unidade]
+- **Funciona em quantos computadores?** A licença é para 1 computador principal. Outros computadores, celulares e tablets acessam pela rede da loja.
 - **Tem mensalidade?** Não. A licença é vitalícia, com pagamento único, e as atualizações estão garantidas por 2 anos.
 - **Emite nota fiscal?** Não. O comprovante é não fiscal.
 - **Funciona com a minha impressora?** Funciona com impressoras térmicas 58 ou 80 mm que estejam instaladas no Windows com o driver do fabricante.
 - **E se eu trocar de computador?** Fale com o suporte antes de formatar. Você leva o backup e recebe um novo código.
 - **Vocês instalam ou configuram para mim?** O suporte incluído é por e-mail, para dúvidas de instalação e uso, e o manual traz o passo a passo. A configuração remota não está incluída, mas pode ser contratada à parte depois da compra.
 - **Até quando recebo atualizações?** As atualizações estão garantidas por 2 anos a partir da compra. A licença continua valendo depois disso.
-- **Tem versão de teste?** [DEFINIR]
 
 ## Fotos e capturas para o anúncio
 

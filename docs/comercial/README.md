@@ -18,22 +18,20 @@ pip install reportlab==4.4.9
 python scripts/manual-comercial.py   # gera artifacts/Manual-PetShop-ArtiSys.pdf
 ```
 
-## Decisões em aberto ([DEFINIR])
+## Termos comerciais
 
 Ficam só no e-mail de entrega e no anúncio; o manual PDF traz apenas orientações de uso do sistema.
 
-### Já definidos (08/12/2026)
+### Definidos em 08/12/2026
 
+- **Preço:** R$ 89,90.
+- **Garantia:** 1 ano (garantia do vendedor).
+- **Entrega:** liberação pelo chat da venda do Mercado Livre, logo após a confirmação da compra. O comprador informa o e-mail ali e o Victor libera no painel ArtiSys.
 - **Licença:** vitalícia, 1 computador principal, sem mensalidade.
 - **Atualizações:** garantidas por 2 anos a partir da compra.
 - **Suporte:** por e-mail, para dúvidas de instalação e uso. **Não inclui configuração remota** (instalação, rede local, impressora, periféricos). Quem quiser contratar responde o e-mail de entrega ou escreve para `sistemas.artisys@gmail.com`. No anúncio do Mercado Livre o endereço não aparece (regra do ML); o texto só diz que pode ser contratada à parte.
 
-### Ainda em aberto
-
-1. **Preço** do anúncio e se existe licença adicional para outra loja.
-2. **Atendimento:** dias e horários e prazo de resposta.
-3. **Prazo de liberação** depois da compra, garantia e se há versão de teste.
-4. **Formato de entrega** no anúncio e **como o e-mail do comprador é obtido** no Mercado Livre (manter o mesmo processo dos outros produtos).
+Atendimento (horário e prazo), versão de teste e licença adicional não são divulgados: o Victor decidiu não incluir esses itens nos textos.
 
 ## Pontos a confirmar na homologação no Windows
 
