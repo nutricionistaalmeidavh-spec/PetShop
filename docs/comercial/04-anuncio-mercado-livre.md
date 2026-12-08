@@ -122,13 +122,15 @@ A licença vendida é vitalícia, então a opção 3 pode ser usada.
 
 O Mercado Livre aceita até 10 imagens. Recomendado: fundo claro, sem texto de contato, sem dados reais de clientes. Use uma loja de demonstração com nomes fictícios de tutores e pets.
 
+As imagens prontas estão em [`fotos-anuncio/`](fotos-anuncio/), na mesma ordem da lista abaixo. Foram capturadas do sistema rodando com uma loja de demonstração (nomes fictícios, fotos dos pets ilustradas) e não mostram contato, tela de ativação nem código. A `08b-celular.jpg` é a tela do celular sozinha, para usar no lugar da 8 se preferir.
+
 Ordem sugerida:
 
 1. **Capa:** a tela **Hoje** com pets em várias colunas (chegou, no banho, pronto), com o nome do produto em destaque. Arquivo de referência: `petshop/agenda-pronto.png` na pasta do projeto.
 2. **Agenda semanal** cheia, com cores por status e vários profissionais.
 3. **Ficha do pet** com foto, alergia em destaque, vacinas e histórico.
 4. **PDV** com carrinho misto (ração a granel por kg + banho pronto) e duas formas de pagamento.
-5. **Comprovante** impresso em bobina térmica (foto real do papel ao lado da impressora).
+5. **Comprovante** impresso em bobina térmica (foto real do papel ao lado da impressora). A imagem da pasta é o comprovante na tela; troque pela foto do papel quando tiver a impressora.
 6. **Estoque** com lotes e validade, e o alerta de estoque mínimo.
 7. **Visão geral > Indicadores** com os números do mês.
 8. **Celular** com a tela Hoje aberta, ao lado do computador, mostrando o uso pela rede Wi-Fi.

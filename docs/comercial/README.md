@@ -8,6 +8,7 @@ Material para vender e entregar o PetShop pelo Mercado Livre. O licenciamento se
 | [02-manual-de-uso.md](02-manual-de-uso.md)                                 | Cliente   | Uso de cada tela no dia a dia                                                |
 | [03-email-de-entrega.md](03-email-de-entrega.md)                           | Victor    | Texto do e-mail pós-venda e da mensagem curta no Mercado Livre               |
 | [04-anuncio-mercado-livre.md](04-anuncio-mercado-livre.md)                 | Victor    | Título, descrição, requisitos, perguntas frequentes e lista de fotos         |
+| [fotos-anuncio/](fotos-anuncio/)                                           | Victor    | As 10 imagens do anúncio, capturadas de uma loja de demonstração             |
 
 ## O manual em PDF sai destes arquivos
 
