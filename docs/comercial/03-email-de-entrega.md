@@ -2,7 +2,7 @@
 
 Uso: texto do e-mail que o comprador recebe depois que o Victor libera o e-mail dele no **painel ArtiSys**. A Central ArtiSys já envia o código de ativação e os links oficiais (`/download/petshop` e `/manual/petshop.pdf`) e só emite a licença depois que o instalador e o manual da versão estão publicados. Este modelo serve para revisar o texto do e-mail automático ou para mandar um complemento manual com o mesmo conteúdo.
 
-Campos entre chaves são preenchidos na hora do envio. Itens `[DEFINIR]` dependem da política comercial do Victor.
+Campos entre chaves são preenchidos na hora do envio. Itens `[DEFINIR]` ainda dependem de decisão do Victor.
 
 ---
 
@@ -49,10 +49,15 @@ Responda a este e-mail ou escreva para **contato@artisys.dev** contando:
 
 Nunca envie senhas nem dados dos seus clientes.
 
+**Sua licença e o que está incluído**
+
+- **Licença vitalícia** para 1 computador principal: pagamento único, sem mensalidade.
+- **Atualizações garantidas por 2 anos** a partir da compra. As versões novas ficam disponíveis pelo mesmo link do instalador.
+- **Suporte por e-mail** para dúvidas de instalação e de uso do sistema.
+- O suporte **não inclui configuração remota** (acesso ao seu computador para instalar, configurar a rede, a impressora ou outros periféricos). Se quiser contratar a configuração remota, responda a este e-mail ou escreva para **sistemas.artisys@gmail.com**.
+
 Atendimento: [DEFINIR: dias e horários]
 Prazo de resposta: [DEFINIR: por exemplo, até 1 dia útil]
-Suporte incluso na compra: [DEFINIR: período e o que cobre (instalação, rede local, dúvidas de uso, acesso remoto)]
-Atualizações: [DEFINIR: por quanto tempo as novas versões estão incluídas]
 
 Bom trabalho e bons banhos!
 Equipe ArtiSys

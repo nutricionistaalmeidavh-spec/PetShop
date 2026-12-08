@@ -1,6 +1,6 @@
 # Anúncio do Mercado Livre — PetShop ArtiSys
 
-Texto pronto para colar. Itens `[DEFINIR]` são decisões do Victor (preço, suporte, prazos).
+Texto pronto para colar. Itens `[DEFINIR]` ainda são decisões do Victor (preço, garantia, prazos).
 
 Regras do Mercado Livre que este texto já respeita: título de até **60 caracteres**, e **nenhum e-mail, telefone, site ou link externo** no título, na descrição ou nas fotos (o anúncio pode ser pausado). O contato acontece pelas perguntas e pela mensagem da venda.
 
@@ -12,7 +12,7 @@ Opções, todas com até 60 caracteres. Use a primeira e teste as outras se a vi
 2. `Software Pet Shop Agenda Banho Tosa Caixa Estoque Windows` (57)
 3. `Programa Para Pet Shop Agenda Pdv Estoque Licença Vitalícia` (59)
 
-A opção 3 só vale se a licença vendida for mesmo vitalícia. [DEFINIR] licença vitalícia ou com validade.
+A licença vendida é vitalícia, então a opção 3 pode ser usada.
 
 ## Dados do anúncio
 
@@ -74,12 +74,12 @@ A opção 3 só vale se a licença vendida for mesmo vitalícia. [DEFINIR] licen
 >
 > **O QUE VOCÊ RECEBE**
 >
-> - Licença do PetShop ArtiSys para 1 computador principal [DEFINIR: vitalícia ou com validade]
+> - **Licença vitalícia** do PetShop ArtiSys para 1 computador principal: pagamento único, sem mensalidade
 > - Instalador para Windows e código de ativação, enviados por e-mail
 > - Manual de instalação e de uso em PDF
 > - Celulares e tablets da equipe na rede local sem custo adicional
-> - Suporte para instalação: [DEFINIR: período e canal]
-> - Atualizações: [DEFINIR: por quanto tempo estão incluídas]
+> - **Atualizações garantidas por 2 anos**
+> - Suporte por e-mail para dúvidas de instalação e de uso
 >
 > **COMO FUNCIONA A ENTREGA**
 >
@@ -102,6 +102,7 @@ A opção 3 só vale se a licença vendida for mesmo vitalícia. [DEFINIR] licen
 > - Não funciona em Mac, Linux ou só no celular: precisa de um computador Windows como principal.
 > - Não é prontuário veterinário de clínica.
 > - Uso no celular pela rede local exige uma configuração inicial de segurança (certificado HTTPS), explicada no manual.
+> - O suporte não inclui configuração remota (acesso ao seu computador para instalar ou configurar rede, impressora e periféricos). Se precisar, a configuração remota pode ser contratada à parte depois da compra: o contato vai no e-mail de entrega.
 >
 > Ficou com dúvida? Pergunte aqui no anúncio antes de comprar. Respondemos [DEFINIR: horário].
 
@@ -109,10 +110,12 @@ A opção 3 só vale se a licença vendida for mesmo vitalícia. [DEFINIR] licen
 
 - **Precisa de internet?** Só para baixar e ativar. Depois funciona sem internet.
 - **Funciona em quantos computadores?** A licença é para 1 computador principal. Outros computadores, celulares e tablets acessam pela rede da loja. [DEFINIR: preço de licença adicional para outra loja ou unidade]
-- **Tem mensalidade?** [DEFINIR]
+- **Tem mensalidade?** Não. A licença é vitalícia, com pagamento único, e as atualizações estão garantidas por 2 anos.
 - **Emite nota fiscal?** Não. O comprovante é não fiscal.
 - **Funciona com a minha impressora?** Funciona com impressoras térmicas 58 ou 80 mm que estejam instaladas no Windows com o driver do fabricante.
 - **E se eu trocar de computador?** Fale com o suporte antes de formatar. Você leva o backup e recebe um novo código.
+- **Vocês instalam ou configuram para mim?** O suporte incluído é por e-mail, para dúvidas de instalação e uso, e o manual traz o passo a passo. A configuração remota não está incluída, mas pode ser contratada à parte depois da compra.
+- **Até quando recebo atualizações?** As atualizações estão garantidas por 2 anos a partir da compra. A licença continua valendo depois disso.
 - **Tem versão de teste?** [DEFINIR]
 
 ## Fotos e capturas para o anúncio
